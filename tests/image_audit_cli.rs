@@ -411,3 +411,72 @@ fn audit_diff_works_on_directories_with_identity_findings() {
         .assert()
         .code(2);
 }
+
+/// A cloned VM image with several network-config problems.
+fn cloned_multi_nic_guest() -> TempDir {
+    let d = TempDir::new().unwrap();
+    put(d.path(), "/etc/hostname", "clone\n");
+    put(
+        d.path(),
+        "/etc/udev/rules.d/70-persistent-net.rules",
+        "SUBSYSTEM==\"net\", ATTR{address}==\"52:54:00:11:22:33\", NAME=\"eth0\"\n",
+    );
+    put(
+        d.path(),
+        "/etc/netplan/50-cloud-init.yaml",
+        "network:\n  version: 2\n  ethernets:\n    ens3:\n      dhcp4: true\n  vlans:\n    vlan20:\n      id: 20\n      link: ens9\n      dhcp4: true\n",
+    );
+    d
+}
+
+#[test]
+fn network_scope_reports_multi_nic_problems_and_honours_waivers() {
+    let d = cloned_multi_nic_guest();
+    let v = audit_json(&[
+        "--scope",
+        "network",
+        "-o",
+        "json",
+        d.path().to_str().unwrap(),
+    ]);
+    let got = ids(&v);
+    for id in ["NET-002", "NET-007", "NET-009"] {
+        assert!(got.contains(&id.to_string()), "{id} in {got:?}");
+    }
+    // Nothing from the other scopes, and no MAC address copied into the report.
+    assert!(got.iter().all(|i| i.starts_with("NET-")), "{got:?}");
+    assert!(!serde_json::to_string(&v).unwrap().contains("52:54:00"));
+
+    let wf = TempDir::new().unwrap();
+    let w = wf.path().join("w.yaml");
+    fs::write(
+        &w,
+        "waivers:\n  - id: NET-*\n    reason: lab clone, reviewed\n    owner: net\n",
+    )
+    .unwrap();
+    let v = audit_json(&[
+        "--scope",
+        "network",
+        "-o",
+        "json",
+        "--waivers",
+        w.to_str().unwrap(),
+        d.path().to_str().unwrap(),
+    ]);
+    assert!(ids(&v).is_empty());
+    assert!(v["waived"].as_array().unwrap().len() >= 3);
+}
+
+#[test]
+fn network_findings_appear_in_sarif() {
+    let d = cloned_multi_nic_guest();
+    let out = guestkit()
+        .args(["image-audit", "--scope", "network", "-o", "sarif"])
+        .arg(d.path())
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let rules = v["runs"][0]["tool"]["driver"]["rules"].as_array().unwrap();
+    assert!(rules.iter().any(|r| r["id"] == "NET-007"));
+}
