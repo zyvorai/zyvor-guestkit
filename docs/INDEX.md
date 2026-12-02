@@ -26,7 +26,7 @@ Operator cheat sheets (cutover cookbook, day-0/rescue, Passport, env vars): **[G
 | [File explorer](features/explore/EXPLORE-QUICKSTART.md) | `guestkit explore` (+ web Browse files) |
 | [Interactive shell](user-guides/interactive-mode.md) | REPL mode |
 | [Security profiles](user-guides/profiles.md) | Security, compliance, migration profiles |
-| [Offline image audit](features/offline-audit.md) | `image-audit` scopes (hardening, boot, identity, network, cloudinit, opt-in telecom), SARIF, waivers, baselines, custom rules, `image-audit-diff`, MCP `get_offline_audit`, Kairon and FluxVM consumers |
+| [Offline image audit](features/offline-audit.md) | `image-audit` scopes (hardening, boot, identity, network, cloudinit, multidisk with 2+ disks, opt-in telecom), SARIF, waivers, baselines, custom rules, `image-audit-diff`, MCP `get_offline_audit`, Kairon and FluxVM consumers |
 | [Research notes](RESEARCH.md) | Offline inspection landscape (libguestfs, Trivy, Syft, OpenSCAP, Lynis, Inspector), ranked ideas and what was built from them |
 | [Migration assurance](features/migration-assurance.md) | Doctor, migrate-plan, fleet, policy, forensic diff |
 | [QEMU / VirtIO runtime](features/qemu-runtime.md) | Assured `guestkit-qemu plan|run|qmp` from evidence |

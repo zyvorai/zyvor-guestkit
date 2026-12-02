@@ -1824,10 +1824,11 @@ enum Commands {
     /// Offline hardening (SSH, sudo, PAM, accounts) and boot-readiness audit of a disk image
     #[command(name = "image-audit")]
     ImageAudit {
-        /// Disk image
-        image: PathBuf,
+        /// Disk image, or every disk of one multi-disk VM in boot order (the first disk with an OS is audited, the others are read for filesystem/LVM/RAID/LUKS signatures)
+        #[arg(required = true, value_name = "IMAGE")]
+        image: Vec<PathBuf>,
 
-        /// Rule sets to run (hardening, boot, identity, network, cloudinit, telecom, all; telecom is opt-in and not part of all)
+        /// Rule sets to run (hardening, boot, identity, network, cloudinit, multidisk, telecom, all; telecom is opt-in and not part of all; multidisk is part of all only with two or more disks)
         #[arg(long, value_name = "SCOPE", default_value = "all")]
         scope: String,
 

@@ -556,3 +556,27 @@ fn cloudinit_scope_reports_findings_sarif_and_waivers_without_leaking() {
     assert!(!ids(&v).contains(&"CI-020".to_string()));
     assert_eq!(v["waived"][0]["finding"]["id"], "CI-020");
 }
+
+#[test]
+fn several_disks_cannot_be_combined_with_a_directory() {
+    let d = dirty_guest();
+    let out = guestkit()
+        .args(["image-audit"])
+        .arg(d.path())
+        .arg(d.path())
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("is a directory"));
+}
+
+#[test]
+fn multidisk_scope_is_listed_and_image_is_required() {
+    guestkit()
+        .args(["image-audit", "--scope", "bogus"])
+        .arg("/nonexistent.img")
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("multidisk"));
+    guestkit().arg("image-audit").assert().failure();
+}

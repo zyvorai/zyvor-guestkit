@@ -21,6 +21,7 @@ pub mod diff;
 pub mod finding;
 pub mod hardening;
 pub mod identity;
+pub mod multidisk;
 pub mod network;
 pub mod root;
 pub mod rules;
@@ -34,6 +35,7 @@ pub use diff::{diff_reports, AuditDiff, AuditVerdict, AUDIT_DIFF_SCHEMA};
 pub use finding::{AuditReport, Confidence, Finding, Severity, AUDIT_SCHEMA};
 pub use hardening::audit_hardening;
 pub use identity::audit_identity;
+pub use multidisk::{audit_multidisk, DevProbe, DiskInfo, DiskRole, DiskSet, LvmMeta};
 pub use network::audit_network_config;
 pub use root::{GuestRoot, Limits, ReadOutcome};
 pub use rules::{CustomRule, RuleSet};
@@ -53,6 +55,11 @@ pub enum AuditScope {
     Telecom,
     /// Multi-NIC network-config validation (cloud-init, netplan, NM, ifupdown).
     Network,
+    /// Cross-disk storage checks for a VM with several disks (fstab, crypttab,
+    /// mdadm.conf, LVM against all supplied disks). Needs the disk inventory,
+    /// so [`run_audit`] does nothing for it; `image-audit DISK1 DISK2 ...`
+    /// runs it, and runs it under `All` when more than one disk is given.
+    Multidisk,
     /// Offline cloud-init configuration and NoCloud seed validation.
     CloudInit,
     /// Hardening, boot, identity, network and cloud-init. Telecom is deliberately excluded.
@@ -68,10 +75,11 @@ impl AuditScope {
             "cloudinit" | "cloud-init" => Ok(Self::CloudInit),
             "telecom" => Ok(Self::Telecom),
             "network" => Ok(Self::Network),
+            "multidisk" => Ok(Self::Multidisk),
             "all" => Ok(Self::All),
             other => {
                 anyhow::bail!(
-                    "unknown audit scope `{other}` (hardening, boot, identity, network, cloudinit, telecom, all)"
+                    "unknown audit scope `{other}` (hardening, boot, identity, network, cloudinit, multidisk, telecom, all)"
                 )
             }
         }
