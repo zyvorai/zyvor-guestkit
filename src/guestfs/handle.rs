@@ -172,6 +172,18 @@ impl Guestfs {
             ));
         }
 
+        // Say so before any loop/NBD/sudo work starts: a typo in the path must not look like a
+        // privilege or kernel-module problem.
+        if !path.as_ref().exists() {
+            return Err(Error::NotFound(format!(
+                "{} does not exist (check the path; relative paths are read from {})",
+                path.as_ref().display(),
+                std::env::current_dir()
+                    .map(|d| d.display().to_string())
+                    .unwrap_or_else(|_| ".".into())
+            )));
+        }
+
         // OVA/OVF bundles are tar archives, not disks — transparently extract the
         // embedded disk and add that instead (extension is unreliable, sniff too).
         let resolved = self.maybe_extract_ova(path.as_ref())?;

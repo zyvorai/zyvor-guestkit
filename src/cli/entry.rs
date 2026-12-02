@@ -1822,7 +1822,10 @@ enum Commands {
     },
 
     /// Offline hardening (SSH, sudo, PAM, accounts) and boot-readiness audit of a disk image
-    #[command(name = "image-audit")]
+    #[command(
+        name = "image-audit",
+        after_help = "Examples:\n  guestkit image-audit vm.qcow2\n  guestkit image-audit vm.qcow2 --fail-on high -o sarif\n  guestkit image-audit root.qcow2 data.qcow2    # one VM, several disks\n\nNeeds Linux with qemu-img, losetup and qemu-nbd; run `guestkit host-check` to see what is missing."
+    )]
     ImageAudit {
         /// Disk image, or every disk of one multi-disk VM in boot order (the first disk with an OS is audited, the others are read for filesystem/LVM/RAID/LUKS signatures)
         #[arg(required = true, value_name = "IMAGE")]
@@ -1883,12 +1886,15 @@ enum Commands {
     Plan(PlanCommand),
 
     /// Bootability prediction — will this VM survive first boot?
+    #[command(
+        after_help = "Examples:\n  guestkit doctor vm.qcow2 --target proxmox --explain\n  guestkit doctor vm.vmdk --target kvm -o json\n\nNeeds Linux with qemu-img, losetup and qemu-nbd; run `guestkit host-check` to see what is missing."
+    )]
     Doctor {
         /// Disk image path
         image: PathBuf,
 
-        /// Target hypervisor (kvm, proxmox, hyperv, cloud)
-        #[arg(long, default_value = "kvm")]
+        /// Target hypervisor (kvm, qemu, kubevirt, proxmox, hyperv, cloud, aws, azure, gcp)
+        #[arg(long, default_value = "kvm", value_parser = parse_boot_target)]
         target: String,
 
         /// Deterministic root-cause analysis
@@ -1949,13 +1955,16 @@ enum Commands {
     },
 
     /// Hypervisor-aware migration plan
-    #[command(name = "migrate-plan")]
+    #[command(
+        name = "migrate-plan",
+        after_help = "Examples:\n  guestkit migrate-plan vm.vmdk --target kvm --export plan.yaml\n  guestkit migrate-plan vm.qcow2 --target proxmox --explain"
+    )]
     MigratePlan {
         /// Disk image path
         image: PathBuf,
 
-        /// Target platform (proxmox, kvm, aws, azure, gcp)
-        #[arg(long, value_name = "TARGET")]
+        /// Target platform (kvm, qemu, kubevirt, proxmox, hyperv, cloud, aws, azure, gcp)
+        #[arg(long, value_name = "TARGET", value_parser = parse_boot_target)]
         target: String,
 
         /// Include root-cause explanation
@@ -2829,6 +2838,25 @@ unsafe fn set_env_vars_before_threads(cli: &Cli) -> anyhow::Result<()> {
 }
 
 /// Run the CLI (shared by `guestkit` and `guestctl` binaries).
+/// Targets `BootTarget::parse` understands. Anything else would silently score as "generic".
+const BOOT_TARGETS: [&str; 10] = [
+    "kvm", "qemu", "kubevirt", "proxmox", "hyperv", "hyper-v", "cloud", "aws", "azure", "gcp",
+];
+
+/// clap value parser for `--target` on boot-readiness commands: a typo is an error, not a
+/// quietly different score.
+fn parse_boot_target(s: &str) -> Result<String, String> {
+    let lower = s.to_lowercase();
+    if BOOT_TARGETS.contains(&lower.as_str()) {
+        Ok(lower)
+    } else {
+        Err(format!(
+            "unknown target '{s}'; use one of: {}",
+            BOOT_TARGETS.join(", ")
+        ))
+    }
+}
+
 pub fn run() -> anyhow::Result<()> {
     let raw: Vec<String> = std::env::args().collect();
     let processed = invocation::preprocess_args(raw);
@@ -4889,4 +4917,28 @@ pub fn run() -> anyhow::Result<()> {
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod boot_target_tests {
+    use super::parse_boot_target;
+
+    #[test]
+    fn accepts_known_targets_in_any_case() {
+        assert_eq!(parse_boot_target("KVM").unwrap(), "kvm");
+        assert_eq!(parse_boot_target("proxmox").unwrap(), "proxmox");
+    }
+
+    #[test]
+    fn rejects_a_typo_instead_of_scoring_as_generic() {
+        let e = parse_boot_target("proxmx").unwrap_err();
+        assert!(e.contains("proxmx") && e.contains("proxmox"), "{e}");
+    }
+
+    #[test]
+    fn every_listed_target_is_understood_by_the_engine() {
+        for t in super::BOOT_TARGETS {
+            assert_ne!(crate::boot::BootTarget::parse(t).as_str(), "generic", "{t}");
+        }
+    }
 }
