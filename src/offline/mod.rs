@@ -16,6 +16,7 @@
 //! * Secrets are never copied into a report: only names, locations and counts.
 
 pub mod boot_ready;
+pub mod cloudinit;
 pub mod diff;
 pub mod finding;
 pub mod hardening;
@@ -28,6 +29,7 @@ pub mod telecom;
 pub mod waivers;
 
 pub use boot_ready::{audit_boot_readiness, KnownFilesystem};
+pub use cloudinit::audit_cloudinit;
 pub use diff::{diff_reports, AuditDiff, AuditVerdict, AUDIT_DIFF_SCHEMA};
 pub use finding::{AuditReport, Confidence, Finding, Severity, AUDIT_SCHEMA};
 pub use hardening::audit_hardening;
@@ -51,7 +53,9 @@ pub enum AuditScope {
     Telecom,
     /// Multi-NIC network-config validation (cloud-init, netplan, NM, ifupdown).
     Network,
-    /// Hardening, boot, identity and network. Telecom is deliberately excluded.
+    /// Offline cloud-init configuration and NoCloud seed validation.
+    CloudInit,
+    /// Hardening, boot, identity, network and cloud-init. Telecom is deliberately excluded.
     All,
 }
 
@@ -61,12 +65,13 @@ impl AuditScope {
             "hardening" => Ok(Self::Hardening),
             "boot" => Ok(Self::Boot),
             "identity" => Ok(Self::Identity),
+            "cloudinit" | "cloud-init" => Ok(Self::CloudInit),
             "telecom" => Ok(Self::Telecom),
             "network" => Ok(Self::Network),
             "all" => Ok(Self::All),
             other => {
                 anyhow::bail!(
-                    "unknown audit scope `{other}` (hardening, boot, identity, network, telecom, all)"
+                    "unknown audit scope `{other}` (hardening, boot, identity, network, cloudinit, telecom, all)"
                 )
             }
         }
@@ -92,6 +97,9 @@ pub fn run_audit(
     }
     if matches!(scope, AuditScope::Identity | AuditScope::All) {
         audit_identity(root, &mut report);
+    }
+    if matches!(scope, AuditScope::CloudInit | AuditScope::All) {
+        audit_cloudinit(root, &mut report);
     }
     if scope == AuditScope::Telecom {
         audit_telecom(root, &mut report);

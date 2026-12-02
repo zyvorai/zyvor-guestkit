@@ -480,3 +480,79 @@ fn network_findings_appear_in_sarif() {
     let rules = v["runs"][0]["tool"]["driver"]["rules"].as_array().unwrap();
     assert!(rules.iter().any(|r| r["id"] == "NET-007"));
 }
+
+/// A guest with a NoCloud seed that locks the VM out, a KVM-hostile datasource
+/// list and a script that calls a missing binary.
+fn cloudinit_guest() -> TempDir {
+    let d = TempDir::new().unwrap();
+    put(d.path(), "/usr/bin/cloud-init", "");
+    put(
+        d.path(),
+        "/etc/cloud/cloud.cfg.d/90_dpkg.cfg",
+        "datasource_list: [ Ec2 ]\n",
+    );
+    put(
+        d.path(),
+        "/var/lib/cloud/seed/nocloud/user-data",
+        "#cloud-config\nchpasswd:\n  list: |\n    root:S3cretPw\nssh_pwauth: false\nruncmd:\n  - nosuchtool --go\n",
+    );
+    put(
+        d.path(),
+        "/var/lib/cloud/seed/nocloud/meta-data",
+        "instance-id: [\n",
+    );
+    d
+}
+
+#[test]
+fn cloudinit_scope_reports_findings_sarif_and_waivers_without_leaking() {
+    let d = cloudinit_guest();
+    let p = d.path().to_str().unwrap();
+    let v = audit_json(&["--scope", "cloudinit", "-o", "json", p]);
+    let got = ids(&v);
+    for want in ["CI-001", "CI-020", "CI-021", "CI-032", "CI-040"] {
+        assert!(got.contains(&want.to_string()), "{want} in {got:?}");
+    }
+    // Scope isolation: no hardening or identity ids.
+    assert!(got.iter().all(|i| i.starts_with("CI-")), "{got:?}");
+
+    // Also part of `all`; the `cloud-init` spelling is accepted.
+    let all = audit_json(&["--scope", "all", "-o", "json", p]);
+    assert!(ids(&all).contains(&"CI-020".to_string()));
+    audit_json(&["--scope", "cloud-init", "-o", "json", p]);
+
+    let out = guestkit()
+        .args(["image-audit", "--scope", "cloudinit", "-o", "sarif"])
+        .arg(d.path())
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("S3cretPw"));
+    let s: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let r = s["runs"][0]["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["ruleId"] == "CI-020")
+        .expect("CI-020 result");
+    assert_eq!(r["level"], "warning");
+
+    let wf = TempDir::new().unwrap();
+    let w = wf.path().join("w.yaml");
+    fs::write(
+        &w,
+        "waivers:\n  - id: CI-020\n    path: /etc/cloud/cloud.cfg.d/*\n    reason: image only runs on EC2\n",
+    )
+    .unwrap();
+    let v = audit_json(&[
+        "--scope",
+        "cloudinit",
+        "-o",
+        "json",
+        "--waivers",
+        w.to_str().unwrap(),
+        p,
+    ]);
+    assert!(!ids(&v).contains(&"CI-020".to_string()));
+    assert_eq!(v["waived"][0]["finding"]["id"], "CI-020");
+}

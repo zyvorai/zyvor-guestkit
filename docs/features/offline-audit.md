@@ -6,7 +6,7 @@ hazards with a severity and a confidence for every finding.
 
 ```
 guestkit image-audit disk.qcow2                       # text, all rules
-guestkit image-audit disk.qcow2 --scope hardening     # hardening | boot | identity | telecom | all (telecom is opt-in, not in all)
+guestkit image-audit disk.qcow2 --scope hardening     # hardening | boot | identity | cloudinit | telecom | all (telecom is opt-in, not in all)
 guestkit image-audit /mnt/ro-guest-root               # an already mounted or extracted guest root works too
 guestkit image-audit disk.qcow2 -o json > audit.json  # json | yaml | text | sarif
 guestkit image-audit disk.qcow2 --fail-on high        # exit 2 if any finding >= high
@@ -77,6 +77,51 @@ in netplan and `ifcfg` (BOOT-051), the presence of `70-persistent-net.rules`
 NET-002 is a Low "likely": it depends on the target hypervisor, which an
 offline view cannot see. Prefer `match: {driver: ...}` or let cloud-init render
 the config on first boot. Use `--waivers` for interfaces you accept.
+
+## Cloud-init validation (`--scope cloudinit`)
+
+Reads `/etc/cloud/cloud.cfg`, `/etc/cloud/cloud.cfg.d/*.cfg` and any NoCloud seed
+(`/var/lib/cloud/seed/nocloud*/user-data`, `meta-data`, `vendor-data`) as data.
+cloud-init and the commands in `runcmd`/`bootcmd` are never run. Part of
+`--scope all`; `cloud-init` is accepted as a spelling of the scope.
+
+| Rule | What it finds |
+| --- | --- |
+| CI-001 | file is not valid YAML (High, confirmed). `BOOT-040` reports the same for `cloud.cfg*` under `--scope boot`; CI-001 also covers seed files |
+| CI-002 | seed `user-data` has no `#cloud-config` first line (High when the content parses as a mapping, otherwise Medium). Scripts, `#include`, MIME and `## template: jinja` are valid user-data and not flagged |
+| CI-003 | document is a list or scalar, not a mapping |
+| CI-004 | duplicate key (cloud-init keeps the last one; Low) |
+| CI-010 | unknown top-level key (Low, heuristic) |
+| CI-020 | `datasource_list` holds only platform-specific sources (Ec2, Azure, GCE, ...) and no `None`: on KVM the first boot waits for metadata that never comes |
+| CI-021 | a seed exists but `NoCloud` is not in `datasource_list` |
+| CI-030 | seed present but no SSH key, password or `chpasswd` entry anywhere (High, likely) |
+| CI-031 | `users` omits `default`, `disable_root` is on (the default) and no listed user has a key or password: platform keys have no account to land in (High, likely) |
+| CI-032 | only passwords configured while `ssh_pwauth: false` (console login only; Low) |
+| CI-040 | `runcmd`/`bootcmd` starts a program that is not in the image (Info, heuristic) |
+| CI-050 | seed baked in but no cloud-init executable or unit in the image |
+| CI-051 | seed baked in but `/etc/cloud/cloud-init.disabled` exists |
+
+What this cannot know, and how the findings are hedged:
+
+* Unknown keys are compared with a snapshot of upstream
+  `schema-cloud-config-v1.json` (top-level properties, read 2026-12-02) plus the
+  system-config keys that are not in that schema (`datasource`,
+  `datasource_list`, `network`, `def_log_file`, ...). Other cloud-init versions
+  differ, hence Low and heuristic. Nothing deeper than the top level is
+  validated.
+* The effective configuration is approximated: a later file replaces an earlier
+  top-level key and seed user-data replaces system config. cloud-init can
+  deep-merge (`merge_how`), so lockout findings are *likely*, not confirmed.
+  They are skipped altogether when any config file or the seed user-data could
+  not be parsed or is not `#cloud-config`.
+* Keys injected by a cloud platform at runtime, and the image's own accounts
+  (console access), are invisible. `meta-data` `public-keys` count as a key.
+* `runcmd`/`bootcmd`: only the first word of each command is checked, against
+  the standard system directories; shell builtins, variables, relative paths and
+  files created by `write_files` in the same document are skipped. Packages
+  installed by cloud-init itself at boot are not modelled.
+* Passwords, hashes, keys and command lines are never copied into a finding;
+  only key names, paths and counts.
 
 ## Output as SARIF
 
