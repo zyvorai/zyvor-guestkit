@@ -41,6 +41,7 @@ pub mod handle;
 #[cfg(feature = "registry-write")]
 pub mod hivex_ffi;
 pub mod hivex_ops;
+pub mod regf;
 pub mod inotify_ops;
 pub mod inspect;
 pub mod inspect_enhanced;
