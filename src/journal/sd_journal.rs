@@ -4,7 +4,7 @@
 //! Journal collection with cursor tracking (journalctl with sd-journal semantics).
 
 use crate::journal::analyze::analyze_journal;
-use guestkit_agent_protocol::{JournalEntrySummary, JournalSlice};
+use guestkit_agent_protocol::JournalSlice;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -14,8 +14,8 @@ use std::process::Command;
 const CURSOR_PATH: &str = "/var/lib/zyvor/journal-cursors.json";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
-struct CursorStore {
-    cursors: HashMap<String, String>,
+pub(crate) struct CursorStore {
+    pub(crate) cursors: HashMap<String, String>,
 }
 
 pub fn collect_journal_slice(unit: &str, limit: usize, boot: BootSelector) -> JournalSlice {
@@ -71,7 +71,7 @@ fn collect_journal_slice_journalctl(unit: &str, limit: usize, boot: BootSelector
                 continue;
             }
             if let Ok(json) = serde_json::from_str::<serde_json::Value>(line) {
-                entries.push(parse_journal_json(&json, unit));
+                entries.push(crate::journal::journalctl_json::parse_entry(&json, unit));
             }
         }
     }
@@ -129,39 +129,13 @@ impl BootSelector {
     }
 }
 
-fn parse_journal_json(json: &serde_json::Value, default_unit: &str) -> JournalEntrySummary {
-    let message = json
-        .get("MESSAGE")
-        .and_then(|v| v.as_str())
-        .unwrap_or("")
-        .to_string();
-    let priority = json.get("PRIORITY").and_then(|v| v.as_u64()).unwrap_or(6) as u8;
-    let unit_name = json
-        .get("_SYSTEMD_UNIT")
-        .and_then(|v| v.as_str())
-        .unwrap_or(default_unit)
-        .to_string();
-    let timestamp = json
-        .get("__REALTIME_TIMESTAMP")
-        .and_then(|v| v.as_u64())
-        .map(|t| t.to_string())
-        .unwrap_or_default();
-
-    JournalEntrySummary {
-        timestamp,
-        priority,
-        unit: unit_name,
-        message,
-    }
-}
-
-fn read_boot_id() -> String {
+pub(crate) fn read_boot_id() -> String {
     fs::read_to_string("/proc/sys/kernel/random/boot_id")
         .map(|s| s.trim().to_string())
         .unwrap_or_default()
 }
 
-fn load_cursors() -> CursorStore {
+pub(crate) fn load_cursors() -> CursorStore {
     if Path::new(CURSOR_PATH).exists() {
         fs::read_to_string(CURSOR_PATH)
             .ok()
@@ -172,7 +146,7 @@ fn load_cursors() -> CursorStore {
     }
 }
 
-fn save_cursors(store: &CursorStore) {
+pub(crate) fn save_cursors(store: &CursorStore) {
     if let Ok(json) = serde_json::to_string(store) {
         let parent = Path::new(CURSOR_PATH)
             .parent()

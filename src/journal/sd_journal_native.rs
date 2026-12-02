@@ -1,23 +1,25 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-//! Native sd-journal reader via libsystemd (Linux only).
+//! Journal reader for the `journal-native` feature (Linux only).
+//!
+//! This used to link libsystemd (LGPL) through `libsystemd-sys`. It now runs
+//! `journalctl -o json` and parses the documented JSON output, so nothing
+//! from libsystemd is linked. Cursors come from the `__CURSOR` field of the
+//! last entry and are fed back with `--after-cursor`, the same contract
+//! `sd_journal_get_cursor` / `sd_journal_seek_cursor` offered.
+//!
+//! Tradeoff: one `journalctl` process per call instead of an in-process
+//! reader, and `journalctl` must be on `PATH`. In exchange the on-disk
+//! format (compression, compact mode, sealing) stays journalctl's problem.
+//! If `journalctl` is missing or fails we return `None` and the caller falls
+//! back to the generic path in `sd_journal`.
 
 use crate::journal::analyze::analyze_journal;
-use crate::journal::sd_journal::BootSelector;
-use guestkit_agent_protocol::{JournalEntrySummary, JournalSlice};
-use libsystemd_sys::journal::{
-    sd_journal, sd_journal_add_match, sd_journal_close, sd_journal_get_cursor, sd_journal_get_data,
-    sd_journal_get_realtime_usec, sd_journal_next, sd_journal_open, sd_journal_previous,
-    sd_journal_seek_cursor, sd_journal_seek_tail, SD_JOURNAL_LOCAL_ONLY,
-};
-use std::collections::HashMap;
-use std::ffi::{CStr, CString};
-use std::fs;
-use std::os::raw::c_char;
-use std::path::Path;
-
-const CURSOR_PATH: &str = "/var/lib/zyvor/journal-cursors.json";
+use crate::journal::journalctl_json::parse_stream;
+use crate::journal::sd_journal::{load_cursors, read_boot_id, save_cursors, BootSelector};
+use guestkit_agent_protocol::JournalSlice;
+use std::process::Command;
 
 pub fn try_collect_journal_slice(
     unit: &str,
@@ -30,166 +32,100 @@ pub fn try_collect_journal_slice(
     {
         return None;
     }
+    collect_with("journalctl", unit, limit, boot, true)
+}
 
-    let mut journal: *mut sd_journal = std::ptr::null_mut();
-    unsafe {
-        if sd_journal_open(&mut journal, SD_JOURNAL_LOCAL_ONLY) < 0 {
-            return None;
+/// `persist` controls whether the cursor store on disk is read and written
+/// (tests turn it off).
+fn collect_with(
+    program: &str,
+    unit: &str,
+    limit: usize,
+    boot: BootSelector,
+    persist: bool,
+) -> Option<JournalSlice> {
+    let boot_id = boot_id_for(program, boot);
+    let cursor_key = format!("{}:{}", unit, boot.as_str());
+    let mut store = if persist {
+        load_cursors()
+    } else {
+        Default::default()
+    };
+    let after_cursor = store.cursors.get(&cursor_key).cloned();
+
+    let mut cmd = Command::new(program);
+    cmd.args(["--no-pager", "-o", "json"]);
+    if !boot_id.is_empty() {
+        cmd.arg(format!("_BOOT_ID={}", boot_id.replace('-', "")));
+    }
+    if !unit.is_empty() {
+        cmd.arg(format!("_SYSTEMD_UNIT={unit}"));
+    }
+    match &after_cursor {
+        // Everything after the cursor, oldest first; truncated below.
+        Some(c) => {
+            cmd.args(["--after-cursor", c]);
         }
-
-        let boot_id = boot_id_for(boot);
-        let cursor_key = format!("{}:{}", unit, boot.as_str());
-        let mut store = load_cursors();
-        let after_cursor = store.cursors.get(&cursor_key).cloned();
-
-        if !boot_id.is_empty() {
-            if let Ok(match_str) = CString::new(format!("_BOOT_ID={boot_id}")) {
-                sd_journal_add_match(
-                    journal,
-                    match_str.as_ptr() as *const std::ffi::c_void,
-                    match_str.as_bytes().len(),
-                );
-            }
+        // No cursor yet: the newest `limit` entries, oldest first.
+        None => {
+            cmd.args(["-n", &limit.to_string()]);
         }
-        if !unit.is_empty() {
-            if let Ok(match_str) = CString::new(format!("_SYSTEMD_UNIT={unit}")) {
-                sd_journal_add_match(
-                    journal,
-                    match_str.as_ptr() as *const std::ffi::c_void,
-                    match_str.as_bytes().len(),
-                );
-            }
-        }
+    }
+    let out = cmd.output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let (mut entries, mut last_cursor) = parse_stream(&text, unit);
+    if entries.len() > limit {
+        entries.truncate(limit);
+        // Keep the cursor in step with the kept prefix.
+        let kept: Vec<&str> = text.lines().take(limit).collect();
+        last_cursor = parse_stream(&kept.join("\n"), unit).1;
+    }
 
-        let mut entries = Vec::new();
-        let mut last_cursor: Option<String> = None;
-
-        if let Some(cursor) = after_cursor.as_ref() {
-            if let Ok(c) = CString::new(cursor.as_str()) {
-                if sd_journal_seek_cursor(journal, c.as_ptr()) >= 0 {
-                    sd_journal_next(journal);
-                }
-            }
-            while entries.len() < limit && sd_journal_next(journal) > 0 {
-                if let Some(entry) = read_entry(journal, unit) {
-                    last_cursor = entry_cursor(journal).or(last_cursor);
-                    entries.push(entry);
-                }
-            }
-        } else {
-            sd_journal_seek_tail(journal);
-            sd_journal_previous(journal);
-            while entries.len() < limit {
-                if let Some(entry) = read_entry(journal, unit) {
-                    last_cursor = entry_cursor(journal).or(last_cursor);
-                    entries.push(entry);
-                }
-                if sd_journal_previous(journal) <= 0 {
-                    break;
-                }
-            }
-            entries.reverse();
-        }
-
-        sd_journal_close(journal);
-
-        if let Some(cursor) = last_cursor {
-            store.cursors.insert(cursor_key.clone(), cursor);
+    if let Some(c) = last_cursor {
+        store.cursors.insert(cursor_key.clone(), c);
+        if persist {
             save_cursors(&store);
         }
-
-        let slice = JournalSlice {
-            unit: unit.to_string(),
-            boot_id,
-            entries,
-            summary: String::new(),
-            error_count: 0,
-            top_patterns: Vec::new(),
-            last_error: None,
-            cursor: store.cursors.get(&cursor_key).cloned(),
-        };
-        let analyzed = analyze_journal(&slice, 5);
-        Some(JournalSlice {
-            summary: if analyzed.top_patterns.is_empty() {
-                format!(
-                    "{} journal entries collected (sd-journal)",
-                    analyzed.entries.len()
-                )
-            } else {
-                analyzed.top_patterns.join("; ")
-            },
-            ..analyzed
-        })
     }
+
+    let slice = JournalSlice {
+        unit: unit.to_string(),
+        boot_id,
+        entries,
+        summary: String::new(),
+        error_count: 0,
+        top_patterns: Vec::new(),
+        last_error: None,
+        cursor: store.cursors.get(&cursor_key).cloned(),
+    };
+    let analyzed = analyze_journal(&slice, 5);
+    Some(JournalSlice {
+        summary: if analyzed.top_patterns.is_empty() {
+            format!(
+                "{} journal entries collected (journalctl json)",
+                analyzed.entries.len()
+            )
+        } else {
+            analyzed.top_patterns.join("; ")
+        },
+        ..analyzed
+    })
 }
 
-fn read_entry(journal: *mut sd_journal, default_unit: &str) -> Option<JournalEntrySummary> {
-    unsafe {
-        let message = journal_field(journal, "MESSAGE").unwrap_or_default();
-        let priority = journal_field(journal, "PRIORITY")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(6);
-        let unit_name =
-            journal_field(journal, "_SYSTEMD_UNIT").unwrap_or_else(|| default_unit.to_string());
-        let timestamp = {
-            let mut usec: u64 = 0;
-            if sd_journal_get_realtime_usec(journal, &mut usec) >= 0 {
-                usec.to_string()
-            } else {
-                String::new()
-            }
-        };
-        Some(JournalEntrySummary {
-            timestamp,
-            priority,
-            unit: unit_name,
-            message,
-        })
-    }
-}
-
-fn entry_cursor(journal: *mut sd_journal) -> Option<String> {
-    unsafe {
-        let mut cursor_ptr: *const c_char = std::ptr::null();
-        if sd_journal_get_cursor(journal, &mut cursor_ptr) < 0 {
-            return None;
-        }
-        let cursor = CStr::from_ptr(cursor_ptr).to_string_lossy().into_owned();
-        Some(cursor)
-    }
-}
-
-fn journal_field(journal: *mut sd_journal, field: &str) -> Option<String> {
-    let field = CString::new(field).ok()?;
-    unsafe {
-        let mut data: *mut u8 = std::ptr::null_mut();
-        let mut length: usize = 0;
-        if sd_journal_get_data(journal, field.as_ptr(), &mut data, &mut length) < 0 {
-            return None;
-        }
-        let bytes = std::slice::from_raw_parts(data, length);
-        let text = String::from_utf8_lossy(bytes);
-        text.split_once('=')
-            .map(|(_, v)| v.to_string())
-            .or(Some(text.into_owned()))
-    }
-}
-
-fn boot_id_for(boot: BootSelector) -> String {
+fn boot_id_for(program: &str, boot: BootSelector) -> String {
     match boot {
-        BootSelector::Current => fs::read_to_string("/proc/sys/kernel/random/boot_id")
-            .map(|s| s.trim().to_string())
-            .unwrap_or_default(),
-        BootSelector::Previous => previous_boot_id().unwrap_or_default(),
+        BootSelector::Current => read_boot_id(),
+        BootSelector::Previous => previous_boot_id(program).unwrap_or_default(),
         BootSelector::All => String::new(),
     }
 }
 
-fn previous_boot_id() -> Option<String> {
-    let current = fs::read_to_string("/proc/sys/kernel/random/boot_id")
-        .ok()
-        .map(|s| s.trim().to_string())?;
-    let out = std::process::Command::new("journalctl")
+fn previous_boot_id(program: &str) -> Option<String> {
+    let current = read_boot_id();
+    let out = Command::new(program)
         .args(["--list-boots", "--no-pager"])
         .output()
         .ok()?;
@@ -203,45 +139,51 @@ fn previous_boot_id() -> Option<String> {
     None
 }
 
-#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
-struct CursorStore {
-    cursors: HashMap<String, String>,
-}
-
-fn load_cursors() -> CursorStore {
-    if Path::new(CURSOR_PATH).exists() {
-        fs::read_to_string(CURSOR_PATH)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default()
-    } else {
-        CursorStore::default()
-    }
-}
-
-fn save_cursors(store: &CursorStore) {
-    if let Ok(json) = serde_json::to_string(store) {
-        let parent = Path::new(CURSOR_PATH)
-            .parent()
-            .unwrap_or(Path::new("/var/lib/zyvor"));
-        fs::create_dir_all(parent).ok();
-        fs::write(CURSOR_PATH, json).ok();
-    }
-}
-
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
-    use std::path::Path;
+    use std::os::unix::fs::PermissionsExt;
+
+    fn fake(dir: &std::path::Path, body: &str) -> String {
+        let p = dir.join("journalctl");
+        std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        p.to_string_lossy().into_owned()
+    }
 
     #[test]
-    fn native_journal_smoke_when_systemd_available() {
-        if !Path::new("/run/systemd/journal").exists() {
-            return;
-        }
-        let slice = try_collect_journal_slice("", 1, BootSelector::Current);
-        assert!(slice.is_some());
-        let slice = slice.unwrap();
-        assert!(slice.entries.len() <= 1);
+    fn collects_entries_and_cursor_from_fake_journalctl() {
+        let d = tempfile::tempdir().unwrap();
+        let prog = fake(
+            d.path(),
+            r#"cat <<'EOF'
+{"MESSAGE":"one","PRIORITY":"6","__CURSOR":"c1","__REALTIME_TIMESTAMP":"1"}
+{"MESSAGE":"two","PRIORITY":"3","__CURSOR":"c2","__REALTIME_TIMESTAMP":"2"}
+EOF"#,
+        );
+        let s = collect_with(&prog, "u.service", 10, BootSelector::All, false).unwrap();
+        assert_eq!(s.entries.len(), 2);
+        assert_eq!(s.entries[1].message, "two");
+        assert_eq!(s.cursor.as_deref(), Some("c2"));
+    }
+
+    #[test]
+    fn truncates_to_limit_and_keeps_matching_cursor() {
+        let d = tempfile::tempdir().unwrap();
+        let prog = fake(
+            d.path(),
+            r#"printf '%s\n' '{"MESSAGE":"a","__CURSOR":"c1"}' '{"MESSAGE":"b","__CURSOR":"c2"}'"#,
+        );
+        let s = collect_with(&prog, "", 1, BootSelector::All, false).unwrap();
+        assert_eq!(s.entries.len(), 1);
+        assert_eq!(s.cursor.as_deref(), Some("c1"));
+    }
+
+    #[test]
+    fn failing_or_missing_journalctl_returns_none() {
+        let d = tempfile::tempdir().unwrap();
+        let prog = fake(d.path(), "exit 1");
+        assert!(collect_with(&prog, "", 1, BootSelector::All, false).is_none());
+        assert!(collect_with("/nonexistent/journalctl", "", 1, BootSelector::All, false).is_none());
     }
 }

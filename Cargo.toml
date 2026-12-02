@@ -128,7 +128,6 @@ ed25519-dalek = { version = "3", features = ["rand_core"], optional = true }
 hex = { version = "0.4", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-libsystemd-sys = { version = "0.10", optional = true }
 libc = "0.2"
 
 [dev-dependencies]
@@ -144,7 +143,7 @@ num_cpus = "1.17"
 [features]
 default = ["guest-inspect", "journal-native"]
 guest-inspect = ["evtx", "tar"]
-journal-native = ["dep:libsystemd-sys"]
+journal-native = []
 python-bindings = ["pyo3"]
 ai = ["rig-core", "reqwest"]
 local-ai = ["ai"]

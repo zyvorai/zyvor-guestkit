@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 pub mod analyze;
+pub(crate) mod journalctl_json;
 pub mod live;
 pub mod sd_journal;
 
