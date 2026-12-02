@@ -41,7 +41,6 @@ pub mod handle;
 #[cfg(feature = "registry-write")]
 pub mod hivex_ffi;
 pub mod hivex_ops;
-pub mod regf;
 pub mod inotify_ops;
 pub mod inspect;
 pub mod inspect_enhanced;
@@ -73,6 +72,7 @@ pub mod part_mgmt;
 pub mod part_type_ops;
 pub mod partition;
 pub mod pread_ops;
+pub mod regf;
 pub mod reiserfs_ops;
 pub mod rsync_ops;
 pub mod sam_aes;

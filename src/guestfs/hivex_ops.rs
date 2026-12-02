@@ -4,8 +4,8 @@
 //! Hivex (Windows Registry) operations for disk image manipulation
 //!
 //! This implementation provides Windows registry hive manipulation functionality
-//! using the nt_hive2 crate for read operations. Write operations return
-//! Error::Unsupported as nt_hive2 is read-only.
+//! using the in-house regf reader for read operations. Write operations return
+//! Error::Unsupported as the regf reader is read-only.
 //!
 //! Node and value handles are opaque i64 IDs. Node 0 is always the hive root.
 //! Non-root nodes and all values are tracked in [`Guestfs::hive_nodes`] /
@@ -16,7 +16,7 @@ use std::cell::RefCell;
 use std::fs::File;
 use std::rc::Rc;
 
-use nt_hive2::{CleanHive, Hive, HiveParseMode, KeyNode, KeyValue, RegistryValue, SubPath};
+use crate::guestfs::regf::{Hive, HiveParseMode, KeyNode, KeyValue, RegistryValue, SubPath};
 
 use crate::core::{Error, Result};
 use crate::guestfs::Guestfs;
@@ -40,7 +40,7 @@ const REG_MULTI_SZ: i64 = 7;
 const REG_QWORD: i64 = 11;
 
 /// Open a hive file from the stored path and return a mutable Hive handle.
-fn open_hive_file(host_path: &std::path::Path) -> Result<Hive<File, CleanHive>> {
+fn open_hive_file(host_path: &std::path::Path) -> Result<Hive<File>> {
     let file = File::open(host_path).map_err(|e| {
         Error::CommandFailed(format!(
             "Failed to open hive {}: {}",
@@ -200,7 +200,7 @@ impl Guestfs {
     /// Like [`with_key_node`] but also needs a mutable hive (e.g. for subkeys).
     fn with_key_node_mut<R, F>(&self, handle: i64, path: &[String], f: F) -> Result<R>
     where
-        F: FnOnce(&KeyNode, &mut Hive<File, CleanHive>) -> Result<R>,
+        F: FnOnce(&KeyNode, &mut Hive<File>) -> Result<R>,
     {
         let host_path = self.hive_host_path(handle)?;
         let mut hive = open_hive_file(host_path)?;
@@ -503,7 +503,7 @@ impl Guestfs {
         self.with_value_ctx(handle, value, |kv| Ok(value_as_bytes(kv.value())))
     }
 
-    /// Commit changes to hive — not supported (nt_hive2 is read-only)
+    /// Commit changes to hive — not supported (the regf reader is read-only)
     pub fn hivex_commit(&mut self, _handle: i64, filename: Option<&str>) -> Result<()> {
         self.ensure_ready()?;
 
@@ -512,11 +512,12 @@ impl Guestfs {
         }
 
         Err(Error::Unsupported(
-            "Registry write operations are not supported (nt_hive2 is read-only)".to_string(),
+            "Registry write operations are not supported (the regf reader is read-only)"
+                .to_string(),
         ))
     }
 
-    /// Set node value — not supported (nt_hive2 is read-only)
+    /// Set node value — not supported (the regf reader is read-only)
     pub fn hivex_node_set_value(
         &mut self,
         _handle: i64,
@@ -532,11 +533,12 @@ impl Guestfs {
         }
 
         Err(Error::Unsupported(
-            "Registry write operations are not supported (nt_hive2 is read-only)".to_string(),
+            "Registry write operations are not supported (the regf reader is read-only)"
+                .to_string(),
         ))
     }
 
-    /// Add child node — not supported (nt_hive2 is read-only)
+    /// Add child node — not supported (the regf reader is read-only)
     pub fn hivex_node_add_child(&mut self, _handle: i64, _parent: i64, name: &str) -> Result<i64> {
         self.ensure_ready()?;
 
@@ -545,11 +547,12 @@ impl Guestfs {
         }
 
         Err(Error::Unsupported(
-            "Registry write operations are not supported (nt_hive2 is read-only)".to_string(),
+            "Registry write operations are not supported (the regf reader is read-only)"
+                .to_string(),
         ))
     }
 
-    /// Delete node — not supported (nt_hive2 is read-only)
+    /// Delete node — not supported (the regf reader is read-only)
     pub fn hivex_node_delete_child(&mut self, _handle: i64, _node: i64) -> Result<()> {
         self.ensure_ready()?;
 
@@ -558,7 +561,8 @@ impl Guestfs {
         }
 
         Err(Error::Unsupported(
-            "Registry write operations are not supported (nt_hive2 is read-only)".to_string(),
+            "Registry write operations are not supported (the regf reader is read-only)"
+                .to_string(),
         ))
     }
 }

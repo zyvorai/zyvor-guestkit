@@ -3,7 +3,7 @@
 
 //! Windows registry **write** support via hand-rolled FFI to libhivex.
 //!
-//! The read path uses the pure-Rust `nt_hive2` crate (see [`super::hivex_ops`] and
+//! The read path uses the pure-Rust in-house `regf` reader (see [`super::hivex_ops`] and
 //! [`super::windows_registry`]), which is read-only. Offline hive mutation requires
 //! libhivex, which we bind directly here rather than pulling in the EUPL-licensed
 //! `hivex` crate — libhivex itself is LGPL-2.1 and dynamically linked, so it does not

@@ -82,8 +82,7 @@ base64 = "0.23"
 # Unix system calls for privilege checking
 libc = "0.2"
 
-# Windows registry parsing (pure Rust)
-nt_hive2 = "4.2.4"
+# Windows registry parsing: in-house reader, see src/guestfs/regf.rs (no external crate)
 
 # Windows event log parsing (pure Rust)
 evtx = { version = "0.15.1", default-features = false, optional = true }
