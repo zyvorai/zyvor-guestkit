@@ -694,7 +694,7 @@ fn audit_fstab(root: &GuestRoot, known: &[KnownFilesystem], report: &mut AuditRe
 
 /// Parse YAML defensively. Alias-heavy documents ("billion laughs") are not
 /// parsed at all; they are reported via the returned error text.
-fn parse_yaml(text: &str) -> Result<serde_yaml::Value, String> {
+pub(crate) fn parse_yaml(text: &str) -> Result<serde_yaml::Value, String> {
     // An alias is `*name` at a value or list-item position.
     let aliases = text
         .lines()

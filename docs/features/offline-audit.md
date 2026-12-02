@@ -45,6 +45,39 @@ operation. History, keytabs, keys and mail are counted or named, never copied.
 | IDENT-010 | Kerberos host keytab (High) |
 | IDENT-011..014 | leftovers: files in `/tmp` and `/var/tmp`, crash dumps, package caches, logs and login records |
 
+## Network configuration (`--scope network`)
+
+Multi-NIC network configuration that is valid on the machine it was built on
+often fails on another hypervisor or on a clone. This scope reads cloud-init
+`network-config` (v1 and v2: inline in `/etc/cloud/cloud.cfg*` and in the
+`/var/lib/cloud/seed/*` NoCloud seeds), netplan, NetworkManager keyfiles,
+ifupdown (`/etc/network/interfaces*`) and RHEL `ifcfg` files, and checks them
+together. Nothing from the image is executed. MAC addresses are never copied
+into the report. It is part of `--scope all`.
+
+Not repeated here because `--scope boot` already reports them: netplan YAML
+errors (BOOT-050), cloud-init YAML errors in `cloud.cfg.d` (BOOT-040), MAC pins
+in netplan and `ifcfg` (BOOT-051), the presence of `70-persistent-net.rules`
+(BOOT-052) and the netplan version (BOOT-053).
+
+| Id | Rule |
+|---|---|
+| NET-001 | syntax: invalid YAML in a cloud-init seed, invalid NetworkManager keyfile, cloud-init network `version` not 1 or 2, v1 `config` not a list |
+| NET-002 | interface matched by a hypervisor-dependent name (`eth0`, `ens3`, `enp1s0`, `eno1`) instead of `driver` or MAC (Low, likely) |
+| NET-003 | `set-name` without `match`, empty `match`, one `set-name` used twice, `set-name` colliding with a name-matched definition |
+| NET-004 | the same interface configured by several managers (netplan, NetworkManager, ifupdown, ifcfg), or defined twice with different settings. cloud-init is exempt: netplan rendered from it repeats its interfaces |
+| NET-005 | interface with neither DHCP nor a static address (bond/bridge members and VLAN parents excluded), `auto X` without `iface X`, `static` without `address` |
+| NET-006 | DHCP and a static address on the same interface |
+| NET-007 | NIC naming pinned to the imaged machine's MACs: `ATTR{address}` rules in `/etc/udev/rules.d`, `[Match] MACAddress` in `/etc/systemd/network/*.link`; notes names bound to several MACs (clone renumbering) |
+| NET-008 | netplan present without netplan installed, or its renderer (`networkd`, `NetworkManager`) not in the image |
+| NET-009 | VLAN parent, bond member, bridge port or controller that is not defined. High for netplan references and controllers; Low (heuristic) where the target may be a plain kernel NIC |
+| NET-010, 011 | info: static addresses but no default route, or no DNS server anywhere (suppressed when any interface uses DHCP) |
+| NET-012 | NetworkManager keyfile not mode 0600, which NetworkManager ignores |
+
+NET-002 is a Low "likely": it depends on the target hypervisor, which an
+offline view cannot see. Prefer `match: {driver: ...}` or let cloud-init render
+the config on first boot. Use `--waivers` for interfaces you accept.
+
 ## Output as SARIF
 
 `-o sarif` writes SARIF 2.1.0 for code-scanning dashboards and other SARIF
