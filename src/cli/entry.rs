@@ -1827,7 +1827,7 @@ enum Commands {
         /// Disk image
         image: PathBuf,
 
-        /// Rule sets to run (hardening, boot, identity, all)
+        /// Rule sets to run (hardening, boot, identity, telecom, all; telecom is opt-in and not part of all)
         #[arg(long, value_name = "SCOPE", default_value = "all")]
         scope: String,
 
@@ -1861,7 +1861,7 @@ enum Commands {
         /// After: disk image or saved audit JSON
         new: PathBuf,
 
-        /// Rule sets to run when an argument is a disk image (hardening, boot, identity, all)
+        /// Rule sets to run when an argument is a disk image (hardening, boot, identity, telecom, all; telecom is opt-in and not part of all)
         #[arg(long, value_name = "SCOPE", default_value = "all")]
         scope: String,
 

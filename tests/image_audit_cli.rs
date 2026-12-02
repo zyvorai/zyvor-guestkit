@@ -90,6 +90,83 @@ fn all_scope_includes_identity_and_hardening() {
 }
 
 #[test]
+fn telecom_scope_is_opt_in_and_stays_low_severity() {
+    let d = dirty_guest();
+    put(
+        d.path(),
+        "/etc/default/grub",
+        "GRUB_CMDLINE_LINUX=\"quiet\"\n",
+    );
+    let p = d.path().to_str().unwrap();
+
+    let v = audit_json(&["--scope", "telecom", "-o", "json", p]);
+    let got = ids(&v);
+    assert!(got.contains(&"TEL-002".to_string()), "{got:?}");
+    assert!(got.iter().all(|i| i.starts_with("TEL-")), "{got:?}");
+    assert_eq!(v["counts"]["high"], 0);
+    assert_eq!(v["counts"]["critical"], 0);
+    assert_eq!(v["counts"]["medium"], 0);
+
+    // `all` does not include telecom.
+    let all = ids(&audit_json(&["-o", "json", p]));
+    assert!(!all.iter().any(|i| i.starts_with("TEL-")), "{all:?}");
+
+    // A general-purpose image does not fail a medium gate.
+    guestkit()
+        .args([
+            "image-audit",
+            "--scope",
+            "telecom",
+            "--fail-on",
+            "medium",
+            p,
+        ])
+        .assert()
+        .success();
+}
+
+#[test]
+fn telecom_findings_work_with_sarif_and_waivers() {
+    let d = dirty_guest();
+    put(
+        d.path(),
+        "/etc/default/grub",
+        "GRUB_CMDLINE_LINUX=\"quiet\"\n",
+    );
+    let p = d.path().to_str().unwrap();
+    let out = guestkit()
+        .args(["image-audit", "--scope", "telecom", "-o", "sarif", p])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let rules = v["runs"][0]["tool"]["driver"]["rules"].as_array().unwrap();
+    assert!(rules.iter().any(|r| r["id"] == "TEL-002"));
+
+    let w = d.path().join("waivers.yaml");
+    fs::write(
+        &w,
+        "waivers:\n  - id: TEL-00*\n    reason: general purpose image\n",
+    )
+    .unwrap();
+    let v = audit_json(&[
+        "--scope",
+        "telecom",
+        "--waivers",
+        w.to_str().unwrap(),
+        "-o",
+        "json",
+        p,
+    ]);
+    assert!(!ids(&v).contains(&"TEL-002".to_string()));
+    assert!(v["waived"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|f| f["finding"]["id"] == "TEL-002"));
+}
+
+#[test]
 fn fail_on_exits_2_and_unknown_inputs_are_rejected() {
     let d = dirty_guest();
     guestkit()

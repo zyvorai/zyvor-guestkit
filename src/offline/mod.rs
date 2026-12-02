@@ -23,6 +23,7 @@ pub mod identity;
 pub mod root;
 pub mod rules;
 pub mod sarif;
+pub mod telecom;
 pub mod waivers;
 
 pub use boot_ready::{audit_boot_readiness, KnownFilesystem};
@@ -33,6 +34,7 @@ pub use identity::audit_identity;
 pub use root::{GuestRoot, Limits, ReadOutcome};
 pub use rules::{CustomRule, RuleSet};
 pub use sarif::to_sarif;
+pub use telecom::audit_telecom;
 pub use waivers::{apply_baseline, WaivedFinding, Waiver, WaiverSet, WaiverSummary};
 
 /// Which rule sets to run.
@@ -42,6 +44,10 @@ pub enum AuditScope {
     Boot,
     /// Baked-in identity and leftover state (machine-id, history, leases...).
     Identity,
+    /// Telecom / NFV data-plane readiness (hugepages, isolation, IOMMU, VFIO,
+    /// NIC drivers, tuned). Opt-in: **not** part of `All`.
+    Telecom,
+    /// Hardening, boot and identity. Telecom is deliberately excluded.
     All,
 }
 
@@ -51,9 +57,12 @@ impl AuditScope {
             "hardening" => Ok(Self::Hardening),
             "boot" => Ok(Self::Boot),
             "identity" => Ok(Self::Identity),
+            "telecom" => Ok(Self::Telecom),
             "all" => Ok(Self::All),
             other => {
-                anyhow::bail!("unknown audit scope `{other}` (hardening, boot, identity, all)")
+                anyhow::bail!(
+                    "unknown audit scope `{other}` (hardening, boot, identity, telecom, all)"
+                )
             }
         }
     }
@@ -75,6 +84,9 @@ pub fn run_audit(
     }
     if matches!(scope, AuditScope::Identity | AuditScope::All) {
         audit_identity(root, &mut report);
+    }
+    if scope == AuditScope::Telecom {
+        audit_telecom(root, &mut report);
     }
     report.finish();
     report

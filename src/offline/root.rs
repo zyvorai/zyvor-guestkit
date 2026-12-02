@@ -172,6 +172,47 @@ impl GuestRoot {
         ReadOutcome::Text(String::from_utf8_lossy(&buf).into_owned())
     }
 
+    /// Open a regular file for streaming reads (symlinks confined to the
+    /// guest). The caller applies its own size bounds; used for archives that
+    /// are far larger than the text-file cap, such as initramfs images.
+    pub fn open_regular(&self, guest_path: &str) -> Result<(fs::File, u64), ReadOutcome> {
+        let host = self
+            .resolve(guest_path)
+            .ok_or_else(|| ReadOutcome::Refused("symlink loop or unresolvable path".into()))?;
+        let meta = match fs::metadata(&host) {
+            Ok(m) => m,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(ReadOutcome::Missing),
+            Err(e) => return Err(ReadOutcome::Io(e.to_string())),
+        };
+        if !meta.file_type().is_file() {
+            return Err(ReadOutcome::Refused("not a regular file".into()));
+        }
+        match fs::File::open(&host) {
+            Ok(f) => Ok((f, meta.len())),
+            Err(e) => Err(ReadOutcome::Io(e.to_string())),
+        }
+    }
+
+    /// Like [`read_text`](Self::read_text) with a caller-chosen cap, for
+    /// generated index files (`modules.dep`) that exceed the default cap.
+    pub fn read_text_capped(&self, guest_path: &str, cap: u64) -> ReadOutcome {
+        let (file, len) = match self.open_regular(guest_path) {
+            Ok(x) => x,
+            Err(o) => return o,
+        };
+        if len > cap {
+            return ReadOutcome::TooLarge(len);
+        }
+        let mut buf = Vec::new();
+        if let Err(e) = file.take(cap + 1).read_to_end(&mut buf) {
+            return ReadOutcome::Io(e.to_string());
+        }
+        if buf.len() as u64 > cap {
+            return ReadOutcome::TooLarge(buf.len() as u64);
+        }
+        ReadOutcome::Text(String::from_utf8_lossy(&buf).into_owned())
+    }
+
     /// Sorted entry names of a directory. The bool is `true` when the listing
     /// was truncated at `max_dir_entries`.
     pub fn list_dir(&self, guest_path: &str) -> (Vec<String>, bool) {
