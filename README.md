@@ -5,7 +5,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/zyvorai/zyvor-guestkit/ci.yml?branch=main&style=flat-square&labelColor=1d1d1f&label=CI)](https://github.com/zyvorai/zyvor-guestkit/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/guestkit?style=flat-square&color=0071e3&labelColor=1d1d1f)](https://crates.io/crates/guestkit)
 [![PyPI](https://img.shields.io/pypi/v/zyvor-guestkit?style=flat-square&color=0071e3&labelColor=1d1d1f)](https://pypi.org/project/zyvor-guestkit/)
-[![License: Zyvor Production 1.0](https://img.shields.io/badge/License-Zyvor%20Production%201.0-0071e3?style=flat-square&labelColor=1d1d1f)](LICENSE)
+[![License: Zyvor Production 2.0](https://img.shields.io/badge/License-Zyvor%20Production%202.0-0071e3?style=flat-square&labelColor=1d1d1f)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-engine%20%C2%B7%20CLI%20%C2%B7%20agent-dea584?style=flat-square&labelColor=1d1d1f&logo=rust&logoColor=white)](Cargo.toml)
 [![GHCR](https://img.shields.io/badge/GHCR-zyvorai-0071e3?style=flat-square&labelColor=1d1d1f&logo=github)](https://github.com/orgs/zyvorai/packages)
 [![Docs](https://img.shields.io/badge/Docs-zyvorai.github.io%2Fzyvor--guestkit-0071e3?style=flat-square&labelColor=1d1d1f)](https://zyvorai.github.io/zyvor-guestkit/)
@@ -32,6 +32,8 @@
 
 | Release | What changed |
 |---|---|
+| **main (unreleased)** | Offline `guestkit image-audit` and `image-audit-diff`: hardening, boot, identity, network (NET-001..012), cloudinit (CI-001..051) and opt-in telecom (TEL-001..013) scopes, SARIF, waivers, baselines, custom rules. Merged after the last tag; see [Offline image audit](docs/features/offline-audit.md) and the [Unreleased changelog](CHANGELOG.md) |
+| **1.3.1** | Licensing and docs only: Zyvor Production Licence terms and SPDX headers, docs and social cards refreshed; no new commands. This is the version in `Cargo.toml` and on PyPI |
 | **1.3.0** | Supply chain and assurance: `guestkit cve` (OpenVEX/CSAF, EPSS/KEV, offline DB), `attest create|verify` (in-toto/DSSE), secrets scanner v2, `host-check`, `passport show` and `passport diff`, `migrate-assess --explain`, `-o yaml`, and a working `--cache-dir`; Python 3.10 minimum; releases ship tar.gz only |
 | **1.2.11** | Security hardening: guest paths resolve chroot-style, mount/archive/cpio traversal closed, guest filesystems mount `nodev,nosuid`, `read_file` refuses non-regular files and caps at 1 GiB, NBD lock moved to `/run/lock` or `XDG_RUNTIME_DIR`, job ids restricted to `[A-Za-z0-9._-]`, plus loop/NBD cleanup, GPT, mdstat and `grep` option-injection fixes |
 | **1.2.10** | Disk access works on Ubuntu 26.04 (loop and NBD readiness is read from sysfs, so `root:disk 0660` device nodes no longer time out); VHDX, VDI, VHD and VMDK images are detected; nine RustSec advisories cleared |
@@ -100,7 +102,7 @@ CLI, TUI, QEMU, Python, web console, in-guest agent and a GitHub Action.<br>
 
 <div align="center">
 
-**70+** commands · **6** disk formats · **0** appliance daemons · **8** migration targets · **Zyvor Production Licence**
+**100+** subcommands · **6** disk formats · **0** appliance daemons · **8** migration targets · **Zyvor Production Licence**
 
 </div>
 
@@ -159,9 +161,9 @@ Architecture in depth: [docs/architecture/overview.md](docs/architecture/overvie
 ## Quickstart
 
 ```bash
-# v1.3.0 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
-curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.0/guestkit-1.3.0-linux-amd64.tar.gz
-tar xzf guestkit-1.3.0-linux-amd64.tar.gz && cd guestkit-1.3.0-linux-amd64
+# v1.3.1 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
+curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.1/guestkit-1.3.1-linux-amd64.tar.gz
+tar xzf guestkit-1.3.1-linux-amd64.tar.gz && cd guestkit-1.3.1-linux-amd64
 ./install.sh                    # host deps (qemu-utils, nbd); run ./guestkit in place or add it to PATH
 export PATH="$PWD:$PATH"
 
@@ -169,6 +171,7 @@ guestkit doctor vm.qcow2 --target proxmox --explain
 guestkit migrate-plan vm.vmdk --target kvm --export plan.yaml
 guestkit passport emit vm.qcow2 --target kvm -o passport.json
 guestctl tui vm.qcow2           # Assurance · preview · export
+guestkit image-audit vm.qcow2 --fail-on high   # hardening, boot, identity, network, cloudinit (on main; see below)
 guestkit-qemu plan vm.qcow2 --json   # assurance → QEMU definition (build from source: not in the tarball)
 ```
 
@@ -182,9 +185,13 @@ guestkit-qemu plan vm.qcow2 --json   # assurance → QEMU definition (build from
     fail-below: '80'
 ```
 
-Targets: `kvm` · `proxmox` · `qemu` · `kubevirt` · `aws` · `azure` · `gcp` · `hyperv`. Host needs: Linux with `qemu-img`, `losetup` and `qemu-nbd` (Debian/Ubuntu `qemu-utils`), plus the `loop` and `nbd` kernel modules. Attaching and mounting a disk needs root: run as root, or GuestKit calls `sudo` for `losetup`, `qemu-nbd`, `modprobe`, `mount` and `umount`. On Ubuntu 26.04 the `/dev/loopN` and `/dev/nbdN` nodes are created on demand and are `root:disk 0660`, so unprivileged reads need `sudo`, the `disk` group or a udev rule: see [Prerequisites](docs/prerequisites-and-build.md#device-node-permissions-ubuntu-2604-and-other-recent-kernels).
+**Install check (2026-12-02):** the GitHub releases API for this repository returned no releases and the `v1.3.0` and `v1.3.1` asset URLs answered 404 when fetched without credentials, so the tarball commands above could not be verified. The reliable routes today are PyPI (`zyvor-guestkit` 1.3.1) or building from source (`cargo build --release`, see [Prerequisites](docs/prerequisites-and-build.md)). `image-audit` is on `main` only; it is not in any tagged release yet.
+
+Targets (each command lists its own accepted set in `--help`): `kvm` · `proxmox` · `qemu` · `kubevirt` · `aws` · `azure` · `gcp` · `hyperv`. Host needs: Linux with `qemu-img`, `losetup` and `qemu-nbd` (Debian/Ubuntu `qemu-utils`), plus the `loop` and `nbd` kernel modules. Attaching and mounting a disk needs root: run as root, or GuestKit calls `sudo` for `losetup`, `qemu-nbd`, `modprobe`, `mount` and `umount`. On Ubuntu 26.04 the `/dev/loopN` and `/dev/nbdN` nodes are created on demand and are `root:disk 0660`, so unprivileged reads need `sudo`, the `disk` group or a udev rule: see [Prerequisites](docs/prerequisites-and-build.md#device-node-permissions-ubuntu-2604-and-other-recent-kernels).
 
 Python (v1.1.0+), on **[PyPI](https://pypi.org/project/zyvor-guestkit/)**: `pip install zyvor-guestkit`, then `guestkit.run_doctor("vm.qcow2", target="kvm", explain=True)`. The full quick start, shrink and Python examples: [docs/quick-start.md](docs/quick-start.md).
+
+**Offline image audit** — `guestkit image-audit IMAGE` checks a disk image, or an already mounted guest root directory, for hardening problems and boot hazards without booting it: `--scope hardening|boot|identity|network|cloudinit|telecom|all` (the default `all` is the first five; `telecom`, DPDK/SR-IOV readiness, is opt-in and never above Low), `-o text|json|yaml|sarif`, `--fail-on SEVERITY` (exit 2), `--rules`, `--waivers`, `--baseline`. `guestkit image-audit-diff OLD NEW` compares two images or saved JSON reports. Rule tables, confidence levels, SARIF and waivers: [docs/features/offline-audit.md](docs/features/offline-audit.md).
 
 **MCP server** — `guestkit mcp-serve <image> [--target kvm]` is a stdio [MCP](https://modelcontextprotocol.io) server exposing six read-only evidence tools for one disk image. Build with `cargo build --release --features mcp`. Registry name `io.github.zyvorai/guestkit`; OCI image `ghcr.io/zyvorai/guestkit-mcp`. Opening a disk needs loop/NBD, so the container must run as root with `--privileged` (or `SYS_ADMIN` plus devices) despite its `nonroot` default user. See [docs/guides/MCP.md](docs/guides/MCP.md) and [DOCKER.md](docs/guides/DOCKER.md#install-from-the-mcp-registry-oci).
 
@@ -201,6 +208,8 @@ Python (v1.1.0+), on **[PyPI](https://pypi.org/project/zyvor-guestkit/)**: `pip 
 | DevOps runbooks | [docs/devops](docs/devops/README.md) |
 | Feature guide | [guestkit-user-feature-guide.md](docs/guestkit-user-feature-guide.md) |
 | h2kvm integration | [h2kvm integration](docs/features/hyper2kvm-integration.md) |
+| Offline image audit | [offline-audit.md](docs/features/offline-audit.md) · [research notes](docs/RESEARCH.md) |
+| CLI reference | [cli-guide.md](docs/user-guides/cli-guide.md) · `guestkit --help` · `guestkit commands` |
 | QEMU / VirtIO runtime | [qemu-runtime.md](docs/features/qemu-runtime.md) |
 | Dump virsh → GuestKit | [virsh-to-guestkit.md](docs/user-guides/virsh-to-guestkit.md) |
 | Architecture | [overview](docs/architecture/overview.md) |
@@ -232,7 +241,7 @@ The complete map, with the changelog and roadmap, is in [docs/documentation-map.
 
 ## Maturity
 
-GuestKit is at **v1.3.0** (GitHub Release; PyPI `zyvor-guestkit`; crates.io `guestkit` is still 0.3.2). The architecture overview states the engine's scope plainly:
+GuestKit is at **v1.3.1** (`Cargo.toml` and PyPI `zyvor-guestkit` agree; crates.io `guestkit` is still 0.3.2; no GitHub Release was reachable on 2026-12-02, see the install check above). `main` is ahead of that with `image-audit`. The architecture overview states the engine's scope plainly:
 
 | Area | Status |
 |---|---|
@@ -243,6 +252,11 @@ GuestKit is at **v1.3.0** (GitHub Release; PyPI `zyvor-guestkit`; crates.io `gue
 | `guestkit shrink` | Narrow by design: a single/last ext2/3/4 partition, MBR or GPT, no LVM/LUKS; other layouts are reported and left untouched |
 | GHCR web stack (`deploy/docker-compose.ghcr.yml`) | Eval only: unauthenticated, do not expose beyond localhost |
 | Guest-agent eBPF policy and LSM | Opt-in: gated by `capabilities.ebpf`, off by default |
+| `guestkit image-audit` (hardening, boot, identity, network, cloudinit) | On `main`, unreleased. Read-only and static: findings carry `confirmed`, `likely` or `heuristic` confidence, and `notes` list every limit hit. No LVM or LUKS inner filesystems, no SCAP/OVAL, no CIS control mapping. Disk images need the same loop/NBD host setup as other commands; a mounted directory does not |
+| `image-audit --scope telecom` | On `main`, unreleased, opt-in and not in `all`. Static checks of configuration, module index files and an initramfs listing (gzip, zstd, plain; xz, lz4 and bzip2 are skipped with a note). Command-line findings are `likely` only, because a hypervisor or orchestrator can pass parameters the image lacks. Cannot see actual hardware, IOMMU groups or NUMA placement |
+| `image-audit --scope network` | On `main`, unreleased. Parses cloud-init network-config, netplan, NetworkManager keyfiles, ifupdown and ifcfg together; hypervisor-dependent interface names (NET-002) are Low and `likely` because the target hypervisor is not visible offline |
+| `image-audit --scope cloudinit` | On `main`, unreleased, part of `all`. Static and read-only: parses `cloud.cfg`, `cloud.cfg.d/*.cfg` and NoCloud seeds as data and never runs cloud-init or `runcmd`/`bootcmd`. Lockout findings (CI-030, CI-031) are `likely` only, because the effective configuration is approximated (a later file replaces an earlier top-level key; `merge_how` deep-merging is not modelled) and platform-injected keys are invisible; unknown top-level keys (CI-010) are Low and heuristic against a schema snapshot |
+| SARIF output | Waived findings are emitted with SARIF `suppressions`; whether a given dashboard honours them is unconfirmed (GitHub code scanning is reported to ignore them), so use `--waivers` to drop findings from an upload |
 
 ---
 
@@ -254,7 +268,8 @@ GuestKit is at **v1.3.0** (GitHub Release; PyPI `zyvor-guestkit`; crates.io `gue
 | **[Transiva](https://github.com/zyvorai/zyvor-transiva)** | Exports VMs out of the source hypervisor, upstream of GuestKit |
 | **[h2kvm](https://github.com/zyvorai/zyvor-h2kvm)** | Converts and deploys to KVM; uses the GuestKit Python package for offline fixes |
 | **[Zorvia](https://github.com/zyvorai/zyvor-zorvia)** | KubeVirt VM platform to operate the migrated VMs |
-| **[FluxVM](https://github.com/zyvorai/zyvor-fluxvm)** | Runs and manages VMs; production run, network and TTL sit there, not in `guestkit vm` |
+| **[FluxVM](https://github.com/zyvorai/zyvor-fluxvm)** | Runs and manages VMs; production run, network and TTL sit there, not in `guestkit vm`. Its `fluxvm-image` crate depends on guestkit as a library through a relative path (`../../../guestkit`, features `registry-write`, `agent`), so it builds against a sibling checkout, not a release |
+| **Kairon** (`kaironctl import preflight`) | Runs `guestkit doctor` from `PATH`, and with `--audit` also `guestkit image-audit`; needs a guestkit that has `image-audit`, which is on `main` only. See [Consumers](docs/features/offline-audit.md#consumers) |
 
 → [zyvor.dev](https://zyvor.dev)
 

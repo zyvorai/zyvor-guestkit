@@ -72,8 +72,8 @@ GRUB, EFI, virtio, cloud-init conflicts), `migrate-assess`, `passport`,
 | 2 | Boot-readiness reference checks: kernel/initramfs/modules pairing, BLS and GRUB entry targets, `root=`/`resume=`/fstab UUID and LABEL resolution, cloud-init YAML, netplan, MAC-pinned network config | Most real "won't boot after migration" causes are dangling references; checks are static and explainable | **Built** (`image-audit`, scope `boot`) |
 | 3 | Machine-readable diff of two audits (new, resolved, severity-changed, verdict, `--fail-on-regression`) | Lets CI compare golden image vs candidate; reuses the existing `diff`-style verdicts | **Built** (`image-audit-diff`) |
 | 4 | MCP tool exposing the audit to AI hosts | Same data, read-only, follows existing `mcp-serve` pattern | **Built** (`get_offline_audit`) |
-| 5 | virt-sysprep-style "baked-in identity" report (machine-id, DHCP leases, shell history, cloud-init state) | Useful for clone safety; overlaps rank 1/2 findings already emitted (host keys, authorized_keys, instance state, persistent-net) | Partly covered; remaining items deferred |
-| 6 | SCAP/OVAL or Wazuh-SCA-style rule packs loaded from YAML | Would let users add rules without a release; needs a stable rule schema first | Deferred: ship the rule table in code first |
+| 5 | virt-sysprep-style "baked-in identity" report (machine-id, DHCP leases, shell history, cloud-init state) | Useful for clone safety; overlaps rank 1/2 findings already emitted (host keys, authorized_keys, instance state, persistent-net) | **Built** in round 3 (`--scope identity`, IDENT-001..014) |
+| 6 | SCAP/OVAL or Wazuh-SCA-style rule packs loaded from YAML | Would let users add rules without a release; needs a stable rule schema first | Partly built in round 3 (`--rules FILE`, simple file/line/mode rules); SCAP/OVAL not built |
 | 7 | SBOM export from package databases | Already exists (`inventory -f cyclonedx|spdx`) | **Rejected** (duplicate) |
 | 8 | Secrets scan with redaction | Already exists (`secrets` v2) | **Rejected** (duplicate) |
 | 9 | Filesystem forensics (carving, slack, timelines) | Different product; large attack surface from hostile filesystems | **Rejected** |
@@ -125,3 +125,19 @@ Still not built: SCAP/OVAL content, auditing LVM or LUKS inner filesystems
 without libguestfs, and CIS benchmark mapping (rule ids are not tagged with CIS
 control numbers; claiming that mapping without the benchmark text in hand would
 be guesswork).
+
+## Later additions (no new survey)
+
+Three more scopes were added after round 3. They were not derived from newly
+fetched pages in this documentation pass, so no new source is cited for them;
+the rule tables in [features/offline-audit.md](features/offline-audit.md) are
+the specification:
+
+* `--scope network` (NET-001..012): multi-NIC network-config validation across
+  cloud-init, netplan, NetworkManager, ifupdown and ifcfg. It deliberately
+  reuses the BOOT-040 and BOOT-050..053 checks instead of repeating them.
+* `--scope telecom` (TEL-001..013): opt-in DPDK / SR-IOV data-plane readiness,
+  never above `Low`, not part of `--scope all`.
+* `--scope cloudinit` (CI-001..051): cloud-init `cloud.cfg*` and NoCloud seed
+  validation. Lockout findings are `likely` only because the effective
+  configuration is approximated. Part of `--scope all`.
