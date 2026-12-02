@@ -728,3 +728,105 @@ pub fn resolve_agent_unit(explicit: Option<&Path>) -> Result<String> {
     }
     Ok(DEFAULT_UNIT.to_string())
 }
+
+#[cfg(all(test, feature = "registry-write"))]
+mod inf_tests {
+    use super::*;
+
+    fn write_inf(body: &str) -> (tempfile::TempDir, PathBuf) {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path().join("drv.inf");
+        fs::write(&p, body).unwrap();
+        (d, p)
+    }
+
+    const GOOD: &str = r"
+[Version]
+ClassGuid = {4D36E97D-E325-11CE-BFC1-08002BE10318} ; system
+[Manufacturer]
+%Vendor% = Models,NTamd64
+[Models.NTamd64]
+%Dev% = Install, PCI\VEN_1af4&DEV_1043&SUBSYS_00031AF4
+%Dev% = Install, PCI\VEN_1AF4&DEV_1043
+[Install.Services]
+AddService = VirtioSerial, 0x00000002, Svc_Inst
+[Svc_Inst]
+ServiceType = 1
+StartType = 0x0
+ErrorControl = 1
+ServiceBinary = %12%\vioser.sys
+KmdfLibraryVersion = 1.15
+";
+
+    #[test]
+    fn parses_a_typical_virtio_inf() {
+        let (_d, p) = write_inf(GOOD);
+        let m = parse_driver_inf(&p).unwrap();
+        assert_eq!(m.class_guid, "{4D36E97D-E325-11CE-BFC1-08002BE10318}");
+        assert_eq!(m.service, "VirtioSerial");
+        assert_eq!(m.sys_file, "vioser.sys");
+        assert_eq!(m.service_type, 1);
+        assert_eq!(m.start_type, 0);
+        assert_eq!(m.error_control, 1);
+        assert_eq!(m.kmdf_version.as_deref(), Some("1.15"));
+        // Hardware IDs are upper-cased and de-duplicated per exact string.
+        assert!(m
+            .hardware_ids
+            .contains(&"PCI\\VEN_1AF4&DEV_1043".to_string()));
+        assert!(m.hardware_ids.iter().all(|h| h == &h.to_ascii_uppercase()));
+    }
+
+    #[test]
+    fn sys_file_falls_back_to_service_name() {
+        let body = GOOD.replace("ServiceBinary = %12%\\vioser.sys\n", "");
+        let (_d, p) = write_inf(&body);
+        assert_eq!(parse_driver_inf(&p).unwrap().sys_file, "virtioserial.sys");
+    }
+
+    #[test]
+    fn missing_required_fields_are_rejected() {
+        for body in [
+            "",
+            "; only a comment",
+            "ClassGuid = {X}\nAddService = S, 2, I\n", // no hardware id
+            "AddService = S, 2, I\nPCI\\VEN_1AF4&DEV_1043\n", // no class guid
+            "ClassGuid = {X}\nPCI\\VEN_1AF4&DEV_1043\n", // no service
+        ] {
+            let (_d, p) = write_inf(body);
+            let err = parse_driver_inf(&p).unwrap_err().to_string();
+            assert!(
+                err.contains("INF missing required fields"),
+                "{body:?}: {err}"
+            );
+        }
+    }
+
+    #[test]
+    fn unreadable_inf_path_is_an_error() {
+        assert!(parse_driver_inf(Path::new("/nonexistent/x.inf")).is_err());
+    }
+
+    #[test]
+    fn kv_and_parse_int_helpers() {
+        assert_eq!(kv("Key = value", "key"), Some(" value"));
+        assert_eq!(kv("Other = value", "key"), None);
+        assert_eq!(kv("no equals sign", "key"), None);
+        assert_eq!(parse_int(" 0x1F "), Some(31));
+        assert_eq!(parse_int("0X10"), Some(16));
+        assert_eq!(parse_int("42"), Some(42));
+        assert_eq!(parse_int("0xZZ"), None);
+        assert_eq!(parse_int(""), None);
+        assert_eq!(parse_int("-1"), None);
+    }
+
+    #[test]
+    fn find_inf_matches_extension_case_insensitively() {
+        let d = tempfile::tempdir().unwrap();
+        assert!(find_inf(d.path()).unwrap().is_none());
+        fs::write(d.path().join("a.sys"), b"").unwrap();
+        assert!(find_inf(d.path()).unwrap().is_none());
+        fs::write(d.path().join("B.INF"), b"").unwrap();
+        assert!(find_inf(d.path()).unwrap().unwrap().ends_with("B.INF"));
+        assert!(find_inf(&d.path().join("missing")).is_err());
+    }
+}
