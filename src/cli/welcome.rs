@@ -15,54 +15,54 @@ pub fn print_welcome() {
     let bin = invocation::name();
     let orange = |s: &str| s.truecolor(ORANGE, ORANGE_G, ORANGE_B);
 
+    // The box is sized from its text, so it stays square for guestkit, guestctl or any other name.
+    let title = format!("{bin} — Guest VM disk inspection & manipulation");
+    let inner = title.chars().count() + 4;
+    let bar = "─".repeat(inner);
+
     println!();
     println!(
         "{}",
-        "╭──────────────────────────────────────────────────────────╮"
-            .truecolor(ORANGE, ORANGE_G, ORANGE_B)
+        format!("╭{bar}╮").truecolor(ORANGE, ORANGE_G, ORANGE_B)
     );
     println!(
-        "│  {} — Guest VM disk inspection & manipulation          │",
-        orange(bin).bold()
+        "{}  {}  {}",
+        orange("│"),
+        title.replacen(bin, &orange(bin).bold().to_string(), 1),
+        orange("│")
     );
     println!(
         "{}",
-        "╰──────────────────────────────────────────────────────────╯"
-            .truecolor(ORANGE, ORANGE_G, ORANGE_B)
+        format!("╰{bar}╯").truecolor(ORANGE, ORANGE_G, ORANGE_B)
     );
     println!();
     println!("{}", "Common workflows:".bold());
-    println!(
-        "  {}  Boot assurance score before migration",
-        orange(&invocation::example("doctor disk.qcow2 --target kvm")).dimmed()
-    );
-    println!(
-        "  {}  Hypervisor-aware migration plan",
-        orange(&invocation::example(
-            "migrate-plan disk.vmdk --target proxmox"
-        ))
-        .dimmed()
-    );
-    println!(
-        "  {}  Inspect a disk image",
-        orange(&invocation::example("inspect disk.qcow2")).dimmed()
-    );
-    println!(
-        "  {}  Interactive dashboard",
-        orange(&invocation::example("tui disk.qcow2")).dimmed()
-    );
-    println!(
-        "  {}  REPL shell",
-        orange(&invocation::example("shell disk.qcow2")).dimmed()
-    );
-    println!(
-        "  {}  Compare two images",
-        orange(&invocation::example("diff before.qcow2 after.qcow2")).dimmed()
-    );
-    println!(
-        "  {}  Remediation plans",
-        orange(&invocation::example("plan preview plan.json")).dimmed()
-    );
+
+    let rows: [(&str, &str); 7] = [
+        (
+            "doctor disk.qcow2 --target kvm",
+            "Boot assurance score before migration",
+        ),
+        (
+            "migrate-plan disk.vmdk --target proxmox",
+            "Hypervisor-aware migration plan",
+        ),
+        ("inspect disk.qcow2", "Inspect a disk image"),
+        ("tui disk.qcow2", "Interactive dashboard"),
+        ("shell disk.qcow2", "REPL shell"),
+        ("diff before.qcow2 after.qcow2", "Compare two images"),
+        ("plan preview plan.json", "Remediation plans"),
+    ];
+    let width = rows
+        .iter()
+        .map(|(c, _)| invocation::example(c).chars().count())
+        .max()
+        .unwrap_or(0);
+    for (cmd, what) in rows {
+        let line = invocation::example(cmd);
+        let pad = " ".repeat(width - line.chars().count());
+        println!("  {}{pad}  {what}", orange(&line).dimmed());
+    }
     println!();
     println!(
         "  {}  Shorthand: pass a disk image path to run inspect",
