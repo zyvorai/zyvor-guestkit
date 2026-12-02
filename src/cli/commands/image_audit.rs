@@ -7,12 +7,13 @@
 
 use super::{init_guestfs_ro, mount_all_ro};
 use crate::offline::{
-    apply_baseline, diff_reports, run_audit, to_sarif, AuditDiff, AuditReport, AuditScope,
-    AuditVerdict, GuestRoot, KnownFilesystem, RuleSet, Severity, WaiverSet, AUDIT_SCHEMA,
+    apply_baseline, audit_multidisk, diff_reports, run_audit, to_sarif, AuditDiff, AuditReport,
+    AuditScope, AuditVerdict, DevProbe, DiskInfo, DiskRole, DiskSet, GuestRoot, KnownFilesystem,
+    RuleSet, Severity, WaiverSet, AUDIT_SCHEMA,
 };
 use anyhow::{Context, Result};
 use owo_colors::OwoColorize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Inventory of the image's filesystems (UUID/label) for fstab/root= resolution.
 fn known_filesystems(g: &mut crate::Guestfs, root_dev: &str) -> Vec<KnownFilesystem> {
@@ -92,10 +93,155 @@ fn collect_image_audit_with(
     Ok(report)
 }
 
+/// Signatures of every partition (and the whole disk) of the disk the handle
+/// has open. A probe that fails is skipped; the caller decides what a disk
+/// with no records means.
+fn probe_disk(g: &mut crate::Guestfs) -> (Vec<DevProbe>, bool) {
+    let mut devs: Vec<(String, Option<u32>)> = Vec::new();
+    for d in g.list_devices().unwrap_or_default() {
+        devs.push((d, None));
+    }
+    for p in g.list_partitions().unwrap_or_default() {
+        let n: Option<u32> = p
+            .trim_start_matches(|c: char| !c.is_ascii_digit())
+            .parse()
+            .ok();
+        devs.push((p, n));
+    }
+    let mut ok = false;
+    let mut out = Vec::new();
+    for (dev, partnum) in devs {
+        let Ok(tags) = g.blkid(&dev) else { continue };
+        ok = true;
+        let tags: std::collections::HashMap<String, String> = tags.into_iter().collect();
+        let fstype = tags.get("TYPE").cloned();
+        let lvm = if fstype.as_deref() == Some("LVM2_member") {
+            // First 2 MiB hold the label and the metadata area.
+            g.resolve_block_device_path(&dev)
+                .ok()
+                .and_then(|p| {
+                    use std::io::Read;
+                    let mut buf = Vec::new();
+                    std::fs::File::open(p)
+                        .ok()?
+                        .take(2 << 20)
+                        .read_to_end(&mut buf)
+                        .ok()?;
+                    Some(buf)
+                })
+                .and_then(|b| crate::offline::multidisk::parse_lvm_pv(&b))
+        } else {
+            None
+        };
+        if fstype.is_none() && !tags.contains_key("PARTUUID") {
+            continue;
+        }
+        out.push(DevProbe {
+            dev: dev.trim_start_matches("/dev/").to_string(),
+            partnum,
+            fstype,
+            uuid: tags.get("UUID").cloned(),
+            label: tags.get("LABEL").cloned(),
+            partuuid: tags.get("PARTUUID").cloned(),
+            lvm,
+        });
+    }
+    (out, ok)
+}
+
+/// Audit a VM given as several disks. Each disk is opened read-only on its own
+/// (GuestKit attaches one disk per handle): the first one that carries an
+/// operating system is mounted and audited; every other disk contributes its
+/// filesystem, LUKS, md-RAID and LVM signatures. The union then replaces the
+/// single-image inventory for fstab resolution and feeds the `multidisk` rules.
+fn collect_multidisk(
+    images: &[PathBuf],
+    scope: AuditScope,
+    rules: &RuleSet,
+    verbose: bool,
+) -> Result<AuditReport> {
+    if let Some(d) = images.iter().find(|p| p.is_dir()) {
+        anyhow::bail!(
+            "{} is a directory: a mounted guest root cannot be combined with other disks (pass a single directory on its own)",
+            d.display()
+        );
+    }
+    let mut set = DiskSet::default();
+    let mut primary: Option<(usize, crate::Guestfs)> = None;
+    for (i, image) in images.iter().enumerate() {
+        let resolved = crate::storage::resolve_to_local_path(
+            image
+                .to_str()
+                .ok_or_else(|| anyhow::anyhow!("Invalid path"))?,
+        )
+        .unwrap_or_else(|_| image.to_path_buf());
+        let mut info = DiskInfo {
+            path: image.display().to_string(),
+            role: DiskRole::InventoryOnly,
+            probed: false,
+            parts: Vec::new(),
+        };
+        match init_guestfs_ro(&resolved, verbose) {
+            Ok(mut g) => {
+                let (parts, ok) = probe_disk(&mut g);
+                info.parts = parts;
+                info.probed = ok;
+                if primary.is_none() {
+                    if let Some(_root_dev) = mount_all_ro(&mut g) {
+                        info.role = DiskRole::Root;
+                        primary = Some((i, g));
+                        set.disks.push(info);
+                        continue;
+                    }
+                }
+                let _ = g.shutdown();
+            }
+            Err(e) => {
+                log::warn!("could not open {}: {e:#}", image.display());
+            }
+        }
+        set.disks.push(info);
+    }
+    let Some((_, mut g)) = primary else {
+        anyhow::bail!(
+            "No operating system found on any of the {} supplied disk(s). A root filesystem on LVM or md RAID that spans disks cannot be mounted one disk at a time; audit the root disk on its own",
+            images.len()
+        );
+    };
+    let known: Vec<KnownFilesystem> = set
+        .disks
+        .iter()
+        .flat_map(|d| d.parts.iter())
+        .map(|p| KnownFilesystem {
+            device: p.dev.clone(),
+            uuid: p.uuid.clone(),
+            label: p.label.clone(),
+            partuuid: p.partuuid.clone(),
+        })
+        .collect();
+    let root_dir = g.guest_root_dir()?;
+    let root = GuestRoot::new(&root_dir)
+        .with_context(|| format!("guest root {} is not accessible", root_dir.display()))?;
+    let names = images
+        .iter()
+        .map(|p| p.display().to_string())
+        .collect::<Vec<_>>()
+        .join(" + ");
+    let boot_runs = matches!(scope, AuditScope::Boot | AuditScope::All);
+    let mut report = run_audit(&root, scope, &known, &names);
+    if matches!(scope, AuditScope::Multidisk) || (scope == AuditScope::All && images.len() > 1) {
+        audit_multidisk(&root, &set, boot_runs, &mut report);
+        report.finish();
+    }
+    rules.run(&root, &mut report);
+    let _ = g.shutdown();
+    Ok(report)
+}
+
 /// Audit plus the optional rules, waivers and baseline. Inputs are validated
 /// before the image is opened so a typo fails fast.
 pub fn build_image_audit(
-    image: &Path,
+    images: &[PathBuf],
     scope: AuditScope,
     extras: &ImageAuditExtras,
     verbose: bool,
@@ -114,7 +260,13 @@ pub fn build_image_audit(
         })?),
         None => None,
     };
-    let mut report = collect_image_audit_with(image, scope, &rules, verbose)?;
+    let mut report = match images {
+        [] => anyhow::bail!("image-audit needs at least one disk image"),
+        [one] if scope != AuditScope::Multidisk => {
+            collect_image_audit_with(one, scope, &rules, verbose)?
+        }
+        many => collect_multidisk(many, scope, &rules, verbose)?,
+    };
     if let Some(b) = &baseline {
         apply_baseline(&mut report, b);
     }
@@ -183,7 +335,7 @@ fn print_report(r: &AuditReport) {
 }
 
 pub fn image_audit_command(
-    image: &Path,
+    image: &[PathBuf],
     scope: &str,
     output_format: &str,
     fail_on: Option<&str>,
@@ -333,7 +485,7 @@ mod tests {
     fn unknown_formats_and_scopes_are_rejected_before_opening_the_image() {
         let missing = Path::new("/nonexistent/disk.img");
         assert!(image_audit_command(
-            missing,
+            &[missing.to_path_buf()],
             "all",
             "jsno",
             None,
@@ -342,7 +494,7 @@ mod tests {
         )
         .is_err());
         assert!(image_audit_command(
-            missing,
+            &[missing.to_path_buf()],
             "bogus",
             "json",
             None,
@@ -351,7 +503,7 @@ mod tests {
         )
         .is_err());
         assert!(image_audit_command(
-            missing,
+            &[missing.to_path_buf()],
             "all",
             "json",
             Some("severe"),

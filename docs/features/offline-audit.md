@@ -5,10 +5,11 @@ any agent**, using a read-only mount, and reports hardening problems and boot
 hazards with a severity and a confidence for every finding.
 
 ```
-guestkit image-audit disk.qcow2                       # text, scopes hardening + boot + identity + network + cloudinit
-guestkit image-audit disk.qcow2 --scope hardening     # hardening | boot | identity | network | cloudinit | telecom | all
+guestkit image-audit disk.qcow2                       # text, scopes hardening + boot + identity + network + cloudinit (+ multidisk with 2+ disks)
+guestkit image-audit disk.qcow2 --scope hardening     # hardening | boot | identity | network | cloudinit | multidisk | telecom | all
 guestkit image-audit disk.qcow2 --scope network       # multi-NIC network-config validation
 guestkit image-audit disk.qcow2 --scope cloudinit     # cloud-init config and NoCloud seed validation
+guestkit image-audit root.qcow2 data1.qcow2 data2.qcow2   # one VM, several disks (see "Multi-disk VMs")
 guestkit image-audit disk.qcow2 --scope telecom       # opt-in: DPDK / SR-IOV readiness (not part of all)
 guestkit image-audit /mnt/ro-guest-root               # an already mounted or extracted guest root works too
 guestkit image-audit disk.qcow2 -o json > audit.json  # json | yaml | text | sarif
@@ -34,8 +35,9 @@ against (`--scope`, `-o/--output`, `--fail-on`, `--rules`, `--waivers`,
 | `identity` | IDENT-001..014 | yes | [Identity and leftover state](#identity-and-leftover-state---scope-identity) |
 | `network` | NET-001..012 | yes | [Network configuration](#network-configuration---scope-network) |
 | `cloudinit` | CI-001..051 | yes | [Cloud-init validation](#cloud-init-validation---scope-cloudinit) |
+| `multidisk` | MDISK-001..006, 010, 020 | only with 2+ disks | [Multi-disk VMs](#multi-disk-vms-image-audit-disk1-disk2--scope-multidisk) |
 | `telecom` | TEL-001..013 | **no, opt-in** | [Telecom data-plane readiness](#telecom-data-plane-readiness---scope-telecom); no rule is above Low |
-| `all` (default) | hardening + boot + identity + network + cloudinit | | telecom must be requested explicitly |
+| `all` (default) | hardening + boot + identity + network + cloudinit (+ multidisk with 2+ disks) | | telecom must be requested explicitly |
 
 Custom rules (`--rules`, ids of your choosing) run with every scope.
 
@@ -146,6 +148,48 @@ What this cannot know, and how the findings are hedged:
   installed by cloud-init itself at boot are not modelled.
 * Passwords, hashes, keys and command lines are never copied into a finding;
   only key names, paths and counts.
+## Multi-disk VMs (`image-audit DISK1 DISK2 ...`, `--scope multidisk`)
+
+A VM's storage topology is written in the root disk's `/etc/fstab`,
+`/etc/crypttab` and `/etc/mdadm.conf`, but the devices they name live on the
+other disks. Pass every disk of the VM, in boot order:
+
+```
+guestkit image-audit root.qcow2 data.qcow2 --scope multidisk
+guestkit image-audit root.qcow2 data.qcow2          # --scope all adds multidisk when 2+ disks are given
+```
+
+How it works. GuestKit attaches one disk per handle, so each disk is opened
+read-only on its own. The first disk with an operating system is mounted and
+audited exactly as before; every other disk is read for signatures only
+(filesystem UUID/label, PARTUUID, `crypto_LUKS`, `linux_raid_member`, and for
+LVM physical volumes the text metadata of the PV: VG name, PV ids, LV names).
+Nothing is executed and nothing is mounted beyond the root disk. The union of
+all disks is also what `BOOT-031` resolves fstab UUID/LABEL/PARTUUID against, so
+a data disk you supplied no longer shows up as unresolved. The report's `notes`
+list every disk and whether it was mounted or only read. If a disk cannot be
+read, "missing device" findings are skipped rather than guessed. A single disk
+with `--scope multidisk` works but cannot tell "on another disk" from "missing",
+and says so. A directory cannot be combined with other disks.
+
+| Id | Rule |
+|---|---|
+| MDISK-001 | fstab entry (UUID, LABEL, PARTUUID, `/dev/disk/by-*`, `/dev/mapper/vg-lv`, `/dev/vg/lv`) matches nothing on the supplied disks, or names an LV its VG does not have. Severity High; Medium for swap; Low with `nofail`/`noauto`. UUID/LABEL/PARTUUID cases are `BOOT-031` when the boot rules run |
+| MDISK-002 | crypttab source device on none of the supplied disks (High, Low with `nofail`) |
+| MDISK-003 | mdadm.conf `ARRAY` with no member on the supplied disks (High when a required fstab mount uses it) |
+| MDISK-004 | md array with fewer members than `num-devices` (High when the missing count exceeds the level's redundancy, e.g. RAID0 or two lost of RAID5) |
+| MDISK-005 | LVM VG whose metadata lists physical volumes that are not on the supplied disks (partial VG; High when a required fstab mount uses it; Confirmed, read from the PV metadata) |
+| MDISK-006 | fstab `/dev/sdX`, `vdX`, `xvdX`, `nvmeN` name that points past the last supplied disk |
+| MDISK-010 | fstab kernel device name on a multi-disk VM: sdX/vdX order changes with controller, hypervisor and attach order (Medium; the detail names the UUID of the partition that holds that slot in the supplied order). `BOOT-034` is the single-disk Low version |
+| MDISK-020 | Info: a filesystem, LUKS container or md member on a non-root disk that no fstab, crypttab or mdadm.conf entry refers to (skipped when kernel names make the mapping a guess) |
+
+Limits. A root filesystem that itself spans disks (LVM across PVs or md RAID)
+cannot be mounted one disk at a time; the command fails with that message
+instead of auditing a partial root. md arrays without `num-devices` in
+`mdadm.conf` are checked for "no member" only. LVM metadata is parsed from the
+first 2 MiB of each PV (single metadata area, no wrapped ring buffer); a PV whose
+metadata cannot be parsed is listed but yields no VG findings. `doctor` and
+`migrate-plan` still take one image.
 
 ## Output as SARIF
 
@@ -325,9 +369,9 @@ let report = run_audit(&root, AuditScope::All, &[], "disk.img");
 ```
 
 `AuditScope` has the variants `Hardening`, `Boot`, `Identity`, `Network`,
-`CloudInit`, `Telecom` and `All` (`All` excludes `Telecom`). The per-scope entry points are
+`CloudInit`, `Multidisk`, `Telecom` and `All` (`All` excludes `Telecom`). The per-scope entry points are
 `audit_hardening`, `audit_boot_readiness`, `audit_identity`,
-`audit_network_config`, `audit_cloudinit` and `audit_telecom`.
+`audit_network_config`, `audit_cloudinit`, `audit_multidisk` and `audit_telecom`.
 
 `Guestfs::guest_root_dir()` returns the host directory of a read-only guest
 mount. `guestkit mcp-serve` (feature `mcp`) exposes the report through the
