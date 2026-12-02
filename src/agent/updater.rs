@@ -492,3 +492,186 @@ pub fn sign_manifest_cli(manifest_json: &str) -> Result<String> {
         serde_json::from_str(manifest_json).context("parse manifest json")?;
     crate::agent::update_sign::sign_manifest(&manifest)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tar_gz(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        let gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        let mut b = tar::Builder::new(gz);
+        for (path, data) in entries {
+            let mut h = tar::Header::new_gnu();
+            h.set_size(data.len() as u64);
+            h.set_mode(0o644);
+            h.set_cksum();
+            b.append_data(&mut h, path, *data).unwrap();
+        }
+        b.into_inner().unwrap().finish().unwrap()
+    }
+
+    #[test]
+    fn version_greater_compares_numerically_per_component() {
+        assert!(version_greater("1.2.4", "1.2.3"));
+        assert!(version_greater("1.10.0", "1.9.9"));
+        assert!(version_greater("2.0.0", "1.99.99"));
+        assert!(!version_greater("1.2.3", "1.2.3"));
+        assert!(!version_greater("1.2.2", "1.2.3"));
+        assert!(!version_greater("0.9.0", "1.0.0"));
+    }
+
+    #[test]
+    fn parse_version_treats_non_numeric_parts_as_zero() {
+        assert_eq!(parse_version("1.2.3"), vec![1, 2, 3]);
+        assert_eq!(parse_version("1.x.3"), vec![1, 0, 3]);
+        assert_eq!(parse_version(""), vec![0]);
+        assert_eq!(parse_version("1..3"), vec![1, 0, 3]);
+        // Overflowing component must not panic.
+        assert_eq!(parse_version("99999999999999999999999.1"), vec![0, 1]);
+    }
+
+    #[test]
+    fn hex_sha256_known_vectors() {
+        assert_eq!(
+            hex_sha256(b""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        assert_eq!(
+            hex_sha256(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+    }
+
+    #[test]
+    fn current_platform_is_linux_or_windows() {
+        let p = current_platform();
+        assert!(p == "linux" || p == "windows");
+    }
+
+    #[test]
+    fn manifest_carries_the_hash_in_the_platform_specific_field() {
+        let mut check = UpdateCheckResult {
+            current_version: "1.0.0".into(),
+            remote_version: Some("1.1.0".into()),
+            channel: "stable".into(),
+            update_available: true,
+            artifact_url: None,
+            artifact_sha256: None,
+            artifact_signature: None,
+            platform: "linux".into(),
+        };
+        let m = build_update_manifest(&check, "abc");
+        assert_eq!(m.version, "1.1.0");
+        assert_eq!(m.channel, "stable");
+        assert_eq!(m.linux_tar_sha256, "abc");
+        assert!(m.windows_zip_sha256.is_empty());
+
+        check.platform = "windows".into();
+        let m = build_update_manifest(&check, "def");
+        assert_eq!(m.windows_zip_sha256, "def");
+        assert!(m.linux_tar_sha256.is_empty());
+
+        check.remote_version = None;
+        assert_eq!(build_update_manifest(&check, "x").version, "");
+    }
+
+    #[test]
+    fn sign_manifest_cli_rejects_malformed_json() {
+        for bad in ["", "not json", "[]", "{\"version\": 1}"] {
+            let err = sign_manifest_cli(bad).unwrap_err();
+            assert!(
+                format!("{err:#}").contains("parse manifest json"),
+                "{bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn find_file_recursive_finds_nested_and_reports_missing() {
+        let d = tempfile::tempdir().unwrap();
+        fs::create_dir_all(d.path().join("a/b/c")).unwrap();
+        fs::write(d.path().join("a/b/c/target.bin"), b"x").unwrap();
+        fs::write(d.path().join("a/other"), b"y").unwrap();
+        let found = find_file_recursive(d.path(), "target.bin").unwrap();
+        assert!(found.ends_with("a/b/c/target.bin"));
+        let err = find_file_recursive(d.path(), "nope")
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("nope"), "{err}");
+        assert!(find_file_recursive(&d.path().join("does-not-exist"), "x").is_err());
+    }
+
+    #[test]
+    fn extract_tar_gz_installs_the_agent_binary_and_cleans_up() {
+        let d = tempfile::tempdir().unwrap();
+        let dest = d.path().join("guestkitd.staged");
+        let bundle = tar_gz(&[
+            ("pkg/README", b"hi"),
+            ("pkg/bin/guestkitd", b"#!/bin/sh\necho agent\n"),
+        ]);
+        extract_agent_binary_from_tar_gz(&bundle, &dest).unwrap();
+        assert_eq!(fs::read(&dest).unwrap(), b"#!/bin/sh\necho agent\n");
+        #[cfg(unix)]
+        assert_eq!(
+            fs::metadata(&dest).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        let leftovers: Vec<_> = fs::read_dir(d.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.starts_with("extract-"))
+            .collect();
+        assert!(leftovers.is_empty(), "temp dirs left behind: {leftovers:?}");
+    }
+
+    #[test]
+    fn extract_tar_gz_falls_back_to_zyvor_guest_agent() {
+        let d = tempfile::tempdir().unwrap();
+        let dest = d.path().join("out");
+        let bundle = tar_gz(&[("zyvor-guest-agent", b"agent-bytes")]);
+        extract_agent_binary_from_tar_gz(&bundle, &dest).unwrap();
+        assert_eq!(fs::read(&dest).unwrap(), b"agent-bytes");
+    }
+
+    #[test]
+    fn extract_tar_gz_prefers_guestkitd() {
+        let d = tempfile::tempdir().unwrap();
+        let dest = d.path().join("out");
+        let bundle = tar_gz(&[("zyvor-guest-agent", b"old"), ("guestkitd", b"new")]);
+        extract_agent_binary_from_tar_gz(&bundle, &dest).unwrap();
+        assert_eq!(fs::read(&dest).unwrap(), b"new");
+    }
+
+    #[test]
+    fn extract_tar_gz_without_agent_binary_fails_and_writes_nothing() {
+        let d = tempfile::tempdir().unwrap();
+        let dest = d.path().join("out");
+        let bundle = tar_gz(&[("something-else", b"x")]);
+        let err = extract_agent_binary_from_tar_gz(&bundle, &dest).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("not found in artifact"),
+            "{err:#}"
+        );
+        assert!(!dest.exists());
+    }
+
+    #[test]
+    fn extract_tar_gz_rejects_garbage_and_truncated_input() {
+        let d = tempfile::tempdir().unwrap();
+        let dest = d.path().join("out");
+        assert!(extract_agent_binary_from_tar_gz(b"", &dest).is_err());
+        assert!(extract_agent_binary_from_tar_gz(b"definitely not gzip", &dest).is_err());
+        let good = tar_gz(&[("guestkitd", &[7u8; 4096])]);
+        let truncated = &good[..good.len() / 2];
+        assert!(extract_agent_binary_from_tar_gz(truncated, &dest).is_err());
+        assert!(!dest.exists());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    #[test]
+    fn windows_zip_update_is_refused_on_non_windows() {
+        let d = tempfile::tempdir().unwrap();
+        let err = extract_agent_exe_from_zip(b"PK", &d.path().join("x")).unwrap_err();
+        assert!(err.to_string().contains("only supported on Windows"));
+    }
+}
