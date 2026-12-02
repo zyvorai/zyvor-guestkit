@@ -6,7 +6,7 @@ hazards with a severity and a confidence for every finding.
 
 ```
 guestkit image-audit disk.qcow2                       # text, all rules
-guestkit image-audit disk.qcow2 --scope hardening     # hardening | boot | identity | all
+guestkit image-audit disk.qcow2 --scope hardening     # hardening | boot | identity | telecom | all (telecom is opt-in, not in all)
 guestkit image-audit /mnt/ro-guest-root               # an already mounted or extracted guest root works too
 guestkit image-audit disk.qcow2 -o json > audit.json  # json | yaml | text | sarif
 guestkit image-audit disk.qcow2 --fail-on high        # exit 2 if any finding >= high
@@ -149,6 +149,43 @@ The report's `notes` list states every limit that applied (oversized or
 unreadable files, caps reached, `Match` blocks not evaluated, device references
 that could not be verified). A clean report with notes is not "all clear" for
 the noted items.
+
+## Telecom data-plane readiness (`--scope telecom`)
+
+Opt-in checks for images meant to run DPDK, SR-IOV or other NFV data-plane
+workloads. It is **not** part of `--scope all`, and no rule is above `Low`, so a
+general-purpose image reports a handful of low and informational findings
+instead of failing a gate. Nothing is executed: configuration is parsed, the
+module index files are read, and the initramfs is only *listed* (cpio entry
+names; gzip, zstd and plain archives, with early-microcode prefixes; xz, lz4 and
+bzip2 are reported in `notes` and skipped, never guessed).
+
+```
+guestkit image-audit disk.qcow2 --scope telecom
+guestkit image-audit disk.qcow2 --scope telecom -o sarif
+```
+
+| Id | Severity | Rule |
+|---|---|---|
+| TEL-001 | Low | no hugepage reservation: no non-zero `hugepages=` on the kernel command line, `vm.nr_hugepages` in sysctl.d, or tuned `[sysctl]` |
+| TEL-002..004 | Low | kernel command line (GRUB defaults, `grub.cfg`, `grubenv`, BLS entries, `/etc/kernel/cmdline`, tuned `[bootloader]`) lacks `isolcpus=`, `nohz_full=` or `rcu_nocbs=` |
+| TEL-005 | Low | IOMMU not enabled (`intel_iommu=on`, `amd_iommu=`, `iommu=`) or switched off |
+| TEL-006 | Info | IOMMU enabled without `iommu=pt` |
+| TEL-007 | Low | kernel has no loadable or built-in `vfio`, `vfio_pci`, `vfio_iommu_type1` (or `iommufd`) in `modules.dep` / `modules.builtin` |
+| TEL-008 | Info | DPDK userspace present (`dpdk-testpmd`, `dpdk-devbind`, `/usr/share/dpdk`, `librte_eal`) or absent |
+| TEL-009 | Low / Info | none of `iavf ice ixgbevf i40evf mlx5_core mlx5_ib` exists for the kernel (Low); which ones do (Info) |
+| TEL-010 | Info | loadable NIC/VF drivers missing from the initramfs listing (matters only for early-boot networking) |
+| TEL-011 | Low / Info | 1 GiB hugepages on the command line without a `pagesize=1G` hugetlbfs mount (Low); no hugetlbfs mount or `dev-hugepages.mount` at all (Info) |
+| TEL-012 | Low / Info | tuned `cpu-partitioning` active with empty `isolated_cores` (Low); profile not active (Info). When active, `isolated_cores` counts as satisfying TEL-002..004 |
+| TEL-013 | Low / Info | cpufreq governor configured but not `performance` (Low); none configured (Info, heuristic) |
+
+Command-line findings are `Likely`, never `Confirmed`: the hypervisor, firmware
+or an orchestrator can pass parameters the image does not contain. When the
+image has no command-line source at all the checks are skipped and a note says
+so. Module checks run once per kernel in `/lib/modules` (up to 8) and are
+skipped with a note when there is no `modules.dep`. Initramfs reads are bounded
+(512 MiB file, 1 GiB unpacked, 400k entries). Use `--waivers` to accept findings
+that do not apply, for example `TEL-0*` on a general-purpose image.
 
 ## Hardening rules (`--scope hardening`)
 

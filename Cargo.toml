@@ -121,8 +121,10 @@ nix = { version = "0.32", features = ["user", "fs"], optional = true }
 zbus = { version = "5", default-features = false, features = ["tokio", "blocking-api"], optional = true }
 futures-util = { version = "0.3", optional = true }
 tar = { version = "0.4.46", optional = true }
-zstd = { version = "0.14", optional = true }
-flate2 = { version = "1", optional = true }
+# gzip/zstd are used by the offline image audit to list initramfs archives
+# (and by the agent for bundles and updates).
+zstd = "0.14"
+flate2 = "1"
 ed25519-dalek = { version = "3", features = ["rand_core"], optional = true }
 hex = { version = "0.4", optional = true }
 
@@ -154,7 +156,7 @@ cloud-s3 = []
 cloud-azure = []
 cloud-gcs = []
 cloud = ["cloud-s3", "cloud-azure", "cloud-gcs"]
-agent = ["guestkit-agent-protocol", "sysinfo", "nix", "zbus", "futures-util", "reqwest", "tar", "zstd", "flate2", "ed25519-dalek", "hex"]
+agent = ["guestkit-agent-protocol", "sysinfo", "nix", "zbus", "futures-util", "reqwest", "tar", "ed25519-dalek", "hex"]
 # Per-container eBPF netpolicy + LSM MAC in the guest agent (Linux; programs need nightly + bpf-linker)
 ebpf = ["agent", "dep:guestkit-ebpf-runtime"]
 # nix fs for QGA guest-get-fsinfo statvfs
