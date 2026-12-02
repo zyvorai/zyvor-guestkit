@@ -212,11 +212,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qemu-utils musl-tools libsystemd-dev
 
-      # musl has no libsystemd of its own — default features pull in
-      # journal-native (libsystemd-sys), which can't link against the
-      # host's glibc libsystemd.so from a musl target. Match the same
-      # feature set scripts/package-binary-release.sh uses for musl
-      # release builds.
+      # musl builds keep the reduced feature set that
+      # scripts/package-binary-release.sh uses for musl release builds
+      # (journal-native no longer links libsystemd, so this is only
+      # about matching the release feature set).
       - name: Build release
         run: |
           if [[ "${{ matrix.target }}" == *musl* ]]; then

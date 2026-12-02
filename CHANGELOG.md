@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **`libsystemd-sys` (LGPL-2.1-or-later) is no longer a dependency.** The `journal-native` feature (still default, same name) now runs `journalctl -o json` and parses the documented JSON output in-house instead of linking libsystemd; cursors use the `__CURSOR` field with `--after-cursor`. `libsystemd-dev` is no longer needed to build. `journalctl` must be on `PATH` at run time (otherwise the existing fallback path is used, as before). Removed from `Cargo.lock` and `crates/guestkit-worker/Cargo.lock`.
+
+### Fixed
+- Journal collection through `journalctl -o json` ignored `PRIORITY` and `__REALTIME_TIMESTAMP` (journalctl emits them as JSON strings, the parser expected numbers), so priority was always 6 and the timestamp empty. Binary (byte-array) and repeated fields are now decoded too.
+
 ### Added
 - **`guestkit image-audit IMAGE`** — offline hardening and boot-readiness audit over a read-only mount (no boot, no agent, no guest code executed). `--scope hardening|boot|all`, `-o text|json|yaml`, `--fail-on SEVERITY` (exit 2). Hardening: sshd (Include, first-match, weak ciphers/MACs, root/password/empty-password login, host keys and authorized keys by count only), sudoers (NOPASSWD, `!authenticate`, `!env_reset`, include dirs, file modes), PAM (`nullok`, `pam_permit` sufficient, weak hashing, no lockout), `login.defs`, accounts (extra UID 0, empty or MD5/DES password hashes, NIS entries, shadow permissions). Boot: kernel/initramfs/modules pairing, dangling or truncated boot files, BLS and GRUB entry targets, `root=`/`resume=`/fstab UUID and LABEL resolution against the image's filesystems, duplicate and network mounts without `nofail`, cloud-init and netplan validity, MAC-pinned network config. Every finding has a severity and a `confirmed|likely|heuristic` confidence; the report lists the limits that applied; no password hashes, keys or other secret values are ever copied. See `docs/features/offline-audit.md`.
 - **`guestkit image-audit-diff OLD NEW`** — machine-readable diff of two audits (disk images or saved `image-audit -o json` reports): added, resolved and severity-changed findings, verdict `unchanged|improved|regressed|mixed`, `--fail-on-regression SEVERITY`. Findings are matched by rule, file and subject, not line number.

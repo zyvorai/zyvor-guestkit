@@ -9,7 +9,7 @@
 # External services: run live when a provider/creds are reachable, else SKIP.
 #
 # Run on a Linux build host that has the system deps:
-#   libhivex-dev (registry-write), libsystemd-dev (journal-native),
+#   libhivex-dev (registry-write),
 #   qemu-img, rustup+clippy, python3 + maturin (python-bindings row).
 #
 # Live-ai env (optional):   OLLAMA_HOST=http://127.0.0.1:11434  (or *_API_KEY),

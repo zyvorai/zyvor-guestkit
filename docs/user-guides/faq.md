@@ -129,7 +129,7 @@ libvirt replacement. See [virsh-to-guestkit.md](virsh-to-guestkit.md).
 - Windows WSL2 (experimental)
 
 **Dependencies:**
-- **Building from source:** a current stable Rust toolchain (edition 2021) and the libsystemd development headers (default `journal-native` feature)
+- **Building from source:** a current stable Rust toolchain (edition 2021); libsystemd is not required (the `journal-native` feature uses `journalctl` at run time)
 - **Runtime:** `qemu-img`, `losetup` and `qemu-nbd` (qcow2, VMDK, VDI, VHD and VHDX images go through `qemu-nbd` and the `nbd` module; raw/img/iso use loop devices), and root or `sudo` to attach and mount a disk
 - **QEMU launch:** `qemu-system-x86_64` / `qemu-system-aarch64` on `PATH` for `guestkit-qemu run`
 
