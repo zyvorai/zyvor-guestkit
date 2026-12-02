@@ -710,7 +710,12 @@ pub(crate) fn parse_yaml(text: &str) -> Result<serde_yaml::Value, String> {
     serde_yaml::from_str::<serde_yaml::Value>(text).map_err(|e| e.to_string())
 }
 
-fn yaml_files(root: &GuestRoot, dir: &str, pattern: &str, report: &mut AuditReport) -> Vec<String> {
+pub(crate) fn yaml_files(
+    root: &GuestRoot,
+    dir: &str,
+    pattern: &str,
+    report: &mut AuditReport,
+) -> Vec<String> {
     let (names, trunc) = root.list_dir(dir);
     if trunc {
         report.note(format!("{dir}: directory listing truncated"));
