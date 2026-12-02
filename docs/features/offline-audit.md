@@ -5,15 +5,39 @@ any agent**, using a read-only mount, and reports hardening problems and boot
 hazards with a severity and a confidence for every finding.
 
 ```
-guestkit image-audit disk.qcow2                       # text, all rules
-guestkit image-audit disk.qcow2 --scope hardening     # hardening | boot | identity | cloudinit | telecom | all (telecom is opt-in, not in all)
+guestkit image-audit disk.qcow2                       # text, scopes hardening + boot + identity + network + cloudinit
+guestkit image-audit disk.qcow2 --scope hardening     # hardening | boot | identity | network | cloudinit | telecom | all
+guestkit image-audit disk.qcow2 --scope network       # multi-NIC network-config validation
+guestkit image-audit disk.qcow2 --scope cloudinit     # cloud-init config and NoCloud seed validation
+guestkit image-audit disk.qcow2 --scope telecom       # opt-in: DPDK / SR-IOV readiness (not part of all)
 guestkit image-audit /mnt/ro-guest-root               # an already mounted or extracted guest root works too
 guestkit image-audit disk.qcow2 -o json > audit.json  # json | yaml | text | sarif
 guestkit image-audit disk.qcow2 --fail-on high        # exit 2 if any finding >= high
+guestkit image-audit disk.qcow2 --rules org.yaml --waivers waivers.yaml --baseline golden-audit.json
 
 guestkit image-audit-diff golden.qcow2 candidate.qcow2
 guestkit image-audit-diff before.json after.json --fail-on-regression medium -o json
 ```
+
+The flags above match `guestkit image-audit --help` and
+`guestkit image-audit-diff --help` at the commit this page was last checked
+against (`--scope`, `-o/--output`, `--fail-on`, `--rules`, `--waivers`,
+`--baseline`; the diff command takes `--scope`, `-o text|json|yaml` and
+`--fail-on-regression`, and has no `sarif` output).
+
+## Scopes at a glance
+
+| `--scope` | Rule ids | In `all`? | Notes |
+|---|---|---|---|
+| `hardening` | SSH, SUDO, PAM, LOGIN, ACCT | yes | [Hardening rules](#hardening-rules---scope-hardening) |
+| `boot` | BOOT-001..053 | yes | [Boot rules](#boot-rules---scope-boot) |
+| `identity` | IDENT-001..014 | yes | [Identity and leftover state](#identity-and-leftover-state---scope-identity) |
+| `network` | NET-001..012 | yes | [Network configuration](#network-configuration---scope-network) |
+| `cloudinit` | CI-001..051 | yes | [Cloud-init validation](#cloud-init-validation---scope-cloudinit) |
+| `telecom` | TEL-001..013 | **no, opt-in** | [Telecom data-plane readiness](#telecom-data-plane-readiness---scope-telecom); no rule is above Low |
+| `all` (default) | hardening + boot + identity + network + cloudinit | | telecom must be requested explicitly |
+
+Custom rules (`--rules`, ids of your choosing) run with every scope.
 
 `image-audit-diff` accepts disk images or saved `image-audit -o json` reports
 (schema `guestkit.offline-audit/1`), so a golden image can be audited once and
@@ -300,10 +324,35 @@ let root = GuestRoot::new("/mnt/ro-guest-root")?;          // any mounted tree
 let report = run_audit(&root, AuditScope::All, &[], "disk.img");
 ```
 
+`AuditScope` has the variants `Hardening`, `Boot`, `Identity`, `Network`,
+`CloudInit`, `Telecom` and `All` (`All` excludes `Telecom`). The per-scope entry points are
+`audit_hardening`, `audit_boot_readiness`, `audit_identity`,
+`audit_network_config`, `audit_cloudinit` and `audit_telecom`.
+
 `Guestfs::guest_root_dir()` returns the host directory of a read-only guest
 mount. `guestkit mcp-serve` (feature `mcp`) exposes the report through the
 `get_offline_audit` tool. Everything is additive; no existing public item
 changed.
+
+## Consumers
+
+* **Kairon `kaironctl import preflight SOURCE`** runs `guestkit doctor
+  --target kvm -o json -- IMAGE` through `PATH` (or reads a saved doctor JSON
+  with `--from-json`). With `--audit` it also runs `guestkit image-audit
+  --scope S -o json [--rules F] [--waivers F] -- IMAGE`, where `--scope` is
+  only passed when `--audit-scope` is set (for example `telecom`). It passes no
+  `--fail-on`, so the audit itself exits 0 and Kairon decides what a finding
+  means. Scope, rules and waivers are validated by guestkit, not by Kairon.
+  If the installed guestkit lacks `image-audit` or a scope, Kairon reports the
+  guestkit error instead of silently skipping. Source: `internal/kaironctl/import_preflight.go`
+  and `docs/guides/machine-image-import.md` in the Kairon repository.
+* **FluxVM** links guestkit as a library, not through the CLI: the
+  `fluxvm-image` crate declares `guestkit = { path = "../../../guestkit",
+  features = ["registry-write", "agent"] }`, a relative path to a sibling
+  `guestkit` checkout. A change to this repository's `Cargo.toml` (for example
+  the `flate2` and `zstd` dependencies that became non-optional for the
+  telecom scope) therefore reaches FluxVM builds as soon as that checkout is
+  updated, without a release or a version bump.
 
 ## Tests
 

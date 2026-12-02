@@ -180,7 +180,7 @@ QCOW2, VMDK, VDI, VHD, VHDX, RAW, IMG — detected from the file header (not the
 
 Most inspect commands accept **`-o json`** or **`--json`** for scripting. See [quick-reference.md](quick-reference.md) for examples.
 
-`image-audit` and `image-audit-diff` (see [offline-audit](../features/offline-audit.md)) take `-o text|json|yaml` as well, plus `--fail-on SEVERITY` / `--fail-on-regression SEVERITY` which exit 2 for CI.
+`image-audit` and `image-audit-diff` (see [offline-audit](../features/offline-audit.md)) take `-o text|json|yaml` as well (`image-audit` also `-o sarif`), `--scope hardening|boot|identity|network|cloudinit|telecom|all` (`telecom` is opt-in and not part of `all`), plus `--fail-on SEVERITY` / `--fail-on-regression SEVERITY` which exit 2 for CI. `image-audit` also takes `--rules`, `--waivers` and `--baseline`.
 
 The assurance commands `doctor`, `migrate-plan`, `migrate-assess`, `forensic-diff`, `fleet` (`analyze`, `wave-plan`, `watch`, `quarantine`) and `passport diff` take **`-o text|json|yaml`**. The YAML document has the same structure as the JSON one, so `-o yaml` is handy for diffing in Git or feeding tools that prefer YAML. An unknown format (for example `-o jsno`) is now an error, checked before the image is opened, instead of silently printing text.
 

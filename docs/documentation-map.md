@@ -12,6 +12,7 @@
 | MCP server | [MCP.md](guides/MCP.md) |
 | Remote deploy | [DEPLOY-REMOTE.md](guides/DEPLOY-REMOTE.md) |
 | **h2kvm integration** | [hyper2kvm-integration.md](features/hyper2kvm-integration.md) |
+| **Offline image audit** | [offline-audit.md](features/offline-audit.md) · [research notes](RESEARCH.md) |
 | **QEMU / VirtIO runtime** | [qemu-runtime.md](features/qemu-runtime.md) |
 | **Dump virsh → GuestKit** | [virsh-to-guestkit.md](user-guides/virsh-to-guestkit.md) |
 | Architecture | [overview](architecture/overview.md) |
