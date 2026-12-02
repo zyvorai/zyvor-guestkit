@@ -337,11 +337,11 @@ that do not apply, for example `TEL-0*` on a general-purpose image.
 
 | Id | Rule |
 |---|---|
-| SSH-001..009, 013, 014 | sshd: root login, password auth, empty passwords, protocol 1, X11, weak ciphers/MACs, MaxAuthTries, host-based auth, IgnoreRhosts, PermitUserEnvironment. `Include` is followed, first value wins, `Match` blocks are noted but not evaluated. |
+| SSH-001..009, 013..018 | sshd: root login, password auth, empty passwords, protocol 1, X11, weak ciphers/MACs, MaxAuthTries, host-based auth, IgnoreRhosts, PermitUserEnvironment, PermitTunnel, GatewayPorts, `LogLevel QUIET`, LoginGraceTime over 120 s or 0 (SSH-015..018 only fire on an explicit value). `Include` is followed, first value wins, `Match` blocks are noted but not evaluated. |
 | SSH-010, 011, 012 | baked-in host keys (names only), loose host key permissions, authorized keys present (counts only) |
 | SUDO-001..004 | NOPASSWD (High for ALL commands), `!authenticate`, `!env_reset`, group/world-writable sudoers files; `@includedir` and `#include` followed with sudo's file-name rules |
 | PAM-001..004 | `nullok`, `pam_permit` as `sufficient`, weak `pam_unix` hashing, no lockout module |
-| LOGIN-001..003 | `ENCRYPT_METHOD` MD5/DES, `PASS_MAX_DAYS`, `UMASK` |
+| LOGIN-001..005 | `ENCRYPT_METHOD` MD5/DES, `PASS_MAX_DAYS`, `UMASK`, `PASS_WARN_AGE` under 7, `SHA_CRYPT_MIN_ROUNDS` under 5000 |
 | ACCT-001..006 | extra UID 0, empty passwords, NIS `+` entries, system accounts with login shells, MD5/DES password hashes, `/etc/shadow` and `/etc/passwd` permissions |
 
 ## Boot rules (`--scope boot`)

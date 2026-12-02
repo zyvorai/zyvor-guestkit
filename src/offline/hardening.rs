@@ -244,6 +244,21 @@ fn has_weak(list: &str, weak: &[&str]) -> bool {
         .any(|t| weak.iter().any(|w| w.eq_ignore_ascii_case(t)))
 }
 
+/// Parse an sshd time value: plain seconds or a number with an s/m/h/d/w suffix.
+/// Compound values (`1m30s`) are not parsed and yield `None`.
+fn ssh_seconds(v: &str) -> Option<u64> {
+    let v = v.trim();
+    let (num, mult) = match v.chars().last()? {
+        's' | 'S' => (&v[..v.len() - 1], 1),
+        'm' | 'M' => (&v[..v.len() - 1], 60),
+        'h' | 'H' => (&v[..v.len() - 1], 3600),
+        'd' | 'D' => (&v[..v.len() - 1], 86400),
+        'w' | 'W' => (&v[..v.len() - 1], 604800),
+        _ => (v, 1),
+    };
+    num.parse::<u64>().ok().map(|n| n.saturating_mul(mult))
+}
+
 const SSH_RULES: &[SshRule] = &[
     SshRule {
         id: "SSH-001",
@@ -332,6 +347,38 @@ const SSH_RULES: &[SshRule] = &[
         severity: Severity::Medium,
         title: "sshd lets users set environment variables",
         fix: "Set `PermitUserEnvironment no`.",
+    },
+    SshRule {
+        id: "SSH-015",
+        key: "permittunnel",
+        bad: |v| !v.eq_ignore_ascii_case("no"),
+        severity: Severity::Low,
+        title: "sshd allows tun device forwarding",
+        fix: "Set `PermitTunnel no` unless VPN-over-SSH is required.",
+    },
+    SshRule {
+        id: "SSH-016",
+        key: "gatewayports",
+        bad: |v| !v.eq_ignore_ascii_case("no"),
+        severity: Severity::Medium,
+        title: "sshd lets remote forwards bind to all interfaces",
+        fix: "Set `GatewayPorts no`.",
+    },
+    SshRule {
+        id: "SSH-017",
+        key: "loglevel",
+        bad: |v| v.eq_ignore_ascii_case("quiet"),
+        severity: Severity::Medium,
+        title: "sshd logging is disabled",
+        fix: "Set `LogLevel INFO` (or VERBOSE).",
+    },
+    SshRule {
+        id: "SSH-018",
+        key: "logingracetime",
+        bad: |v| ssh_seconds(v).map(|n| n == 0 || n > 120).unwrap_or(false),
+        severity: Severity::Low,
+        title: "sshd allows unauthenticated connections to linger",
+        fix: "Set `LoginGraceTime 60` or lower (0 means no limit).",
     },
 ];
 
@@ -857,6 +904,38 @@ fn audit_login_defs(root: &GuestRoot, report: &mut AuditReport) {
                     }
                 }
             }
+            "PASS_WARN_AGE" => {
+                if v.parse::<i64>().map(|n| n < 7).unwrap_or(false) {
+                    report.push(
+                        Finding::new(
+                            "LOGIN-004",
+                            CAT,
+                            Severity::Low,
+                            Confidence::Likely,
+                            "Password expiry warning period is short",
+                            "Set PASS_WARN_AGE to 7 or more.",
+                        )
+                        .detail(format!("PASS_WARN_AGE is {v}."))
+                        .at(loc)
+                        .subject(k),
+                    );
+                }
+            }
+            "SHA_CRYPT_MIN_ROUNDS" if v.parse::<u64>().map(|n| n < 5000).unwrap_or(false) => {
+                report.push(
+                    Finding::new(
+                        "LOGIN-005",
+                        CAT,
+                        Severity::Low,
+                        Confidence::Likely,
+                        "SHA password hashing uses too few rounds",
+                        "Remove the override or set SHA_CRYPT_MIN_ROUNDS to 5000 or more.",
+                    )
+                    .detail(format!("SHA_CRYPT_MIN_ROUNDS is {v}."))
+                    .at(loc)
+                    .subject(k),
+                );
+            }
             _ => {}
         }
     }
@@ -1331,5 +1410,61 @@ mod tests {
     #[test]
     fn empty_tree_yields_no_findings() {
         assert!(run(&Tree::new()).findings.is_empty());
+    }
+
+    #[test]
+    fn ssh_extra_rules_flag_explicit_bad_values_only() {
+        let t = Tree::new();
+        t.file(
+            "/etc/ssh/sshd_config",
+            "PermitTunnel point-to-point\nGatewayPorts clientspecified\nLogLevel QUIET\nLoginGraceTime 0\nPasswordAuthentication no\n",
+        );
+        let r = run(&t);
+        assert!(has(&r, "SSH-015", "permittunnel"));
+        assert!(has(&r, "SSH-016", "gatewayports"));
+        assert!(has(&r, "SSH-017", "loglevel"));
+        assert!(has(&r, "SSH-018", "logingracetime"));
+
+        let t = Tree::new();
+        t.file(
+            "/etc/ssh/sshd_config",
+            "PermitTunnel no\nGatewayPorts no\nLogLevel VERBOSE\nLoginGraceTime 1m\nPasswordAuthentication no\n",
+        );
+        let r = run(&t);
+        for id in ["SSH-015", "SSH-016", "SSH-017", "SSH-018"] {
+            assert!(!r.findings.iter().any(|f| f.id == id), "{id} {:?}", ids(&r));
+        }
+    }
+
+    #[test]
+    fn ssh_grace_time_units() {
+        assert_eq!(ssh_seconds("90"), Some(90));
+        assert_eq!(ssh_seconds("2m"), Some(120));
+        assert_eq!(ssh_seconds("1m30s"), None);
+        let t = Tree::new();
+        t.file(
+            "/etc/ssh/sshd_config",
+            "LoginGraceTime 3m\nPasswordAuthentication no\n",
+        );
+        assert!(has(&run(&t), "SSH-018", "logingracetime"));
+    }
+
+    #[test]
+    fn login_defs_warn_age_and_sha_rounds() {
+        let t = Tree::new();
+        t.file(
+            "/etc/login.defs",
+            "PASS_WARN_AGE 0\nSHA_CRYPT_MIN_ROUNDS 1000\n",
+        );
+        let r = run(&t);
+        assert!(has(&r, "LOGIN-004", "PASS_WARN_AGE"));
+        assert!(has(&r, "LOGIN-005", "SHA_CRYPT_MIN_ROUNDS"));
+        let t = Tree::new();
+        t.file(
+            "/etc/login.defs",
+            "PASS_WARN_AGE 7\nSHA_CRYPT_MIN_ROUNDS 5000\n# PASS_WARN_AGE 0\n",
+        );
+        let r = run(&t);
+        assert!(!ids(&r).iter().any(|i| i == "LOGIN-004" || i == "LOGIN-005"));
     }
 }
