@@ -3,10 +3,9 @@
 
 //! REPL (Read-Eval-Print Loop) for interactive shell
 
+use crate::cli::readline::{Editor, ReadlineError};
 use anyhow::{Context, Result};
 use colored::Colorize;
-use rustyline::error::ReadlineError;
-use rustyline::DefaultEditor;
 use std::path::Path;
 
 use super::commands::{self, ShellContext};
@@ -88,7 +87,7 @@ pub fn run_interactive_shell<P: AsRef<Path>>(image_path: P) -> Result<()> {
     ctx.set_os_info(os_product);
 
     // Create readline editor with history
-    let mut rl = DefaultEditor::new()?;
+    let mut rl = Editor::new();
 
     // Load history if exists
     let history_path = dirs::home_dir()

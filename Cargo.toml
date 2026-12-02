@@ -44,7 +44,6 @@ miette = { version = "7.6", features = ["fancy"] }
 owo-colors = "4.4"
 colored = "3.1"
 unicode-width = "0.2"
-rustyline = "19.0"
 dirs = "7.0"
 rpassword = "7.5"
 
