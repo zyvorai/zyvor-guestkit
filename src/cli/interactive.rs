@@ -5,15 +5,10 @@
 
 use super::errors::builders as errors;
 use super::invocation;
+use super::readline::{Completer, Editor, Pair, ReadlineError, Result as RustyResult};
 use crate::Guestfs;
 use anyhow::{Context, Result};
 use owo_colors::OwoColorize;
-use rustyline::completion::{Completer, Pair};
-use rustyline::error::ReadlineError;
-use rustyline::highlight::Highlighter;
-use rustyline::hint::Hinter;
-use rustyline::validate::Validator;
-use rustyline::{Context as RustyContext, Editor, Helper, Result as RustyResult};
 use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::fs;
@@ -53,25 +48,11 @@ fn get_history_file(disk_path: &Path) -> Result<PathBuf> {
     Ok(history_dir.join(filename))
 }
 
-/// Helper for rustyline completion
+/// Helper for line-editor completion
 struct GuestkitHelper;
 
-impl Helper for GuestkitHelper {}
-impl Hinter for GuestkitHelper {
-    type Hint = String;
-}
-impl Highlighter for GuestkitHelper {}
-impl Validator for GuestkitHelper {}
-
 impl Completer for GuestkitHelper {
-    type Candidate = Pair;
-
-    fn complete(
-        &self,
-        line: &str,
-        pos: usize,
-        _ctx: &RustyContext<'_>,
-    ) -> RustyResult<(usize, Vec<Pair>)> {
+    fn complete(&self, line: &str, pos: usize) -> RustyResult<(usize, Vec<Pair>)> {
         let before_cursor = &line[..pos];
         let parts: Vec<&str> = before_cursor.split_whitespace().collect();
 
@@ -355,7 +336,7 @@ fn lookup_home_dir(handle: &mut Guestfs, username: &str) -> String {
 /// Interactive session state
 pub struct InteractiveSession {
     handle: Guestfs,
-    editor: Editor<GuestkitHelper, rustyline::history::DefaultHistory>,
+    editor: Editor,
     disk_path: PathBuf,
     mounted: HashMap<String, String>, // device -> mountpoint
     current_root: Option<String>,
@@ -461,8 +442,8 @@ impl InteractiveSession {
         }
 
         // Create editor with tab completion
-        let mut editor = Editor::new().context("Failed to create line editor")?;
-        editor.set_helper(Some(GuestkitHelper));
+        let mut editor = Editor::new();
+        editor.set_completer(GuestkitHelper);
 
         // Load command history if available
         if let Ok(history_file) = get_history_file(&disk_path) {

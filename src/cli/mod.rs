@@ -64,6 +64,7 @@ pub mod parallel;
 pub mod plan;
 #[cfg(not(target_os = "windows"))]
 pub mod profiles;
+pub mod readline;
 #[cfg(not(target_os = "windows"))]
 pub mod sbom_diff;
 #[cfg(not(target_os = "windows"))]
