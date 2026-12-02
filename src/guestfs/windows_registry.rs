@@ -1,7 +1,7 @@
 // Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-//! Windows Registry parsing using nt_hive2
+//! Windows Registry parsing using the in-house regf reader
 //!
 //! This module provides pure Rust parsing of Windows registry hive files.
 //! Note: This is an initial implementation that will be enhanced with full
@@ -45,7 +45,7 @@ pub struct WindowsNetAdapter {
 /// Reads from SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall
 /// and SOFTWARE\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall (for 32-bit apps on 64-bit Windows)
 pub fn parse_installed_software(hive_path: &Path) -> Result<Vec<WindowsApp>> {
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     // Verify hive exists
@@ -163,7 +163,7 @@ pub fn parse_installed_software(hive_path: &Path) -> Result<Vec<WindowsApp>> {
 ///
 /// Reads from SYSTEM\ControlSet001\Services
 pub fn parse_windows_services(hive_path: &Path) -> Result<Vec<WindowsSvc>> {
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     // Verify hive exists
@@ -269,7 +269,7 @@ pub fn parse_windows_services(hive_path: &Path) -> Result<Vec<WindowsSvc>> {
 ///
 /// Reads from SYSTEM\ControlSet001\Services\Tcpip\Parameters\Interfaces
 pub fn parse_network_adapters(hive_path: &Path) -> Result<Vec<WindowsNetAdapter>> {
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     // Verify hive exists
@@ -435,7 +435,7 @@ pub fn parse_activation_info(
     hive_path: &Path,
 ) -> Option<crate::evidence::snapshot::ActivationInfo> {
     use crate::evidence::snapshot::ActivationInfo;
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     let file = File::open(hive_path).ok()?;
@@ -515,8 +515,8 @@ pub fn is_source_hypervisor_nic(blob: &str) -> bool {
         || (b.contains("xen") && (b.contains("net") || b.contains("vif")))
 }
 
-fn reg_multi_or_sz(kv: &nt_hive2::KeyValue) -> String {
-    use nt_hive2::RegistryValue;
+fn reg_multi_or_sz(kv: &crate::guestfs::regf::KeyValue) -> String {
+    use crate::guestfs::regf::RegistryValue;
     match kv.value() {
         RegistryValue::RegSZ(s) | RegistryValue::RegExpandSZ(s) => s.clone(),
         RegistryValue::RegMultiSZ(v) => v.join(";"),
@@ -527,7 +527,7 @@ fn reg_multi_or_sz(kv: &nt_hive2::KeyValue) -> String {
 /// Offline ghost / remnant NICs from SYSTEM\ControlSet001\Enum\PCI.
 pub fn detect_ghost_nics(hive_path: &Path) -> Vec<crate::evidence::snapshot::GhostNicEntry> {
     use crate::evidence::snapshot::GhostNicEntry;
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     let mut out = Vec::new();
@@ -637,7 +637,7 @@ pub fn parse_static_nic_configs(
     hive_path: &Path,
 ) -> Vec<crate::evidence::snapshot::WindowsNicConfig> {
     use crate::evidence::snapshot::WindowsNicConfig;
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     let mut out = Vec::new();
@@ -741,7 +741,7 @@ pub fn parse_static_nic_configs(
 /// Returns (product_name, version, edition)
 /// Reads from SOFTWARE\Microsoft\Windows NT\CurrentVersion
 pub fn get_windows_version(hive_path: &Path) -> Result<(String, String, String)> {
-    use nt_hive2::{Hive, HiveParseMode};
+    use crate::guestfs::regf::{Hive, HiveParseMode};
     use std::fs::File;
 
     // Verify hive exists
@@ -804,35 +804,35 @@ pub fn get_windows_version(hive_path: &Path) -> Result<(String, String, String)>
         match name {
             "ProductName" => {
                 // Read string value (e.g., "Windows 10 Pro", "Windows 11 Home")
-                use nt_hive2::RegistryValue;
+                use crate::guestfs::regf::RegistryValue;
                 if let RegistryValue::RegSZ(data) | RegistryValue::RegExpandSZ(data) = kv.value() {
                     product_name = data.clone();
                 }
             }
             "EditionID" => {
                 // Read string value (e.g., "Professional", "Home", "Enterprise")
-                use nt_hive2::RegistryValue;
+                use crate::guestfs::regf::RegistryValue;
                 if let RegistryValue::RegSZ(data) | RegistryValue::RegExpandSZ(data) = kv.value() {
                     edition = data.clone();
                 }
             }
             "CurrentBuild" => {
                 // Read string value (e.g., "19045", "22631")
-                use nt_hive2::RegistryValue;
+                use crate::guestfs::regf::RegistryValue;
                 if let RegistryValue::RegSZ(data) | RegistryValue::RegExpandSZ(data) = kv.value() {
                     build = data.clone();
                 }
             }
             "CurrentMajorVersionNumber" => {
                 // Read DWORD value
-                use nt_hive2::RegistryValue;
+                use crate::guestfs::regf::RegistryValue;
                 if let RegistryValue::RegDWord(data) = kv.value() {
                     major_version = data.to_string();
                 }
             }
             "CurrentMinorVersionNumber" => {
                 // Read DWORD value
-                use nt_hive2::RegistryValue;
+                use crate::guestfs::regf::RegistryValue;
                 if let RegistryValue::RegDWord(data) = kv.value() {
                     minor_version = data.to_string();
                 }
@@ -866,7 +866,7 @@ pub struct WindowsUpdateInfo {
 /// Checks SOFTWARE hive for installed updates and hotfixes under
 /// `Microsoft\Windows NT\CurrentVersion\HotFix`.
 pub fn parse_installed_updates(hive_path: &Path) -> Result<Vec<WindowsUpdateInfo>> {
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     if !hive_path.exists() {
@@ -1234,7 +1234,7 @@ pub fn parse_application_events(evtx_path: &Path) -> Result<Vec<WindowsEventEntr
 
 /// Parse domain join status from SYSTEM hive
 pub fn parse_domain_info(hive_path: &Path) -> (bool, Option<String>) {
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     let Ok(file) = File::open(hive_path) else {
@@ -1274,7 +1274,7 @@ pub fn parse_domain_info(hive_path: &Path) -> (bool, Option<String>) {
 
 /// Check if RDP is enabled via SYSTEM hive
 pub fn parse_rdp_enabled(hive_path: &Path) -> bool {
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     let Ok(file) = File::open(hive_path) else {
@@ -1311,7 +1311,7 @@ pub fn parse_rdp_enabled(hive_path: &Path) -> bool {
 
 /// Detect pending reboot from SYSTEM hive Session Manager
 pub fn parse_pending_reboot(hive_path: &Path) -> bool {
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     let Ok(file) = File::open(hive_path) else {
@@ -1345,7 +1345,7 @@ pub fn parse_pending_reboot(hive_path: &Path) -> bool {
 
 /// Parse SAM hive for local account summary
 pub fn parse_sam_accounts(hive_path: &Path) -> Result<SamSummary> {
-    use nt_hive2::{Hive, HiveParseMode};
+    use crate::guestfs::regf::{Hive, HiveParseMode};
     use std::fs::File;
 
     if !hive_path.exists() {
@@ -1487,7 +1487,7 @@ pub fn detect_av_edr(
 
 /// Parse SECURITY hive for audit policy metadata
 pub fn parse_security_hive(hive_path: &Path) -> Result<SecurityHiveSummary> {
-    use nt_hive2::{CleanHive, Hive, HiveParseMode};
+    use crate::guestfs::regf::{Hive, HiveParseMode};
     use std::fs::File;
 
     if !hive_path.exists() {
@@ -1499,7 +1499,7 @@ pub fn parse_security_hive(hive_path: &Path) -> Result<SecurityHiveSummary> {
 
     let file = File::open(hive_path)
         .map_err(|e| Error::CommandFailed(format!("Failed to open SECURITY hive: {}", e)))?;
-    let _hive: Hive<File, CleanHive> = Hive::new(file, HiveParseMode::NormalWithBaseBlock)
+    let _hive: Hive<File> = Hive::new(file, HiveParseMode::NormalWithBaseBlock)
         .map_err(|e| Error::CommandFailed(format!("Failed to parse SECURITY hive: {:?}", e)))?;
 
     Ok(SecurityHiveSummary {
@@ -1517,7 +1517,7 @@ pub struct SecurityHiveSummary {
 
 /// Detect BitLocker protectors from registry (FVE key path)
 pub fn parse_bitlocker_status(software_hive: &Path) -> bool {
-    use nt_hive2::{Hive, HiveParseMode};
+    use crate::guestfs::regf::{Hive, HiveParseMode};
     use std::fs::File;
 
     let Ok(file) = File::open(software_hive) else {
@@ -1540,7 +1540,7 @@ pub fn parse_bitlocker_status(software_hive: &Path) -> bool {
 /// Read `SYSTEM\ControlSet001\Control\BitLockerStatus\BootStatus`.
 /// `Some(1)` = protection enabled on the OS volume (strong offline signal).
 pub fn parse_bitlocker_boot_status(system_hive: &Path) -> Option<u32> {
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     let file = File::open(system_hive).ok()?;
@@ -1691,7 +1691,7 @@ pub struct WindowsRunKeyEntry {
 
 /// Parse Run and RunOnce keys from SOFTWARE hive.
 pub fn parse_run_keys(hive_path: &Path) -> Result<Vec<WindowsRunKeyEntry>> {
-    use nt_hive2::{Hive, HiveParseMode, RegistryValue};
+    use crate::guestfs::regf::{Hive, HiveParseMode, RegistryValue};
     use std::fs::File;
 
     if !hive_path.exists() {
@@ -1815,5 +1815,110 @@ mod hotfix_diag_tests {
             .expect("SVI alone yields inferred health");
         assert!(health.offline_inferred);
         assert!(health.healthy);
+    }
+}
+
+#[cfg(test)]
+mod regf_hive_fixture_tests {
+    //! End-to-end parser tests over tiny hand-built hives (no real Windows data).
+    use super::*;
+    use crate::guestfs::regf::test_support::{build_hive, key, Layout, V};
+
+    fn write_hive(root: &crate::guestfs::regf::test_support::K) -> tempfile::NamedTempFile {
+        let f = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(f.path(), build_hive(root, Layout::Lh)).unwrap();
+        f
+    }
+
+    #[test]
+    fn installed_software_from_hand_built_hive() {
+        let uninstall = key(
+            "Uninstall",
+            vec![],
+            vec![
+                key(
+                    "{A}",
+                    vec![
+                        ("DisplayName", V::Sz("Acme Tool")),
+                        ("DisplayVersion", V::Sz("1.2.3")),
+                        ("Publisher", V::Sz("Acme")),
+                        ("InstallLocation", V::Sz("C:\\Acme")),
+                    ],
+                    vec![],
+                ),
+                key("{NoName}", vec![("Publisher", V::Sz("x"))], vec![]),
+            ],
+        );
+        let root = key(
+            "SOFTWARE",
+            vec![],
+            vec![key(
+                "Microsoft",
+                vec![],
+                vec![key(
+                    "Windows",
+                    vec![],
+                    vec![key("CurrentVersion", vec![], vec![uninstall])],
+                )],
+            )],
+        );
+        let f = write_hive(&root);
+        let apps = parse_installed_software(f.path()).unwrap();
+        assert_eq!(apps.len(), 1);
+        assert_eq!(apps[0].name, "Acme Tool");
+        assert_eq!(apps[0].version, "1.2.3");
+        assert_eq!(apps[0].publisher, "Acme");
+        assert_eq!(apps[0].install_location.as_deref(), Some("C:\\Acme"));
+    }
+
+    #[test]
+    fn services_and_domain_from_hand_built_hive() {
+        let svcs = key(
+            "Services",
+            vec![],
+            vec![
+                key(
+                    "Spooler",
+                    vec![
+                        ("DisplayName", V::Sz("Print Spooler")),
+                        ("Start", V::Dword(2)),
+                        ("ImagePath", V::Sz("%SystemRoot%\\spoolsv.exe")),
+                    ],
+                    vec![],
+                ),
+                key("Group", vec![("Start", V::Dword(3))], vec![]),
+                key(
+                    "Tcpip",
+                    vec![],
+                    vec![key(
+                        "Parameters",
+                        vec![("Domain", V::Sz("corp.example"))],
+                        vec![],
+                    )],
+                ),
+            ],
+        );
+        let root = key(
+            "SYSTEM",
+            vec![],
+            vec![key("ControlSet001", vec![], vec![svcs])],
+        );
+        let f = write_hive(&root);
+        let s = parse_windows_services(f.path()).unwrap();
+        assert_eq!(s.len(), 1);
+        assert_eq!(s[0].name, "Spooler");
+        assert_eq!(s[0].display_name, "Print Spooler");
+        assert_eq!(s[0].start_type, "Automatic");
+        let (joined, dom) = parse_domain_info(f.path());
+        assert!(joined);
+        assert_eq!(dom.as_deref(), Some("corp.example"));
+    }
+
+    #[test]
+    fn garbage_hive_is_an_error_not_a_panic() {
+        let f = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(f.path(), vec![0xABu8; 9000]).unwrap();
+        assert!(parse_installed_software(f.path()).is_err());
+        assert!(parse_windows_services(f.path()).is_err());
     }
 }

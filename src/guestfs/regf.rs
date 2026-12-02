@@ -405,10 +405,8 @@ fn decode_name(raw: &[u8], ascii: bool) -> String {
 }
 
 fn utf16le(raw: &[u8]) -> String {
-    let units: Vec<u16> = raw
-        .chunks_exact(2)
-        .map(|c| u16::from_le_bytes([c[0], c[1]]))
-        .collect();
+    let (pairs, _) = raw.as_chunks::<2>();
+    let units: Vec<u16> = pairs.iter().map(|c| u16::from_le_bytes(*c)).collect();
     String::from_utf16_lossy(&units)
 }
 
@@ -769,9 +767,11 @@ mod tests {
         assert!(Hive::new(Cursor::new(bad_sig), HiveParseMode::Normal).is_err());
         let mut bad_ck = good.clone();
         bad_ck[0x30] ^= 0xFF;
-        assert!(
-            Hive::new(Cursor::new(bad_ck.clone()), HiveParseMode::NormalWithBaseBlock).is_err()
-        );
+        assert!(Hive::new(
+            Cursor::new(bad_ck.clone()),
+            HiveParseMode::NormalWithBaseBlock
+        )
+        .is_err());
         assert!(Hive::new(Cursor::new(bad_ck), HiveParseMode::Normal).is_ok());
         let mut bad_root = good.clone();
         bad_root[0x24..0x28].copy_from_slice(&0x00FF_FFFFu32.to_le_bytes());

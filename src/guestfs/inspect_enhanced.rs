@@ -1830,7 +1830,7 @@ impl Guestfs {
         let software_path = format!("{}/System32/config/SOFTWARE", systemroot);
         // Resolve to host path for direct file access
         let host_path = self.resolve_guest_path(&software_path)?;
-        // Parse using nt_hive2
+        // Parse using the in-house regf reader
         if let Ok(apps) = super::windows_registry::parse_installed_software(host_path.as_path()) {
             for app in apps {
                 applications.push(WindowsApplication {
@@ -1857,7 +1857,7 @@ impl Guestfs {
         let systemroot = self
             .inspect_get_windows_systemroot(root)
             .unwrap_or_else(|_| "/Windows".to_string());
-        // Parse from SYSTEM registry hive using nt_hive2
+        // Parse from SYSTEM registry hive using the in-house regf reader
         let system_path = format!("{}/System32/config/SYSTEM", systemroot);
         let host_path = self.resolve_guest_path(&system_path)?;
         if let Ok(svcs) = super::windows_registry::parse_windows_services(host_path.as_path()) {
@@ -1886,7 +1886,7 @@ impl Guestfs {
         let systemroot = self
             .inspect_get_windows_systemroot(root)
             .unwrap_or_else(|_| "/Windows".to_string());
-        // Parse SYSTEM registry for network configuration using nt_hive2
+        // Parse SYSTEM registry for network configuration using the in-house regf reader
         let system_path = format!("{}/System32/config/SYSTEM", systemroot);
         let host_path = self.resolve_guest_path(&system_path)?;
         if let Ok(net_adapters) =
