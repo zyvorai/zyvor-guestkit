@@ -329,7 +329,8 @@ fn audit_bls(root: &GuestRoot, report: &mut AuditReport, cmdlines: &mut Vec<Cmdl
             let loc = format!("{path}:{}", i + 1);
             match k {
                 "linux" | "initrd" | "efi" | "devicetree" => {
-                    for f in v.split_whitespace() {
+                    // `$tuned_initrd` and friends are GRUB variables set at boot.
+                    for f in v.split_whitespace().filter(|f| !f.starts_with('$')) {
                         if !boot_file_exists(root, f) {
                             report.push(
                                 Finding::new("BOOT-010", CAT, Severity::High, Confidence::Confirmed,
@@ -743,6 +744,15 @@ fn audit_cloud_init(root: &GuestRoot, report: &mut AuditReport) {
             continue;
         };
         match parse_yaml(&text) {
+            // cloud-init loads YAML with PyYAML, which accepts a repeated key and
+            // keeps the last value (the Debian cloud images ship one).
+            Err(e) if e.contains("duplicate entry") => report.push(
+                Finding::new("BOOT-040", CAT, Severity::Low, Confidence::Confirmed,
+                    "cloud-init configuration repeats a mapping key",
+                    "Remove the repeated key; cloud-init keeps only the last value, and other checks skip this file.")
+                    .detail(e.lines().next().unwrap_or("").to_string())
+                    .at(f.clone()).subject(f.rsplit('/').next().unwrap_or(f).to_string()),
+            ),
             Err(e) => report.push(
                 Finding::new("BOOT-040", CAT, Severity::High, Confidence::Confirmed,
                     "cloud-init configuration is not valid YAML",
@@ -1141,6 +1151,32 @@ onlyonefield
             .findings
             .iter()
             .any(|f| f.id == "BOOT-040" && f.detail.contains("aliases")));
+    }
+
+    #[test]
+    fn grub_variables_in_boot_entries_are_not_files() {
+        let t = Tree::new();
+        t.file("/etc/os-release", "x");
+        t.file("/boot/vmlinuz-5.14.0-1", &big());
+        t.file("/boot/initramfs-5.14.0-1.img", &big());
+        t.file(
+            "/boot/loader/entries/a.conf",
+            "title A\nlinux /vmlinuz-5.14.0-1\ninitrd /initramfs-5.14.0-1.img $tuned_initrd\n",
+        );
+        assert!(!any(&run(&t, &[]), "BOOT-010"));
+    }
+
+    #[test]
+    fn repeated_cloud_init_key_is_low_not_invalid_yaml() {
+        let t = Tree::new();
+        t.file("/etc/os-release", "x");
+        t.file(
+            "/etc/cloud/cloud.cfg.d/01_debian_cloud.cfg",
+            "system_info:\n  default_user:\n    sudo: a\n    sudo: b\n",
+        );
+        let r = run(&t, &[]);
+        let f = r.findings.iter().find(|f| f.id == "BOOT-040").unwrap();
+        assert_eq!(f.severity, Severity::Low);
     }
 
     #[test]

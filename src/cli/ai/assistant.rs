@@ -103,7 +103,7 @@ pub fn run_ai_assistant(image_path: &Path, query: &str) -> Result<()> {
     let mounts = guestfs
         .inspect_get_mountpoints(root)
         .context("Failed to get mountpoints")?;
-    for (mountpoint, device) in mounts {
+    for (mountpoint, device) in crate::guestfs::mount::parents_first(mounts) {
         let _ = guestfs.mount(&device, &mountpoint);
     }
 

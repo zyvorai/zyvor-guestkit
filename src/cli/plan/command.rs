@@ -100,8 +100,8 @@ pub enum PlanAction {
 
     /// Rollback to a previous state
     Rollback {
-        /// Backup directory path
-        #[arg(value_name = "BACKUP_DIR")]
+        /// Backup disk image printed by `plan apply`
+        #[arg(value_name = "BACKUP_FILE")]
         backup_dir: String,
 
         /// VM disk path
@@ -398,7 +398,7 @@ impl PlanCommand {
         yes: bool,
         interactive: bool,
         skip_backup: bool,
-        _backup_dir: Option<&str>,
+        backup_dir: Option<&str>,
     ) -> Result<()> {
         let plan = self.load_plan(plan_file)?;
         let vm_path = vm_override.unwrap_or(&plan.vm);
@@ -436,7 +436,9 @@ impl PlanCommand {
         }
 
         // Apply
-        let applicator = PlanApplicator::new(vm_path.to_string(), dry_run).skip_backup(skip_backup);
+        let applicator = PlanApplicator::new(vm_path.to_string(), dry_run)
+            .skip_backup(skip_backup)
+            .backup_dir(backup_dir.map(std::path::PathBuf::from));
 
         if dry_run {
             println!();
@@ -461,6 +463,7 @@ impl PlanCommand {
             println!("  Operations applied: {}", result.operations_applied);
             println!("  Operations failed: {}", result.operations_failed);
             println!("  Message: {}", result.message);
+            anyhow::bail!("plan apply failed: {}", result.message);
         }
 
         Ok(())
@@ -468,7 +471,7 @@ impl PlanCommand {
 
     fn rollback(&self, backup_dir: &str, vm: &str, yes: bool) -> Result<()> {
         if !Path::new(backup_dir).exists() {
-            anyhow::bail!("Backup directory not found: {}", backup_dir);
+            anyhow::bail!("Backup file not found: {}", backup_dir);
         }
 
         println!("{}", "Rollback Operation".bold().red());

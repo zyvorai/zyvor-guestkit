@@ -180,8 +180,8 @@ pub fn analyze_source<P: AsRef<Path>>(image_path: P, verbose: bool) -> Result<So
 
     // Mount filesystems
     let mountpoints = g.inspect_get_mountpoints(root)?;
-    for (mp, dev) in mountpoints {
-        let _ = g.mount(&dev, &mp);
+    for (mp, dev) in crate::guestfs::mount::parents_first(mountpoints) {
+        let _ = g.mount_ro(&dev, &mp);
     }
 
     // Get OS information

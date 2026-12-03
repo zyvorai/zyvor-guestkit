@@ -35,29 +35,26 @@ pub fn scan_command(
     let mut findings = Vec::new();
 
     // Scan based on type
-    if scan_type == "packages" || scan_type == "all" {
-        // Check for outdated or vulnerable packages
-        if let Some(ref root_dev) = root {
-            if let Ok(apps) = g.inspect_list_applications(root_dev) {
-                for app in apps.iter().take(10) {
-                    // Simplified: just list some packages
-                    findings.push(format!(
-                        "Package: {} {} (epoch {})",
-                        app.name, app.version, app.epoch
-                    ));
-                }
-            }
-        }
+    if scan_type == "packages" {
+        let count = root
+            .as_ref()
+            .and_then(|r| g.inspect_list_applications(r).ok())
+            .map_or(0, |apps| apps.len());
+        println!(
+            "note: {count} packages installed; scan has no vulnerability feed, use `{}`",
+            crate::cli::invocation::example("cve")
+        );
     }
 
     if scan_type == "config" || scan_type == "all" {
         // Check for insecure configurations
-        let config_files = vec!["/etc/ssh/sshd_config", "/etc/sudoers", "/etc/shadow"];
+        // Secrets only: sshd_config and the like are world-readable by default.
+        let config_files = vec!["/etc/shadow", "/etc/gshadow", "/etc/sudoers"];
 
         for file in config_files {
             if g.is_file(file).unwrap_or(false) {
                 if let Ok(stat) = g.stat(file) {
-                    if stat.mode & 0o044 != 0 {
+                    if stat.mode & 0o004 != 0 {
                         findings.push(format!(
                             "Warning: {} is world-readable (mode: {:o})",
                             file,
@@ -392,7 +389,7 @@ pub fn rescue_command(
         let root = &roots[0];
         if let Ok(mountpoints) = g.inspect_get_mountpoints(root) {
             let mut mounts: Vec<_> = mountpoints.iter().collect();
-            mounts.sort_by_key(|(mount, _)| std::cmp::Reverse(mount.len()));
+            mounts.sort_by_key(|(mount, _)| mount.len());
             for (mount, device) in mounts {
                 // Rescue targets are frequently NTFS volumes left dirty by a
                 // hypervisor-level power-off or Windows Fast Startup
@@ -1661,7 +1658,7 @@ pub fn optimize_command(
         let root = &roots[0];
         if let Ok(mountpoints) = g.inspect_get_mountpoints(root) {
             let mut mounts: Vec<_> = mountpoints.iter().collect();
-            mounts.sort_by_key(|(mount, _)| std::cmp::Reverse(mount.len()));
+            mounts.sort_by_key(|(mount, _)| mount.len());
             for (mount, device) in mounts {
                 if dry_run {
                     g.mount_ro(device, mount).ok();
@@ -3311,7 +3308,7 @@ pub fn repair_command(
         let root = &roots[0];
         if let Ok(mountpoints) = g.inspect_get_mountpoints(root) {
             let mut mounts: Vec<_> = mountpoints.iter().collect();
-            mounts.sort_by_key(|(mount, _)| std::cmp::Reverse(mount.len()));
+            mounts.sort_by_key(|(mount, _)| mount.len());
             for (mount, device) in mounts {
                 g.mount(device, mount).ok();
             }
@@ -3324,19 +3321,22 @@ pub fn repair_command(
 
             let mut fixed = 0;
 
-            // Fix common permission issues
-            let critical_files = vec![
-                ("/etc/passwd", 0o644),
-                ("/etc/shadow", 0o000),
-                ("/etc/group", 0o644),
-                ("/etc/gshadow", 0o000),
-                ("/etc/ssh/sshd_config", 0o600),
+            // passwd and group must be exactly 644. The others may be tighter than
+            // the widest mode a distribution ships (Debian: shadow 640, for the
+            // setgid unix_chkpwd), so only bits beyond it are removed.
+            let critical_files = [
+                ("/etc/passwd", 0o644, true),
+                ("/etc/shadow", 0o640, false),
+                ("/etc/group", 0o644, true),
+                ("/etc/gshadow", 0o640, false),
+                ("/etc/ssh/sshd_config", 0o644, false),
             ];
 
-            for (file, correct_mode) in critical_files {
+            for (file, mode, exact) in critical_files {
                 if g.is_file(file).unwrap_or(false) {
                     if let Ok(stat) = g.stat(file) {
                         let current_mode = stat.mode & 0o777;
+                        let correct_mode = repaired_mode(current_mode, mode, exact);
                         if current_mode != correct_mode {
                             if backup {
                                 println!(
@@ -3437,6 +3437,15 @@ pub fn repair_command(
     Ok(())
 }
 
+/// Mode `repair -t permissions` sets: `wanted` itself, or `current` limited to it.
+fn repaired_mode(current: u32, wanted: u32, exact: bool) -> u32 {
+    if exact {
+        wanted
+    } else {
+        current & wanted
+    }
+}
+
 /// System hardening configuration
 pub fn harden_command(
     image: &Path,
@@ -3448,24 +3457,26 @@ pub fn harden_command(
     use crate::core::ProgressReporter;
     use crate::Guestfs;
 
+    // There is no code that writes these steps. Saying "applied" would leave an
+    // unhardened image that its owner believes is hardened.
+    if apply {
+        anyhow::bail!(
+            "harden --apply is not implemented: nothing was changed. Run harden without --apply to list the steps, then make the changes with `{}` and `{}`",
+            crate::cli::invocation::example("plan generate"),
+            crate::cli::invocation::example("plan apply")
+        );
+    }
+
     let mut g = Guestfs::new()?;
     g.set_verbose(verbose);
 
     let progress = ProgressReporter::spinner("Loading disk image...");
 
-    if apply {
-        g.add_drive(
-            image.to_str().ok_or_else(|| {
-                anyhow::anyhow!("Path contains invalid UTF-8: {}", image.display())
-            })?,
-        )?;
-    } else {
-        g.add_drive_ro(
-            image.to_str().ok_or_else(|| {
-                anyhow::anyhow!("Path contains invalid UTF-8: {}", image.display())
-            })?,
-        )?;
-    }
+    g.add_drive_ro(
+        image
+            .to_str()
+            .ok_or_else(|| anyhow::anyhow!("Path contains invalid UTF-8: {}", image.display()))?,
+    )?;
 
     progress.set_message("Launching appliance...");
     g.launch()?;
@@ -3477,13 +3488,9 @@ pub fn harden_command(
         let root = &roots[0];
         if let Ok(mountpoints) = g.inspect_get_mountpoints(root) {
             let mut mounts: Vec<_> = mountpoints.iter().collect();
-            mounts.sort_by_key(|(mount, _)| std::cmp::Reverse(mount.len()));
+            mounts.sort_by_key(|(mount, _)| mount.len());
             for (mount, device) in mounts {
-                if apply {
-                    g.mount(device, mount).ok();
-                } else {
-                    g.mount_ro(device, mount).ok();
-                }
+                g.mount_ro(device, mount).ok();
             }
         }
     }
@@ -3493,7 +3500,7 @@ pub fn harden_command(
     println!("System Hardening");
     println!("================");
     println!("Profile: {}", profile);
-    println!("Mode: {}", if apply { "APPLY" } else { "PREVIEW" });
+    println!("Mode: PREVIEW");
     println!();
 
     let hardening_steps = match profile {
@@ -3653,34 +3660,17 @@ pub fn harden_command(
     println!();
 
     for (category, description, _file, _config) in &hardening_steps {
-        let status = if preview {
-            "PREVIEW"
-        } else if apply {
-            "APPLIED"
-        } else {
-            "READY"
-        };
+        let status = if preview { "PREVIEW" } else { "NOT APPLIED" };
 
         println!("[{}] {} - {}", category, description, status);
     }
 
     println!();
 
-    if apply {
-        println!("✓ Hardening configuration applied");
-        println!();
-        println!("IMPORTANT:");
-        println!("  1. Review changes before deploying to production");
-        println!("  2. Test SSH access before closing current session");
-        println!("  3. Verify service functionality");
-        println!("  4. Check firewall rules don't block required services");
-    } else {
-        println!(
-            "Note: This is a {} mode. No changes made.",
-            if preview { "preview" } else { "dry-run" }
-        );
-        println!("      Use --apply to implement hardening");
-    }
+    println!(
+        "Note: This is a {} mode. No changes made.",
+        if preview { "preview" } else { "dry-run" }
+    );
 
     if let Err(e) = g.umount_all() {
         log::warn!("Cleanup: umount_all failed: {}", e);
@@ -5136,4 +5126,17 @@ pub fn verify_command(
         log::warn!("Cleanup: shutdown failed: {}", e);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod repair_tests {
+    use super::repaired_mode;
+
+    #[test]
+    fn distribution_modes_are_left_alone() {
+        assert_eq!(repaired_mode(0o640, 0o640, false), 0o640);
+        assert_eq!(repaired_mode(0o000, 0o640, false), 0o000);
+        assert_eq!(repaired_mode(0o666, 0o640, false), 0o640);
+        assert_eq!(repaired_mode(0o600, 0o644, true), 0o644);
+    }
 }

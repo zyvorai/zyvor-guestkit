@@ -9,6 +9,15 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
 
+/// qemu-img's name for an output format: it calls VHD `vpc`.
+pub(crate) fn qemu_img_format(format: &str) -> &str {
+    if format.eq_ignore_ascii_case("vhd") {
+        "vpc"
+    } else {
+        format
+    }
+}
+
 /// Disk format converter
 pub struct DiskConverter {
     qemu_img_path: PathBuf,
@@ -84,7 +93,7 @@ impl DiskConverter {
         }
 
         cmd.arg("-O")
-            .arg(output_format)
+            .arg(qemu_img_format(output_format))
             .arg(source_path)
             .arg(output_path);
 
@@ -187,6 +196,13 @@ impl DiskConverter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn vhd_is_vpc_for_qemu_img() {
+        assert_eq!(qemu_img_format("VHD"), "vpc");
+        assert_eq!(qemu_img_format("qcow2"), "qcow2");
+        assert_eq!(DiskFormat::from_str("vpc"), DiskFormat::Vhd);
+    }
 
     #[test]
     fn test_disk_format_conversion() {

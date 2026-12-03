@@ -728,7 +728,7 @@ pub fn simulate_command(
         let root = &roots[0];
         if let Ok(mountpoints) = g.inspect_get_mountpoints(root) {
             let mut mounts: Vec<_> = mountpoints.iter().collect();
-            mounts.sort_by_key(|(mount, _)| std::cmp::Reverse(mount.len()));
+            mounts.sort_by_key(|(mount, _)| mount.len());
             for (mount, device) in mounts {
                 if dry_run {
                     g.mount_ro(device, mount).ok();

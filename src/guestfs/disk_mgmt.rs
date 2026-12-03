@@ -5,6 +5,7 @@
 //!
 //! This implementation provides disk image operations.
 
+use crate::converters::disk_converter::qemu_img_format;
 use crate::core::{Error, Result};
 use crate::guestfs::Guestfs;
 use std::process::Command;
@@ -20,7 +21,7 @@ impl Guestfs {
         let output = Command::new("qemu-img")
             .arg("create")
             .arg("-f")
-            .arg(format)
+            .arg(qemu_img_format(format))
             .arg(filename)
             .arg(size.to_string())
             .output()
@@ -249,7 +250,7 @@ impl Guestfs {
         let cmd_output = Command::new("qemu-img")
             .arg("convert")
             .arg("-O")
-            .arg(output_format)
+            .arg(qemu_img_format(output_format))
             .arg(input)
             .arg(output)
             .output()

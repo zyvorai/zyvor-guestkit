@@ -24,18 +24,26 @@ fn known_filesystems(g: &mut crate::Guestfs, root_dev: &str) -> Vec<KnownFilesys
     if let Ok(mp) = g.inspect_get_mountpoints(root_dev) {
         devices.extend(mp.values().cloned());
     }
+    // Partitions with no filesystem the in-process parser knows still carry tags.
+    devices.extend(g.list_partitions().unwrap_or_default());
     devices.sort();
     devices.dedup();
     devices
         .into_iter()
         .map(|d| {
-            let uuid = g.vfs_uuid(&d).ok().filter(|s| !s.is_empty());
-            let label = g.vfs_label(&d).ok().filter(|s| !s.is_empty());
+            // blkid reads XFS, FAT, btrfs and swap tags; the in-process parser
+            // only knows ext labels and UUIDs, so it is the fallback.
+            let tags: std::collections::HashMap<String, String> =
+                g.blkid(&d).unwrap_or_default().into_iter().collect();
+            let uuid = tags.get("UUID").cloned();
+            let label = tags.get("LABEL").cloned();
+            let uuid = uuid.or_else(|| g.vfs_uuid(&d).ok().filter(|s| !s.is_empty()));
+            let label = label.or_else(|| g.vfs_label(&d).ok().filter(|s| !s.is_empty()));
             KnownFilesystem {
+                partuuid: tags.get("PARTUUID").cloned(),
                 device: d,
                 uuid,
                 label,
-                partuuid: None,
             }
         })
         .collect()

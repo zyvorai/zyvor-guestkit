@@ -33,6 +33,29 @@ pub struct LV {
 }
 
 impl Guestfs {
+    /// Private, empty `LVM_SYSTEM_DIR` for this handle, removed when the handle
+    /// is dropped. It is never under the mount root: once the guest is mounted
+    /// there, LVM would read its configuration from the guest.
+    fn lvm_system_dir(&mut self) -> Result<std::path::PathBuf> {
+        if self.lvm_dir.is_none() {
+            let mut make = tempfile::Builder::new();
+            make.prefix("guestkit-lvm-");
+            let dir = make
+                .tempdir_in("/run")
+                .or_else(|_| make.tempdir())
+                .map_err(|e| {
+                    Error::CommandFailed(format!("Failed to create LVM directory: {}", e))
+                })?;
+            self.lvm_dir = Some(dir);
+        }
+        Ok(self
+            .lvm_dir
+            .as_ref()
+            .expect("set above")
+            .path()
+            .to_path_buf())
+    }
+
     /// Get device filter config for LVM to restrict to NBD/loop devices only
     fn get_lvm_device_filter(&self) -> String {
         let device_path = if let Some(nbd) = &self.nbd_device {
@@ -68,17 +91,8 @@ impl Guestfs {
         // Ensure NBD device is set up for LVM to detect
         self.setup_nbd_if_needed()?;
 
-        // Create isolated LVM system directory
-        let lvm_dir = if let Some(mount_root) = &self.mount_root {
-            mount_root.join("lvm")
-        } else {
-            std::path::PathBuf::from("/run")
-                .join(format!("guestkit-{}", std::process::id()))
-                .join("lvm")
-        };
-
-        std::fs::create_dir_all(&lvm_dir)
-            .map_err(|e| Error::CommandFailed(format!("Failed to create LVM directory: {}", e)))?;
+        // Isolated LVM system directory
+        let lvm_dir = self.lvm_system_dir()?;
 
         // Check if we need sudo
         let need_sudo = crate::guestfs::mount::need_sudo();
@@ -130,13 +144,7 @@ impl Guestfs {
         }
 
         // Get isolated LVM directory
-        let lvm_dir = if let Some(mount_root) = &self.mount_root {
-            mount_root.join("lvm")
-        } else {
-            std::path::PathBuf::from("/run")
-                .join(format!("guestkit-{}", std::process::id()))
-                .join("lvm")
-        };
+        let lvm_dir = self.lvm_system_dir()?;
 
         // Check if we need sudo
         let need_sudo = crate::guestfs::mount::need_sudo();
