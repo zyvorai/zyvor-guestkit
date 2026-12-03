@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-03
+
 ### Fixed (install and first run)
 - One unprivileged run no longer breaks later `sudo` runs with `Failed to acquire NBD allocation lock`: only root takes `/run/lock/guestkit-nbd.lock` first. The quickstart gives a source build that works on a clean Ubuntu server.
 

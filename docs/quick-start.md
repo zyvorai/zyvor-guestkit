@@ -3,10 +3,10 @@
 > Part of the [GuestKit README](../README.md). Back to the [documentation map](documentation-map.md).
 
 ```bash
-# v1.3.1 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
-# (on 2026-12-02 these asset URLs answered 404 without credentials; if so, use PyPI or build from source)
-curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.1/guestkit-1.3.1-linux-amd64.tar.gz
-tar xzf guestkit-1.3.1-linux-amd64.tar.gz && cd guestkit-1.3.1-linux-amd64
+# v1.3.2 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
+# (if these asset URLs answer 404, use PyPI or build from source)
+curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.2/guestkit-1.3.2-linux-amd64.tar.gz
+tar xzf guestkit-1.3.2-linux-amd64.tar.gz && cd guestkit-1.3.2-linux-amd64
 ./install.sh                    # host deps (qemu-utils, nbd); run ./guestkit in place or add it to PATH
 export PATH="$PWD:$PATH"
 

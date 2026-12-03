@@ -19,7 +19,7 @@ FAQ — Support surface.
 ## Operate from CLI / TUI (UX)
 
 1. Reference answers; commands embedded.
-2. Install: [v1.3.0 GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/tag/v1.3.0). Do not `cargo install guestkit` (crates.io is 0.3.2).
+2. Install: [v1.3.2 GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/tag/v1.3.2). Do not `cargo install guestkit` (crates.io is 0.3.2).
 3. Not legacy appliance tooling — use GuestKit stack.
 4. Passport: certify, then convert.
 5. Extract/list/rescue examples as in FAQ.

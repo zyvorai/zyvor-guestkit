@@ -29,7 +29,7 @@ The Rust crate name stays **`guestkit`**. That crate is owned by the crates.io u
 cargo owner --add zyvorai guestkit
 ```
 
-`guestkit-agent-protocol` 0.1.0 is already published by `zyvorai`. The main crate depends on it. Until an owner publishes `guestkit` 1.3.0, install the [GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/tag/v1.3.0) binaries instead of crates.io.
+`guestkit-agent-protocol` 0.1.0 is already published by `zyvorai`. The main crate depends on it. Until an owner publishes `guestkit` 1.3.0, install the [GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/tag/v1.3.2) binaries instead of crates.io.
 
 The Release workflow no longer publishes to crates.io; use the GitHub Release binaries, PyPI (`zyvor-guestkit`) or the GHCR images.
 

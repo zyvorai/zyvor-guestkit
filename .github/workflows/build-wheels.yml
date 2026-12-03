@@ -1,6 +1,5 @@
-# CI routing: the manylinux wheel build (maturin-action runs it in a plain Docker
-# container) uses the org self-hosted zyvor-build runners; sdist/publish/test-install
-# stay hosted (publish uses a container action, test-install is a multi-OS matrix).
+# Runners: GitHub-hosted ubuntu-latest; set the repository variable GUESTKIT_RELEASE_SELF_HOSTED=true to build the
+# manylinux wheel on the org self-hosted zyvor-build runners instead.
 name: Build and Publish Python Wheels
 
 on:
@@ -24,7 +23,7 @@ concurrency:
 jobs:
   linux:
     name: Build wheels for Linux ${{ matrix.target }}
-    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '"ubuntu-latest"' || '["self-hosted","zyvor-build","docker"]') }}
+    runs-on: ${{ fromJSON(vars.GUESTKIT_RELEASE_SELF_HOSTED == 'true' && '["self-hosted","zyvor-build","docker"]' || '"ubuntu-latest"') }}
     strategy:
       matrix:
         # aarch64 manylinux cross image fails in CI; macOS needs Linux-only libc gated

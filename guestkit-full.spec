@@ -1,7 +1,7 @@
 %global debug_package %{nil}
 
 Name:           guestkit
-Version:        1.3.1
+Version:        1.3.2
 Release:        1%{?dist}
 Summary:        Pure-Rust VM disk inspection and manipulation toolkit
 
@@ -166,6 +166,9 @@ install -Dm644 LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
 %{_docdir}/%{name}/examples/
 
 %changelog
+* Thu Dec 03 2026 ZyvorAI Labs Private Limited <ssahani@zyvor.dev> - 1.3.2-1
+- Release 1.3.2; see CHANGELOG.md
+
 * Fri Nov 13 2026 ZyvorAI Labs Private Limited <ssahani@zyvor.dev> - 1.2.11-1
 - Version brought in line with Cargo.toml (was stale at 1.0.1); no packaging change
 
