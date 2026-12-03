@@ -33,9 +33,8 @@ pub struct LV {
 }
 
 impl Guestfs {
-    /// Private, empty `LVM_SYSTEM_DIR` for this handle, removed when the handle
-    /// is dropped. It is never under the mount root: once the guest is mounted
-    /// there, LVM would read its configuration from the guest.
+    /// Private, empty `LVM_SYSTEM_DIR` for this handle, kept apart from the
+    /// mount root and removed when the handle is dropped.
     fn lvm_system_dir(&mut self) -> Result<std::path::PathBuf> {
         if self.lvm_dir.is_none() {
             let mut make = tempfile::Builder::new();

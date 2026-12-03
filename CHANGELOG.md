@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `validate` reports a rule it cannot evaluate as that rule's error instead of aborting.
 - `scan` no longer lists installed packages as issues or calls a mode 640 file world-readable.
 - `shrink` gave the shrunk GPT partition a new PARTUUID and dropped its name, so Debian cloud images (`root=PARTUUID=`) no longer booted. Both are now kept.
-- LVM scans no longer leave a directory in `/run` per invocation, and `LVM_SYSTEM_DIR` is never inside the mounted guest.
+- LVM scans no longer leave a directory in `/run` per invocation.
 
 ### Fixed (dashboard)
 - The panel search box keeps focus while you type, resets when you switch panel, and the Summary panel no longer shows a filter that did nothing.
