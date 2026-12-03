@@ -19,8 +19,8 @@ body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;back
 h1{font-size:28px;letter-spacing:-.03em;margin:0 0 8px}
 p{margin:0 0 18px;color:var(--muted);line-height:1.45}
 label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 6px}
-input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:14px inherit;margin-bottom:12px}
-.btn{display:block;width:100%;border:0;border-radius:999px;padding:12px 22px;font:600 15px inherit;cursor:pointer;background:var(--blue);color:#fff;margin-top:8px;text-align:center;text-decoration:none}
+input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;font-family:inherit;font-size:14px;margin-bottom:12px}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:12px 22px;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;background:var(--blue);color:#fff;margin-top:8px;text-align:center;text-decoration:none}
 .btn.secondary{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);margin-top:10px}
 .err{color:#d70015;font-size:13px;min-height:1.2em;margin:0 0 8px}
 .foot{margin-top:28px;font-size:13px;color:var(--muted);text-align:center}
@@ -35,13 +35,13 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12
   <h1>Sign in</h1>
   <p id="subtitle">Authenticate to the GuestKit API.</p>
   <div class="err" id="err"></div>
-  <div id="localForm">
+  <form id="localForm">
     <label for="user">Username</label>
     <input id="user" autocomplete="username" placeholder="admin">
     <label for="pass">Password</label>
     <input id="pass" type="password" autocomplete="current-password" placeholder="••••••••">
-    <button class="btn" type="button" id="localBtn">Sign in</button>
-  </div>
+    <button class="btn" type="submit" id="localBtn">Sign in</button>
+  </form>
   <a class="btn secondary hidden" id="oidcBtn" href="#">Sign in with SSO</a>
   <a class="btn secondary hidden" id="samlBtn" href="#">Sign in with SAML</a>
   <button class="btn secondary hidden" type="button" id="bypassBtn">Continue without SSO</button>
@@ -84,7 +84,9 @@ input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12
       catch(e){err.textContent=e.message}
     };
   }
-  document.getElementById('localBtn').onclick=async()=>{
+  document.getElementById('localForm').onsubmit=async(ev)=>{
+    ev.preventDefault();
+    err.textContent='';
     try{
       await A.localLogin(document.getElementById('user').value.trim(), document.getElementById('pass').value);
       location.href='index.html';

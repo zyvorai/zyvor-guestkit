@@ -108,6 +108,7 @@ async function importFromUrl(url) {
 
 function pollJob(jobId, { intervalMs = 2000, timeoutMs = 300000, onTick } = {}) {
   const started = Date.now();
+  let failures = 0;
   return new Promise((resolve, reject) => {
     const tick = async () => {
       try {
@@ -116,6 +117,7 @@ function pollJob(jobId, { intervalMs = 2000, timeoutMs = 300000, onTick } = {}) 
           return;
         }
         const data = await api(`/jobs/${jobId}`);
+        failures = 0;
         const live = data?.data?.live_status || {};
         const status = live.status || data?.data?.status || 'pending';
         if (onTick) onTick({ status, live, data });
@@ -129,7 +131,8 @@ function pollJob(jobId, { intervalMs = 2000, timeoutMs = 300000, onTick } = {}) 
           return;
         }
       } catch (e) {
-        if (e.message === 'Authentication required') {
+        failures += 1;
+        if (e.message === 'Authentication required' || failures >= 5) {
           reject(e);
           return;
         }
