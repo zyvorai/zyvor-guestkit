@@ -777,8 +777,11 @@ impl Drop for NbdDevice {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "linux")]
     use std::sync::mpsc;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
+    #[cfg(target_os = "linux")]
+    use std::time::Instant;
 
     #[test]
     fn test_nbd_device_creation() {
@@ -821,6 +824,8 @@ mod tests {
             .any(|p| p.starts_with("/tmp")));
     }
 
+    // The default lock directories (`/run/lock`, `/run/user/<uid>`) and NBD itself exist only on Linux.
+    #[cfg(target_os = "linux")]
     #[test]
     fn test_nbd_alloc_lock_serializes() {
         let (ready_tx, ready_rx) = mpsc::channel();

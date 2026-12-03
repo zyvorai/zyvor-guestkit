@@ -35,7 +35,7 @@ against (`--scope`, `-o/--output`, `--fail-on`, `--rules`, `--waivers`,
 | `identity` | IDENT-001..014 | yes | [Identity and leftover state](#identity-and-leftover-state---scope-identity) |
 | `network` | NET-001..012 | yes | [Network configuration](#network-configuration---scope-network) |
 | `cloudinit` | CI-001..051 | yes | [Cloud-init validation](#cloud-init-validation---scope-cloudinit) |
-| `multidisk` | MDISK-001..006, 010, 020 | only with 2+ disks | [Multi-disk VMs](#multi-disk-vms-image-audit-disk1-disk2--scope-multidisk) |
+| `multidisk` | MDISK-001..006, 010, 020 | only with 2+ disks | [Multi-disk VMs](#multi-disk-vms-image-audit-disk1-disk2----scope-multidisk) |
 | `telecom` | TEL-001..013 | **no, opt-in** | [Telecom data-plane readiness](#telecom-data-plane-readiness---scope-telecom); no rule is above Low |
 | `all` (default) | hardening + boot + identity + network + cloudinit (+ multidisk with 2+ disks) | | telecom must be requested explicitly |
 
