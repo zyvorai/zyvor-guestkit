@@ -12,7 +12,7 @@
 
 [![Book a demo](https://img.shields.io/badge/Book_a_demo-0071e3?style=for-the-badge)](https://zyvor.dev/schedule?utm_source=github&utm_medium=guestkit&utm_campaign=readme_hero)
 [![30-day PoC](https://img.shields.io/badge/30--day_PoC-000000?style=for-the-badge)](https://zyvor.dev/poc?utm_source=github&utm_medium=guestkit&utm_campaign=readme_hero)
-[![Quickstart](https://img.shields.io/badge/Quickstart_in_60_seconds-5e9cff?style=for-the-badge)](#quickstart)
+[![Quickstart](https://img.shields.io/badge/Quickstart-5e9cff?style=for-the-badge)](#quickstart)
 
 <img src="docs/social/guestkit-hero-dark.jpg" alt="GuestKit - Know it will boot. Before you power it on." width="100%">
 
@@ -160,18 +160,40 @@ Architecture in depth: [docs/architecture/overview.md](docs/architecture/overvie
 
 ## Quickstart
 
-To build from source on Linux instead of using the release tarball below, this is what was
-run on a clean Ubuntu 24.04 server (the build takes about 11 minutes on 4 vCPUs):
+**Ways to install:** the CLI from source (Linux), the release tarball, or the Python package from PyPI.
+
+### Prerequisites
+
+- Linux x86_64 with `sudo`. The commands below are for Debian or Ubuntu.
+- `build-essential` (a C compiler and linker), `git`, `curl`, `qemu-utils`, and a stable Rust toolchain from [rustup](https://rustup.rs).
+- Root to open a disk: GuestKit attaches it with `losetup` or `qemu-nbd` and mounts it.
+
+### Build and first check
+
+This route was run on a clean Ubuntu 24.04 server; the build took about 11 minutes on 4 vCPUs.
 
 ```bash
-sudo apt-get install -y build-essential git curl qemu-utils
+sudo apt-get update && sudo apt-get install -y build-essential git curl qemu-utils
 curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal && . ~/.cargo/env
 git clone https://github.com/zyvorai/zyvor-guestkit.git && cd zyvor-guestkit
 cargo build --release --bin guestkit
-sudo target/release/guestkit image-audit vm.qcow2 --fail-on high     # attaching a disk needs root; exit 2 = findings
+target/release/guestkit --version
+
+# any Linux disk image will do; this downloads an Ubuntu 24.04 cloud image
+curl -fL -o vm.qcow2 https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img
+sudo target/release/guestkit image-audit vm.qcow2 --fail-on high     # exit 0 = nothing at that level, 2 = findings
 ```
 
-With a published release tarball:
+More to try on the same disk:
+
+```bash
+sudo target/release/guestkit doctor vm.qcow2 --target proxmox --explain
+sudo target/release/guestkit migrate-plan vm.qcow2 --target kvm --export plan.yaml
+sudo target/release/guestkit passport emit vm.qcow2 --target kvm -o passport.json
+sudo target/release/guestkit image-audit root.qcow2 data.qcow2     # one VM, several disks: adds the multidisk scope
+```
+
+With the v1.3.2 release tarball:
 
 ```bash
 # v1.3.2 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
@@ -189,21 +211,32 @@ guestkit image-audit root.qcow2 data.qcow2     # one VM, several disks: adds the
 guestkit-qemu plan vm.qcow2 --json   # assurance → QEMU definition (build from source: not in the tarball)
 ```
 
-**CI gate** — same score, no CLI install step:
+`cargo build --release` without `--bin` also builds `guestctl`, `guestkit-qemu` and `virtctl-guestkit` ([Prerequisites and build](docs/prerequisites-and-build.md)).
 
-```yaml
-- uses: zyvorai/guestkit@v1
-  with:
-    disk: vm.qcow2
-    target: kvm
-    fail-below: '80'
+### Python
+
+The PyPI package [`zyvor-guestkit`](https://pypi.org/project/zyvor-guestkit/) (prebuilt wheels for Linux x86_64, Python 3.10 or newer; releases before 1.3.2 do not include `image-audit`). On Debian and Ubuntu install it into a virtual environment, and run as root to open a disk:
+
+```bash
+sudo apt-get install -y python3-venv qemu-utils
+python3 -m venv gk && gk/bin/pip install zyvor-guestkit
+sudo gk/bin/python -c 'import guestkit; print(guestkit.run_doctor("vm.qcow2", target="kvm", explain=True))'
 ```
 
 **Install check:** the tarball commands name the v1.3.2 release assets and have not been run against the published files; if a URL answers 404, use PyPI (`zyvor-guestkit`) or build from source (`cargo build --release`, see [Prerequisites](docs/prerequisites-and-build.md)). `image-audit` is in 1.3.2 and later.
 
+### Uninstall
+
+Nothing is installed system-wide by the steps above apart from the distribution packages. Delete the `zyvor-guestkit` checkout, the `gk` virtual environment and the downloaded image. `rustup self uninstall` removes the Rust toolchain if you installed it only for this. If you ran `make install`, delete the installed `guestkit` binary (default prefix `$HOME/.local`).
+
+### Limits
+
+- `image-audit` is in 1.3.2 and later. The crates.io `guestkit` crate is an old 0.3.2.
+- Linux only for opening disks; no LVM or LUKS inner filesystems in `image-audit` (see [Maturity](#maturity)).
+
 Targets (each command lists its own accepted set in `--help`): `kvm` · `proxmox` · `qemu` · `kubevirt` · `aws` · `azure` · `gcp` · `hyperv`. Host needs: Linux with `qemu-img`, `losetup` and `qemu-nbd` (Debian/Ubuntu `qemu-utils`), plus the `loop` and `nbd` kernel modules. Attaching and mounting a disk needs root: run as root, or GuestKit calls `sudo` for `losetup`, `qemu-nbd`, `modprobe`, `mount` and `umount`. On Ubuntu 26.04 the `/dev/loopN` and `/dev/nbdN` nodes are created on demand and are `root:disk 0660`, so unprivileged reads need `sudo`, the `disk` group or a udev rule: see [Prerequisites](docs/prerequisites-and-build.md#device-node-permissions-ubuntu-2604-and-other-recent-kernels).
 
-Python (v1.1.0+), on **[PyPI](https://pypi.org/project/zyvor-guestkit/)**: `pip install zyvor-guestkit`, then `guestkit.run_doctor("vm.qcow2", target="kvm", explain=True)`. The full quick start, shrink and Python examples: [docs/quick-start.md](docs/quick-start.md).
+Full quick start, shrink and Python examples: [docs/quick-start.md](docs/quick-start.md).
 
 **Offline image audit** — `guestkit image-audit IMAGE [DISK2 ...]` checks a disk image (or several disks of one VM), or an already mounted guest root directory, for hardening problems and boot hazards without booting it: `--scope hardening|boot|identity|network|cloudinit|multidisk|telecom|all` (the default `all` is the first five, plus `multidisk` when two or more disks are given; `telecom`, DPDK/SR-IOV readiness, is opt-in and never above Low), `-o text|json|yaml|sarif`, `--fail-on SEVERITY` (exit 2), `--rules`, `--waivers`, `--baseline`. `guestkit image-audit-diff OLD NEW` compares two images or saved JSON reports. Rule tables, confidence levels, SARIF and waivers: [docs/features/offline-audit.md](docs/features/offline-audit.md).
 

@@ -1,6 +1,9 @@
-# 60-second quick start
+# Quick start
 
 > Part of the [GuestKit README](../README.md). Back to the [documentation map](documentation-map.md).
+
+> If the tarball URLs below answer 404, that release is not published yet: build from source
+> ([README quickstart](../README.md#quickstart)) and use `sudo target/release/guestkit`, or install the Python package.
 
 ```bash
 # v1.3.2 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
@@ -39,8 +42,11 @@ Host needs: Linux with `qemu-img`, `losetup` and `qemu-nbd` (Debian/Ubuntu `qemu
 
 Same assurance engine as the CLI — on **[PyPI](https://pypi.org/project/zyvor-guestkit/)** and used by **h2kvm** offline fixer:
 
+On Debian and Ubuntu use a virtual environment; opening a disk needs root (`sudo gk/bin/python your_script.py`).
+
 ```bash
-pip install zyvor-guestkit
+sudo apt-get install -y python3-venv qemu-utils
+python3 -m venv gk && gk/bin/pip install zyvor-guestkit
 ```
 
 ```python
