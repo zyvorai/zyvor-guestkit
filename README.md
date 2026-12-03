@@ -160,6 +160,19 @@ Architecture in depth: [docs/architecture/overview.md](docs/architecture/overvie
 
 ## Quickstart
 
+Until a release tarball is published again (see **Install check** below), build from source on Linux. This is what was
+run on a clean Ubuntu 24.04 server (the build takes about 11 minutes on 4 vCPUs):
+
+```bash
+sudo apt-get install -y build-essential git curl qemu-utils
+curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal && . ~/.cargo/env
+git clone https://github.com/zyvorai/zyvor-guestkit.git && cd zyvor-guestkit
+cargo build --release --bin guestkit
+sudo target/release/guestkit image-audit vm.qcow2 --fail-on high     # attaching a disk needs root; exit 2 = findings
+```
+
+With a published release tarball:
+
 ```bash
 # v1.3.1 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
 curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.1/guestkit-1.3.1-linux-amd64.tar.gz

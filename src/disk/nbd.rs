@@ -29,7 +29,7 @@ fn is_debug_enabled() -> bool {
 
 /// Cross-process exclusive lock held for the whole choose-and-connect window.
 ///
-/// Prefer `/run/lock/guestkit-nbd.lock`; fall back to the per-user runtime
+/// Root prefers `/run/lock/guestkit-nbd.lock`; other users the per-user runtime
 /// directory (`$XDG_RUNTIME_DIR`, `/run/user/<uid>`). Never a world-writable
 /// predictable path such as `/tmp`: the file is opened with `O_NOFOLLOW`, mode
 /// 0600, and must be a regular file owned by the current user.
@@ -41,17 +41,26 @@ impl NbdAllocLock {
     /// Ordered lock file locations (existing directories only are usable).
     #[cfg(unix)]
     fn lock_candidates() -> Vec<PathBuf> {
-        let mut v = vec![PathBuf::from("/run/lock/guestkit-nbd.lock")];
+        let uid = unsafe { libc::geteuid() };
+        let mut v = Vec::new();
         if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR") {
             let dir = PathBuf::from(dir);
             if dir.is_absolute() {
                 v.push(dir.join("guestkit-nbd.lock"));
             }
         }
-        let uid = unsafe { libc::geteuid() };
         let run_user = PathBuf::from(format!("/run/user/{uid}/guestkit-nbd.lock"));
         if !v.contains(&run_user) {
             v.push(run_user);
+        }
+        // Root takes the shared file first. Anyone else only as a last resort: /run/lock is sticky
+        // and world-writable, and with fs.protected_regular root cannot open a file another user
+        // created there, so one unprivileged run would break every later `sudo` run until reboot.
+        let shared = PathBuf::from("/run/lock/guestkit-nbd.lock");
+        if uid == 0 {
+            v.insert(0, shared);
+        } else {
+            v.push(shared);
         }
         v
     }
