@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (install and first run)
+- One unprivileged run no longer breaks later `sudo` runs with `Failed to acquire NBD allocation lock`: only root takes `/run/lock/guestkit-nbd.lock` first. The quickstart gives a source build that works on a clean Ubuntu server.
+
 ### Changed
 - **`libsystemd-sys` (LGPL-2.1-or-later) is no longer a dependency.** The `journal-native` feature (still default, same name) now runs `journalctl -o json` and parses the documented JSON output in-house instead of linking libsystemd; cursors use the `__CURSOR` field with `--after-cursor`. `libsystemd-dev` is no longer needed to build. `journalctl` must be on `PATH` at run time (otherwise the existing fallback path is used, as before). Removed from `Cargo.lock` and `crates/guestkit-worker/Cargo.lock`.
 
