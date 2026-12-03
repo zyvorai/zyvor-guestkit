@@ -335,6 +335,14 @@ jobs:
     runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '"ubuntu-latest"' || '["self-hosted","zyvor-build","docker"]') }}
 
     steps:
+      - name: Reclaim workspace ownership
+        # Earlier container builds on this self-hosted runner left root-owned dist/ and target/
+        # files that actions/checkout cannot delete.
+        run: |
+          if [ -d "$GITHUB_WORKSPACE" ]; then
+            docker run --rm -v "$GITHUB_WORKSPACE":/w alpine chown -R "$(id -u):$(id -g)" /w || true
+          fi
+
       - uses: actions/checkout@v7
 
       - name: Setup Rust
