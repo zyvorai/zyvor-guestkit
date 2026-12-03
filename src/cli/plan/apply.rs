@@ -17,6 +17,8 @@ pub struct PlanApplicator {
     /// low-risk registry-only plans (e.g. enable RDP) where copying a 30–40 GiB
     /// Windows golden is slower and riskier than the edit itself.
     skip_backup: bool,
+    /// Where the backup copy goes; next to the disk when unset.
+    backup_dir: Option<std::path::PathBuf>,
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -27,7 +29,14 @@ impl PlanApplicator {
             vm_path,
             dry_run,
             skip_backup: false,
+            backup_dir: None,
         }
+    }
+
+    /// Put the backup taken before apply in `dir` instead of next to the disk.
+    pub fn backup_dir(mut self, dir: Option<std::path::PathBuf>) -> Self {
+        self.backup_dir = dir;
+        self
     }
 
     /// Skip the full-disk backup taken before apply.
@@ -691,10 +700,16 @@ impl PlanApplicator {
             .unwrap_or_default();
         let backup_name = format!("{}.backup_{}{}", stem, timestamp, ext);
 
-        let backup_path = vm
-            .parent()
-            .unwrap_or_else(|| Path::new("."))
-            .join(&backup_name);
+        let dir = match &self.backup_dir {
+            Some(dir) => {
+                std::fs::create_dir_all(dir).with_context(|| {
+                    format!("Failed to create backup directory: {}", dir.display())
+                })?;
+                dir.as_path()
+            }
+            None => vm.parent().unwrap_or_else(|| Path::new(".")),
+        };
+        let backup_path = dir.join(&backup_name);
 
         std::fs::copy(&self.vm_path, &backup_path)
             .with_context(|| format!("Failed to create backup: {}", backup_path.display()))?;

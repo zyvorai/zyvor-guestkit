@@ -30,7 +30,8 @@ pub fn inspect_image(
     force_refresh: bool,
 ) -> Result<()> {
     // Try to get cached result if caching is enabled
-    if use_cache && !force_refresh {
+    // The cache holds no profile results, so a profile always inspects the image.
+    if use_cache && !force_refresh && profile.is_none() {
         if let Ok(cache) = InspectionCache::new() {
             if let Ok(Some(cached_report)) = cache.get(image) {
                 log::debug!("Using cached inspection result");
@@ -43,12 +44,6 @@ pub fn inspect_image(
                     export_report(&cached_report, fmt, &export_out)?;
 
                     println!("Report exported to: {}", export_out.display());
-                    return Ok(());
-                }
-
-                // Handle profile output
-                if profile.is_some() {
-                    println!("⚠ Cannot use profiles with cached results. Use --cache-refresh to re-inspect.");
                     return Ok(());
                 }
 

@@ -827,7 +827,7 @@ pub fn copy_command(
         let root = &roots[0];
         if let Ok(mountpoints) = g_dst.inspect_get_mountpoints(root) {
             let mut mounts: Vec<_> = mountpoints.iter().collect();
-            mounts.sort_by_key(|(mount, _)| std::cmp::Reverse(mount.len()));
+            mounts.sort_by_key(|(mount, _)| mount.len());
             for (mount, device) in mounts {
                 g_dst.mount(device, mount).ok();
             }

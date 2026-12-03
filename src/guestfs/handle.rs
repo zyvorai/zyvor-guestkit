@@ -68,6 +68,7 @@ pub struct Guestfs {
     pub(crate) loop_device: Option<LoopDevice>,
     pub(crate) mounted: HashMap<String, String>, // device -> mountpoint
     pub(crate) mount_root: Option<PathBuf>,      // Temporary mount directory
+    pub(crate) lvm_dir: Option<tempfile::TempDir>, // Private LVM_SYSTEM_DIR
     pub(crate) lazy_unmount_used: bool,          // Track if lazy unmount was needed
     pub(crate) activated_vgs: Vec<String>,       // Track activated LVM volume groups for cleanup
     pub(crate) identifier: Option<String>,
@@ -122,6 +123,7 @@ impl Guestfs {
             loop_device: None,
             mounted: HashMap::new(),
             mount_root: None,
+            lvm_dir: None,
             lazy_unmount_used: false,
             activated_vgs: Vec::new(),
             identifier: None,

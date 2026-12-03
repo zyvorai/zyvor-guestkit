@@ -55,7 +55,7 @@ impl std::str::FromStr for DiskFormat {
             DiskFormat::Raw
         } else if s.eq_ignore_ascii_case("vmdk") {
             DiskFormat::Vmdk
-        } else if s.eq_ignore_ascii_case("vhd") {
+        } else if s.eq_ignore_ascii_case("vhd") || s.eq_ignore_ascii_case("vpc") {
             DiskFormat::Vhd
         } else if s.eq_ignore_ascii_case("vhdx") {
             DiskFormat::Vhdx

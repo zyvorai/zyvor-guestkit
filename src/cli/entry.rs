@@ -1359,7 +1359,7 @@ enum Commands {
         #[arg(short = 'p', long, default_value = "basic")]
         profile: String,
 
-        /// Apply hardening (default is dry-run)
+        /// Not implemented: fails without touching the image (use `plan generate` / `plan apply`)
         #[arg(short = 'a', long)]
         apply: bool,
 
@@ -2762,7 +2762,7 @@ fn run_standalone_explorer(
         .inspect_get_mountpoints(root)
         .context("Failed to get mountpoints")?;
 
-    for (mountpoint, device) in mounts {
+    for (mountpoint, device) in crate::guestfs::mount::parents_first(mounts) {
         if let Err(e) = guestfs.mount(&device, &mountpoint) {
             eprintln!("{} Failed to mount {}: {}", "⚠".yellow(), mountpoint, e);
         }

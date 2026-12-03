@@ -1576,7 +1576,14 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
         let mut op_counter = plan.operations.len() + 1;
 
         for change in &migration.required_changes {
-            let op_type = self.migration_change_to_operation(change)?;
+            // A change with no offline operation (hypervisor settings, for one)
+            // is advice to the operator, not a command to run in the guest.
+            let Some(op_type) = self.migration_change_to_operation(change) else {
+                plan.post_apply.push(PostApplyAction::Message {
+                    message: format!("Manual step: {change}"),
+                });
+                continue;
+            };
             plan.add_operation(Operation {
                 id: format!("mig-{:03}", op_counter),
                 op_type,
@@ -1595,17 +1602,12 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
             let modules = migration.driver_injections.join("\n");
             plan.add_operation(Operation {
                 id: format!("mig-{:03}", op_counter),
-                op_type: OperationType::FileEdit(FileEdit {
-                    file: "/etc/modules-load.d/guestkit-migration.conf".to_string(),
-                    backup: true,
-                    changes: vec![FileChange {
-                        line: 1,
-                        before: String::new(),
-                        after: modules,
-                        context: Some(
-                            "# GuestKit: virtio modules for migration target".to_string(),
-                        ),
-                    }],
+                op_type: OperationType::FileWrite(FileWrite {
+                    path: "/etc/modules-load.d/guestkit-migration.conf".to_string(),
+                    content: format!(
+                        "# GuestKit: virtio modules for migration target\n{modules}\n"
+                    ),
+                    mode: Some("0644".to_string()),
                 }),
                 priority: Priority::High,
                 description: "Load virtio drivers for target hypervisor".to_string(),
@@ -1649,11 +1651,11 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
         Ok(plan)
     }
 
-    fn migration_change_to_operation(&self, change: &str) -> Result<OperationType> {
+    fn migration_change_to_operation(&self, change: &str) -> Option<OperationType> {
         let lower = change.to_lowercase();
 
         if lower.contains("vmware tools") && lower.contains("qemu-guest-agent") {
-            return Ok(OperationType::PackageInstall(PackageInstall {
+            return Some(OperationType::PackageInstall(PackageInstall {
                 packages: vec!["qemu-guest-agent".to_string()],
                 estimated_size: Some("~2MB".to_string()),
                 host_cache: None,
@@ -1661,23 +1663,18 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
         }
 
         if lower.contains("cloud-init") {
-            return Ok(OperationType::PackageInstall(PackageInstall {
+            return Some(OperationType::PackageInstall(PackageInstall {
                 packages: vec!["cloud-init".to_string()],
                 estimated_size: Some("~5MB".to_string()),
                 host_cache: None,
             }));
         }
 
-        if let Ok(op_type) = self.parse_remediation(change) {
-            return Ok(op_type);
+        match self.parse_remediation(change) {
+            // The parser's fallback runs the text itself, which is a sentence here.
+            Ok(OperationType::CommandExec(_)) | Err(_) => None,
+            Ok(op) => Some(op),
         }
-
-        Ok(OperationType::CommandExec(CommandExec {
-            interpreter: None,
-            command: change.to_string(),
-            expected_exit: 0,
-            timeout: Some(600),
-        }))
     }
 
     /// Estimate duration based on number of operations
@@ -2410,7 +2407,15 @@ mod tests {
         assert!(plan
             .operations
             .iter()
-            .any(|op| matches!(&op.op_type, OperationType::FileEdit(_))));
+            .any(|op| matches!(&op.op_type, OperationType::FileWrite(_))));
+        assert!(!plan
+            .operations
+            .iter()
+            .any(|op| matches!(&op.op_type, OperationType::CommandExec(_))));
+        assert!(plan.post_apply.iter().any(|a| matches!(
+            a,
+            PostApplyAction::Message { message } if message.contains("disk bus")
+        )));
         assert!(plan.post_apply.iter().any(|a| matches!(
             a,
             PostApplyAction::Message { message } if message.contains("license")

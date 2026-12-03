@@ -154,8 +154,8 @@ pub fn validate_image<P: AsRef<Path>>(
 
     // Mount filesystems
     let mountpoints = g.inspect_get_mountpoints(root)?;
-    for (mp, dev) in mountpoints {
-        let _ = g.mount(&dev, &mp);
+    for (mp, dev) in crate::guestfs::mount::parents_first(mountpoints) {
+        let _ = g.mount_ro(&dev, &mp);
     }
 
     // Build evidence snapshot for expression rules
@@ -170,7 +170,17 @@ pub fn validate_image<P: AsRef<Path>>(
             println!("  Checking: {}", rule.name);
         }
 
-        let result = validate_rule(&mut g, root, rule, &evidence, boot_report.score)?;
+        // A rule that cannot be evaluated (a value the image does not set, say)
+        // is reported as that rule's error; the other rules still run.
+        let result = validate_rule(&mut g, root, rule, &evidence, boot_report.score)
+            .unwrap_or_else(|e| ValidationResult {
+                rule_id: rule.id.clone(),
+                rule_name: rule.name.clone(),
+                status: ValidationStatus::Error,
+                message: format!("{} - Could not be evaluated: {e}", rule.name),
+                severity: rule.severity.clone(),
+                remediation: rule.remediation.clone(),
+            });
         results.push(result);
     }
 

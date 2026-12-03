@@ -64,15 +64,14 @@ impl QemuImg {
     }
 
     pub fn snapshot_list<P: AsRef<Path>>(&self, image: P) -> Result<Value> {
-        let out = self.run(&["snapshot", "-l", "--output=json", path_str(image.as_ref())])?;
-        if out.stdout.is_empty() {
-            return Ok(Value::Array(vec![]));
-        }
-        serde_json::from_slice(&out.stdout).or_else(|_| {
-            Ok(Value::String(
-                String::from_utf8_lossy(&out.stdout).into_owned(),
-            ))
-        })
+        // `qemu-img snapshot -l` has no JSON output; `info` lists them.
+        let out = self.run(&["info", "--output=json", path_str(image.as_ref())])?;
+        let info: Value = serde_json::from_slice(&out.stdout)
+            .map_err(|e| Error::InvalidFormat(format!("qemu-img info: {e}")))?;
+        Ok(info
+            .get("snapshots")
+            .cloned()
+            .unwrap_or_else(|| Value::Array(vec![])))
     }
 
     pub fn snapshot_create<P: AsRef<Path>>(&self, image: P, name: &str) -> Result<()> {

@@ -15,6 +15,15 @@ use std::fs;
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+/// `inspect_get_mountpoints()` output ordered so that a parent is mounted before
+/// anything below it (`/`, then `/boot`, then `/boot/efi`). Iterating the map
+/// directly mounts in random order and hides or fails the children.
+pub fn parents_first(mountpoints: HashMap<String, String>) -> Vec<(String, String)> {
+    let mut mounts: Vec<_> = mountpoints.into_iter().collect();
+    mounts.sort_by(|(a, _), (b, _)| a.len().cmp(&b.len()).then_with(|| a.cmp(b)));
+    mounts
+}
+
 /// Append `nodev,nosuid` to mount options for untrusted guest filesystems.
 ///
 /// Without `nodev`, a device node planted in a malicious image (for example
@@ -1107,6 +1116,16 @@ impl Guestfs {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn parents_are_mounted_first() {
+        let map = ["/boot/efi", "/", "/boot"]
+            .iter()
+            .map(|m| (m.to_string(), String::new()))
+            .collect();
+        let order: Vec<String> = super::parents_first(map).into_iter().map(|m| m.0).collect();
+        assert_eq!(order, ["/", "/boot", "/boot/efi"]);
+    }
+
     #[test]
     fn mount_opts_always_disable_device_nodes() {
         assert_eq!(harden_mount_opts(""), "nodev,nosuid");

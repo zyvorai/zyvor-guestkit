@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (offline audit and repair, found testing on cloud images)
+- `rescue`, `repair`, `harden`, `copy`, `cleanup` and `simulate` mounted child filesystems before their parents, so every write failed with "Read-only file system" on XFS-root guests (RHEL, Rocky, Alma). Other commands mounted in random order; all now mount parents first.
+- `image-audit` reported High BOOT-022/030/031 on untouched vendor cloud images: XFS and FAT tags were never read. It now takes UUID, LABEL and PARTUUID from `blkid`. GRUB variables in boot entries (`$tuned_initrd`) are no longer "missing files", and a repeated cloud-init key (Debian cloud images) is Low, not invalid YAML.
+- `harden --apply` printed "APPLIED" without writing anything. It now fails and says so.
+- `repair -t permissions` no longer sets Debian's `/etc/shadow` to 000 or loosens tighter modes.
+- `migrate-plan --export` turned advice sentences into commands staged for first boot, and the virtio module list could not be applied. Advice is now listed as manual steps and the list is written as a file.
+- `plan apply` exits non-zero when an operation fails, and honours `-b/--backup`; `plan rollback` help says it takes the backup file.
+- `migrate-plan -o json --export` keeps stdout to JSON.
+- `convert -f vhd` and `create -f vhd` work (qemu-img calls it `vpc`), and dynamic VHD is detected as VHD.
+- `img snapshots` no longer passes a flag qemu-img does not have.
+- `inspect --profile` is no longer silently dropped when a cached inspection exists.
+- `validate` reports a rule it cannot evaluate as that rule's error instead of aborting.
+- `scan` no longer lists installed packages as issues or calls a mode 640 file world-readable.
+- LVM scans no longer leave a directory in `/run` per invocation, and `LVM_SYSTEM_DIR` is never inside the mounted guest.
+
 ### Fixed (dashboard)
 - The panel search box keeps focus while you type, resets when you switch panel, and the Summary panel no longer shows a filter that did nothing.
 - Selecting or importing another image clears the previous image's results, and a late result for the previous image is dropped.

@@ -96,7 +96,7 @@ pub fn show_disk_usage(image: &Path, verbose: bool) -> Result<()> {
 
     progress.set_message("Mounting filesystems...");
     let mountpoints = g.inspect_get_mountpoints(&roots[0])?;
-    for (mp, device) in mountpoints {
+    for (mp, device) in crate::guestfs::mount::parents_first(mountpoints) {
         g.mount_ro(&device, &mp).ok();
     }
 
@@ -130,7 +130,7 @@ pub fn execute_command(image: &Path, command: &[String], verbose: bool) -> Resul
 
     progress.set_message("Mounting filesystems...");
     let mountpoints = g.inspect_get_mountpoints(&roots[0])?;
-    for (mp, device) in mountpoints {
+    for (mp, device) in crate::guestfs::mount::parents_first(mountpoints) {
         g.mount_ro(&device, &mp)?;
     }
 
@@ -173,7 +173,7 @@ pub fn backup_files(
 
     progress.set_message("Mounting filesystems...");
     let mountpoints = g.inspect_get_mountpoints(&roots[0])?;
-    for (mp, device) in mountpoints {
+    for (mp, device) in crate::guestfs::mount::parents_first(mountpoints) {
         g.mount_ro(&device, &mp)?;
     }
 

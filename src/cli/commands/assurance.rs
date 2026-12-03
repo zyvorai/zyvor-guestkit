@@ -1145,7 +1145,8 @@ fn migrate_plan_command_impl(
         };
         fs::write(export_path, content)
             .with_context(|| format!("Failed to write fix plan to {}", export_path.display()))?;
-        println!(
+        // stderr, so that `-o json --export` still gives parseable stdout.
+        eprintln!(
             "{}",
             format!(
                 "Fix plan written to {} ({} operations)",
