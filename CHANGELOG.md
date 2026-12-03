@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (dashboard)
+- The panel search box keeps focus while you type, resets when you switch panel, and the Summary panel no longer shows a filter that did nothing.
+- Selecting or importing another image clears the previous image's results, and a late result for the previous image is dropped.
+- A job that cannot be read fails with the API's message after five tries instead of showing "running" for five minutes.
+- Pasted JSON with no doctor or inspect data says so instead of "Offline JSON rendered"; an empty firewall object shows a dash.
+- Enter submits the sign-in form, and buttons and inputs use the page font.
+
 ## [1.3.2] - 2026-12-03
 
 ### Fixed (install and first run)

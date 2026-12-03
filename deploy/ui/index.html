@@ -27,7 +27,7 @@ main{max-width:1180px;margin:auto;padding:0 22px 70px}
 h1{font-size:clamp(46px,7vw,82px);line-height:.98;letter-spacing:-.055em;margin:12px auto 20px;max-width:980px}
 .hero p{font-size:clamp(20px,2.4vw,28px);line-height:1.25;color:var(--muted);max-width:780px;margin:0 auto}
 .actions{margin-top:34px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-.btn{border:0;border-radius:999px;padding:12px 20px;font:600 15px inherit;cursor:pointer;transition:.2s}
+.btn{border:0;border-radius:999px;padding:12px 20px;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer;transition:.2s}
 .primary{background:var(--blue);color:#fff}
 .secondary{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .danger{background:var(--red);color:#fff}
@@ -40,7 +40,7 @@ h1{font-size:clamp(46px,7vw,82px);line-height:.98;letter-spacing:-.055em;margin:
 .drop{border:1.5px dashed #c7c7cc;border-radius:20px;padding:22px;text-align:center;background:rgba(255,255,255,.5);cursor:pointer}
 .drop strong{display:block;margin-bottom:5px}.drop span{color:var(--muted);font-size:13px}
 .rowctl{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 8px;align-items:center}
-select,input[type=url],input[type=text],input[type=search]{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:14px inherit;background:#fff;color:var(--ink);outline:none}
+select,input[type=url],input[type=text],input[type=search]{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:14px;background:#fff;color:var(--ink);outline:none}
 select{min-width:140px}
 .vmlist{margin-top:14px;max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:16px}
 .vmrow{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
@@ -86,6 +86,7 @@ textarea{width:100%;height:180px;resize:vertical;border:1px solid var(--line);bo
 .kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600;word-break:break-word}
 .crumb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;margin-bottom:10px}
 .crumb button{border:0;background:#e9e9ed;padding:4px 8px;border-radius:8px;cursor:pointer;font:inherit}
+.tab,.ptab{font-family:inherit}
 .pre{white-space:pre-wrap;word-break:break-word;background:#111113;color:#f5f5f7;border-radius:14px;padding:14px;font:12px/1.5 ui-monospace,Menlo,monospace;max-height:280px;overflow:auto}
 .assure-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .assure-pane{border:1px solid var(--line);border-radius:16px;padding:14px;background:rgba(255,255,255,.5)}
@@ -208,6 +209,7 @@ const state={
 function setStatus(msg){document.getElementById('status').textContent=msg}
 function target(){return document.getElementById('target').value||'kubevirt'}
 function setPanel(name){
+  if(name!==state.panel) state.filter='';
   state.panel=name;
   document.querySelectorAll('.ptab').forEach(t=>t.classList.toggle('on',t.dataset.panel===name));
   renderPanel();
@@ -240,6 +242,16 @@ async function probeApi(){
   }
 }
 
+function selectVm(vm){
+  const key=v=>v?(v.id||v.vm_id):null;
+  if(key(vm)!==key(state.selected)){
+    Object.assign(state,{inspect:null,doctor:null,plan:null,repair:null,passport:null,yaml:null,profile:null,explore:{path:'/',entries:[],preview:null},filter:''});
+    state.selected=vm;
+    renderPanel();
+  }else state.selected=vm;
+}
+function stillSelected(id){return (state.selected?.id||state.selected?.vm_id)===id}
+
 function renderVault(){
   const el=document.getElementById('vmList');
   if(!state.vms.length){
@@ -254,7 +266,7 @@ function renderVault(){
   }).join('');
   el.querySelectorAll('.vmrow').forEach(row=>{
     row.onclick=()=>{
-      state.selected=state.vms.find(v=>(v.id||v.vm_id)===row.dataset.id);
+      selectVm(state.vms.find(v=>(v.id||v.vm_id)===row.dataset.id));
       renderVault();
       setStatus('Selected '+ (state.selected?.name||row.dataset.id));
     };
@@ -280,7 +292,13 @@ function filterInput(placeholder){
 function bindFilter(){
   const el=document.getElementById('panelFilter');
   if(!el) return;
-  el.oninput=()=>{state.filter=el.value;renderPanel()};
+  el.oninput=()=>{
+    state.filter=el.value;
+    const pos=el.selectionStart;
+    renderPanel();
+    const next=document.getElementById('panelFilter');
+    if(next){next.focus();next.setSelectionRange(pos,pos)}
+  };
 }
 function matchFilter(text){
   const q=state.filter.trim().toLowerCase();
@@ -292,7 +310,7 @@ function renderSummary(){
   const i=state.inspect;
   if(!i) return `<div class="empty">Run Inspect to populate Summary.</div>`;
   const os=i.os||{};
-  return `${filterInput('Filter summary…')}<dl class="kv">
+  return `<dl class="kv">
     <dt>OS</dt><dd>${esc(os.product_name||os.distro||os.name||'—')}</dd>
     <dt>Version</dt><dd>${esc(os.product_version||os.version||'—')}</dd>
     <dt>Hostname</dt><dd>${esc(os.hostname||'—')}</dd>
@@ -367,7 +385,7 @@ function renderSecurity(){
   return `<dl class="kv">
     <dt>SELinux</dt><dd>${esc(s.selinux||s.selinux_status||'—')}</dd>
     <dt>AppArmor</dt><dd>${esc(s.apparmor||s.apparmor_status||'—')}</dd>
-    <dt>Firewall</dt><dd>${esc(fw.enabled ?? fw.status ?? JSON.stringify(fw) ?? '—')}</dd>
+    <dt>Firewall</dt><dd>${esc(fw.enabled ?? fw.status ?? '—')}</dd>
     <dt>SSH</dt><dd>${esc(ssh.enabled??ssh.status??(ssh.keys?ssh.keys.length+' keys':'—'))}</dd>
   </dl>`;
 }
@@ -564,6 +582,7 @@ async function runAssure(act){
     if(act==='provision'){
       setStatus('Generating provision YAML…');
       const data=await A.api(A.provisionPath(id,false),{method:'POST'});
+      if(!stillSelected(id)) return;
       state.yaml=data.data?.yaml||data.data;
       setPanel('assurance');
       setStatus('Provision YAML ready');
@@ -579,6 +598,7 @@ async function runAssure(act){
       const job=await A.enqueueAndPoll(A.repairPath(id,true),'repair',{
         onTick:({status,live})=>setStatus(`repair: ${status}${live.message?' — '+live.message:''}`),
       });
+      if(!stillSelected(id)) return;
       state.repair=A.extractRepairView(job.result||job.data);
       setPanel('assurance');
       setStatus(`Repair preview — ${state.repair.operations.length} op(s)`);
@@ -590,6 +610,7 @@ async function runAssure(act){
         body:{profiles:['security','compliance','hardening','migration']},
         onTick:({status,live})=>setStatus(`profile: ${status}${live.message?' — '+live.message:''}`),
       });
+      if(!stillSelected(id)) return;
       state.profile=A.extractProfileView(job.result||job.data);
       setPanel('profiles');
       setStatus(`Profiles complete — ${state.profile.findings.length} finding(s)`);
@@ -605,6 +626,7 @@ async function runAssure(act){
     const job=await A.enqueueAndPoll(paths[act], act, {
       onTick:({status,live})=>setStatus(`${act}: ${status}${live.message?' — '+live.message:''}`),
     });
+    if(!stillSelected(id)) return;
     if(act==='inspect'){
       const view=A.extractInspectView(job.result||job.data);
       applyInspect(view);
@@ -635,6 +657,7 @@ async function applyRepair(){
     const job=await A.enqueueAndPoll(A.repairPath(id,false),'repair-apply',{
       onTick:({status,live})=>setStatus(`repair-apply: ${status}${live.message?' — '+live.message:''}`),
     });
+    if(!stillSelected(id)) return;
     state.repair=A.extractRepairView(job.result||job.data);
     state.repair.dry_run=false;
     setPanel('assurance');
@@ -651,6 +674,7 @@ async function exploreLs(path){
       body:{action:'ls',path},
       onTick:({status})=>setStatus(`explore: ${status}`),
     });
+    if(!stillSelected(id)) return;
     const view=A.extractExploreView(job.result||job.data);
     state.explore={path:view.path||path,entries:view.entries,preview:state.explore.preview};
     setPanel('files');
@@ -667,6 +691,7 @@ async function exploreCat(path){
       body:{action:'cat',path},
       onTick:({status})=>setStatus(`explore: ${status}`),
     });
+    if(!stillSelected(id)) return;
     const view=A.extractExploreView(job.result||job.data);
     state.explore.preview={path:view.path,content:view.content,truncated:view.truncated};
     renderPanel();
@@ -680,7 +705,7 @@ async function uploadFile(file){
   try{
     setStatus('Uploading '+file.name+'…');
     const vm=await A.importVm(file, pct=>setStatus(`Uploading ${file.name}… ${pct}%`));
-    state.selected=vm;
+    selectVm(vm);
     await refreshVault();
     setStatus('Imported '+ (vm.name||vm.id));
   }catch(e){setStatus('Import failed: '+e.message)}
@@ -706,9 +731,8 @@ function scoreOffline(){
   try{
     const raw=JSON.parse(document.getElementById('report').value);
     const inspect=A.extractInspectView(raw.inspect?raw:{inspect:raw})||A.extractInspectView(raw);
-    if(inspect&&(inspect.os||inspect.packages.sample.length||inspect.users.length)){
-      state.inspect=inspect;
-    }
+    const hasInspect=!!inspect&&!!(Object.keys(inspect.os).length||inspect.packages.sample.length||inspect.users.length);
+    if(hasInspect) state.inspect=inspect;
     const view=A.extractDoctorView(raw);
     if(view.score==null && raw.score!=null){
       view.score=Math.round(Number(raw.score));
@@ -718,8 +742,11 @@ function scoreOffline(){
     if(view.score!=null){
       state.doctor=view;
       setPanel('assurance');
-    }else if(state.inspect){
+    }else if(hasInspect){
       setPanel('summary');
+    }else{
+      setStatus('No doctor or inspect data found in the pasted JSON');
+      return;
     }
     setStatus('Offline JSON rendered');
   }catch(e){setStatus('Invalid JSON: '+e.message)}
@@ -735,7 +762,7 @@ document.getElementById('importUrlBtn').onclick=async()=>{
   try{
     setStatus('Importing from URL…');
     const vm=await A.importFromUrl(url);
-    state.selected=vm;
+    selectVm(vm);
     await refreshVault();
     setStatus('Imported '+ (vm.name||vm.id));
   }catch(e){setStatus('URL import failed: '+e.message)}
