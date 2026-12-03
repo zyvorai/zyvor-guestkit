@@ -32,8 +32,8 @@
 
 | Release | What changed |
 |---|---|
-| **main (unreleased)** | Offline `guestkit image-audit` and `image-audit-diff`: hardening, boot, identity, network (NET-001..012), cloudinit (CI-001..051), multidisk (MDISK, 2+ disks) and opt-in telecom (TEL-001..013) scopes, SARIF, waivers, baselines, custom rules. Merged after the last tag; see [Offline image audit](docs/features/offline-audit.md) and the [Unreleased changelog](CHANGELOG.md) |
-| **1.3.1** | Licensing and docs only: Zyvor Production Licence terms and SPDX headers, docs and social cards refreshed; no new commands. This is the version in `Cargo.toml` and on PyPI |
+| **1.3.2** | Offline `guestkit image-audit` and `image-audit-diff`: hardening, boot, identity, network (NET-001..012), cloudinit (CI-001..051), multidisk (MDISK, 2+ disks) and opt-in telecom (TEL-001..013) scopes, SARIF, waivers, baselines, custom rules. See [Offline image audit](docs/features/offline-audit.md) and the [changelog](CHANGELOG.md) |
+| **1.3.1** | Licensing and docs only: Zyvor Production Licence terms and SPDX headers, docs and social cards refreshed; no new commands |
 | **1.3.0** | Supply chain and assurance: `guestkit cve` (OpenVEX/CSAF, EPSS/KEV, offline DB), `attest create|verify` (in-toto/DSSE), secrets scanner v2, `host-check`, `passport show` and `passport diff`, `migrate-assess --explain`, `-o yaml`, and a working `--cache-dir`; Python 3.10 minimum; releases ship tar.gz only |
 | **1.2.11** | Security hardening: guest paths resolve chroot-style, mount/archive/cpio traversal closed, guest filesystems mount `nodev,nosuid`, `read_file` refuses non-regular files and caps at 1 GiB, NBD lock moved to `/run/lock` or `XDG_RUNTIME_DIR`, job ids restricted to `[A-Za-z0-9._-]`, plus loop/NBD cleanup, GPT, mdstat and `grep` option-injection fixes |
 | **1.2.10** | Disk access works on Ubuntu 26.04 (loop and NBD readiness is read from sysfs, so `root:disk 0660` device nodes no longer time out); VHDX, VDI, VHD and VMDK images are detected; nine RustSec advisories cleared |
@@ -160,7 +160,7 @@ Architecture in depth: [docs/architecture/overview.md](docs/architecture/overvie
 
 ## Quickstart
 
-Until a release tarball is published again (see **Install check** below), build from source on Linux. This is what was
+To build from source on Linux instead of using the release tarball below, this is what was
 run on a clean Ubuntu 24.04 server (the build takes about 11 minutes on 4 vCPUs):
 
 ```bash
@@ -174,9 +174,9 @@ sudo target/release/guestkit image-audit vm.qcow2 --fail-on high     # attaching
 With a published release tarball:
 
 ```bash
-# v1.3.1 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
-curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.1/guestkit-1.3.1-linux-amd64.tar.gz
-tar xzf guestkit-1.3.1-linux-amd64.tar.gz && cd guestkit-1.3.1-linux-amd64
+# v1.3.2 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
+curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.2/guestkit-1.3.2-linux-amd64.tar.gz
+tar xzf guestkit-1.3.2-linux-amd64.tar.gz && cd guestkit-1.3.2-linux-amd64
 ./install.sh                    # host deps (qemu-utils, nbd); run ./guestkit in place or add it to PATH
 export PATH="$PWD:$PATH"
 
@@ -184,8 +184,8 @@ guestkit doctor vm.qcow2 --target proxmox --explain
 guestkit migrate-plan vm.vmdk --target kvm --export plan.yaml
 guestkit passport emit vm.qcow2 --target kvm -o passport.json
 guestctl tui vm.qcow2           # Assurance · preview · export
-guestkit image-audit vm.qcow2 --fail-on high   # hardening, boot, identity, network, cloudinit (on main; see below)
-guestkit image-audit root.qcow2 data.qcow2     # one VM, several disks: adds the multidisk scope (on main)
+guestkit image-audit vm.qcow2 --fail-on high   # hardening, boot, identity, network, cloudinit (since 1.3.2)
+guestkit image-audit root.qcow2 data.qcow2     # one VM, several disks: adds the multidisk scope (since 1.3.2)
 guestkit-qemu plan vm.qcow2 --json   # assurance → QEMU definition (build from source: not in the tarball)
 ```
 
@@ -199,7 +199,7 @@ guestkit-qemu plan vm.qcow2 --json   # assurance → QEMU definition (build from
     fail-below: '80'
 ```
 
-**Install check (2026-12-02):** the GitHub releases API for this repository returned no releases and the `v1.3.0` and `v1.3.1` asset URLs answered 404 when fetched without credentials, so the tarball commands above could not be verified. The reliable routes today are PyPI (`zyvor-guestkit` 1.3.1) or building from source (`cargo build --release`, see [Prerequisites](docs/prerequisites-and-build.md)). `image-audit` is on `main` only; it is not in any tagged release yet.
+**Install check:** the tarball commands name the v1.3.2 release assets and have not been run against the published files; if a URL answers 404, use PyPI (`zyvor-guestkit`) or build from source (`cargo build --release`, see [Prerequisites](docs/prerequisites-and-build.md)). `image-audit` is in 1.3.2 and later.
 
 Targets (each command lists its own accepted set in `--help`): `kvm` · `proxmox` · `qemu` · `kubevirt` · `aws` · `azure` · `gcp` · `hyperv`. Host needs: Linux with `qemu-img`, `losetup` and `qemu-nbd` (Debian/Ubuntu `qemu-utils`), plus the `loop` and `nbd` kernel modules. Attaching and mounting a disk needs root: run as root, or GuestKit calls `sudo` for `losetup`, `qemu-nbd`, `modprobe`, `mount` and `umount`. On Ubuntu 26.04 the `/dev/loopN` and `/dev/nbdN` nodes are created on demand and are `root:disk 0660`, so unprivileged reads need `sudo`, the `disk` group or a udev rule: see [Prerequisites](docs/prerequisites-and-build.md#device-node-permissions-ubuntu-2604-and-other-recent-kernels).
 
@@ -255,7 +255,7 @@ The complete map, with the changelog and roadmap, is in [docs/documentation-map.
 
 ## Maturity
 
-GuestKit is at **v1.3.1** (`Cargo.toml` and PyPI `zyvor-guestkit` agree; crates.io `guestkit` is still 0.3.2; no GitHub Release was reachable on 2026-12-02, see the install check above). `main` is ahead of that with `image-audit`. The architecture overview states the engine's scope plainly:
+GuestKit is at **v1.3.2** (crates.io `guestkit` is still 0.3.2). The architecture overview states the engine's scope plainly:
 
 | Area | Status |
 |---|---|
@@ -266,11 +266,11 @@ GuestKit is at **v1.3.1** (`Cargo.toml` and PyPI `zyvor-guestkit` agree; crates.
 | `guestkit shrink` | Narrow by design: a single/last ext2/3/4 partition, MBR or GPT, no LVM/LUKS; other layouts are reported and left untouched |
 | GHCR web stack (`deploy/docker-compose.ghcr.yml`) | Eval only: unauthenticated, do not expose beyond localhost |
 | Guest-agent eBPF policy and LSM | Opt-in: gated by `capabilities.ebpf`, off by default |
-| `guestkit image-audit` (hardening, boot, identity, network, cloudinit) | On `main`, unreleased. Read-only and static: findings carry `confirmed`, `likely` or `heuristic` confidence, and `notes` list every limit hit. No LVM or LUKS inner filesystems, no SCAP/OVAL, no CIS control mapping. Disk images need the same loop/NBD host setup as other commands; a mounted directory does not |
-| `image-audit --scope telecom` | On `main`, unreleased, opt-in and not in `all`. Static checks of configuration, module index files and an initramfs listing (gzip, zstd, plain; xz, lz4 and bzip2 are skipped with a note). Command-line findings are `likely` only, because a hypervisor or orchestrator can pass parameters the image lacks. Cannot see actual hardware, IOMMU groups or NUMA placement |
-| `image-audit --scope network` | On `main`, unreleased. Parses cloud-init network-config, netplan, NetworkManager keyfiles, ifupdown and ifcfg together; hypervisor-dependent interface names (NET-002) are Low and `likely` because the target hypervisor is not visible offline |
-| `image-audit --scope cloudinit` | On `main`, unreleased, part of `all`. Static and read-only: parses `cloud.cfg`, `cloud.cfg.d/*.cfg` and NoCloud seeds as data and never runs cloud-init or `runcmd`/`bootcmd`. Lockout findings (CI-030, CI-031) are `likely` only, because the effective configuration is approximated (a later file replaces an earlier top-level key; `merge_how` deep-merging is not modelled) and platform-injected keys are invisible; unknown top-level keys (CI-010) are Low and heuristic against a schema snapshot |
-| `image-audit --scope multidisk` (`image-audit DISK1 DISK2 ...`) | On `main`, unreleased. Static and read-only; only runs with two or more disks. The real-image path (reading extra disks' signatures through libguestfs) is compile-checked only, not exercised against real multi-disk images. A root filesystem spanning disks (root on LVM/md across disks) is unsupported |
+| `guestkit image-audit` (hardening, boot, identity, network, cloudinit) | Since 1.3.2. Read-only and static: findings carry `confirmed`, `likely` or `heuristic` confidence, and `notes` list every limit hit. No LVM or LUKS inner filesystems, no SCAP/OVAL, no CIS control mapping. Disk images need the same loop/NBD host setup as other commands; a mounted directory does not |
+| `image-audit --scope telecom` | Since 1.3.2, opt-in and not in `all`. Static checks of configuration, module index files and an initramfs listing (gzip, zstd, plain; xz, lz4 and bzip2 are skipped with a note). Command-line findings are `likely` only, because a hypervisor or orchestrator can pass parameters the image lacks. Cannot see actual hardware, IOMMU groups or NUMA placement |
+| `image-audit --scope network` | Since 1.3.2. Parses cloud-init network-config, netplan, NetworkManager keyfiles, ifupdown and ifcfg together; hypervisor-dependent interface names (NET-002) are Low and `likely` because the target hypervisor is not visible offline |
+| `image-audit --scope cloudinit` | Since 1.3.2, part of `all`. Static and read-only: parses `cloud.cfg`, `cloud.cfg.d/*.cfg` and NoCloud seeds as data and never runs cloud-init or `runcmd`/`bootcmd`. Lockout findings (CI-030, CI-031) are `likely` only, because the effective configuration is approximated (a later file replaces an earlier top-level key; `merge_how` deep-merging is not modelled) and platform-injected keys are invisible; unknown top-level keys (CI-010) are Low and heuristic against a schema snapshot |
+| `image-audit --scope multidisk` (`image-audit DISK1 DISK2 ...`) | Since 1.3.2. Static and read-only; only runs with two or more disks. The real-image path (reading extra disks' signatures through libguestfs) is compile-checked only, not exercised against real multi-disk images. A root filesystem spanning disks (root on LVM/md across disks) is unsupported |
 | SARIF output | Waived findings are emitted with SARIF `suppressions`; whether a given dashboard honours them is unconfirmed (GitHub code scanning is reported to ignore them), so use `--waivers` to drop findings from an upload |
 
 ---
@@ -284,7 +284,7 @@ GuestKit is at **v1.3.1** (`Cargo.toml` and PyPI `zyvor-guestkit` agree; crates.
 | **[h2kvm](https://github.com/zyvorai/zyvor-h2kvm)** | Converts and deploys to KVM; uses the GuestKit Python package for offline fixes |
 | **[Zorvia](https://github.com/zyvorai/zyvor-zorvia)** | KubeVirt VM platform to operate the migrated VMs |
 | **[FluxVM](https://github.com/zyvorai/zyvor-fluxvm)** | Runs and manages VMs; production run, network and TTL sit there, not in `guestkit vm`. Its `fluxvm-image` crate depends on guestkit as a library through a relative path (`../../../guestkit`, features `registry-write`, `agent`), so it builds against a sibling checkout, not a release |
-| **Kairon** (`kaironctl import preflight`) | Runs `guestkit doctor` from `PATH`, and with `--audit` also `guestkit image-audit`; needs a guestkit that has `image-audit`, which is on `main` only. See [Consumers](docs/features/offline-audit.md#consumers) |
+| **Kairon** (`kaironctl import preflight`) | Runs `guestkit doctor` from `PATH`, and with `--audit` also `guestkit image-audit`; needs a guestkit that has `image-audit`, which is in 1.3.2 and later. See [Consumers](docs/features/offline-audit.md#consumers) |
 
 → [zyvor.dev](https://zyvor.dev)
 

@@ -80,9 +80,9 @@ Never modify a disk image while the VM is running. This will cause:
 **Current CLI (v1.3.0)** — GitHub Release. `cargo install guestkit` still installs crates.io **0.3.2**, which is not this release.
 
 ```bash
-curl -fsSL -o guestkit-1.3.0-linux-amd64.tar.gz \
-  https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.0/guestkit-1.3.0-linux-amd64.tar.gz
-tar xzf guestkit-1.3.0-linux-amd64.tar.gz && cd guestkit-1.3.0-linux-amd64
+curl -fsSL -o guestkit-1.3.2-linux-amd64.tar.gz \
+  https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.2/guestkit-1.3.2-linux-amd64.tar.gz
+tar xzf guestkit-1.3.2-linux-amd64.tar.gz && cd guestkit-1.3.2-linux-amd64
 ./install.sh    # installs host dependencies and checks the binary; run ./guestkit in place or add the folder to PATH
 ```
 

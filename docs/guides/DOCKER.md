@@ -56,7 +56,7 @@ The console Image Vault supports inspect inventory tabs, Assurance (doctor / pla
 Pin a version or a different registry with env vars:
 
 ```bash
-REGISTRY=ghcr.io/zyvorai TAG=v1.3.0 \
+REGISTRY=ghcr.io/zyvorai TAG=v1.3.2 \
   docker compose -f deploy/docker-compose.ghcr.yml up -d
 ```
 
@@ -77,9 +77,9 @@ pointing each image at GHCR:
 ```bash
 helm upgrade --install zyvor deploy/helm/zyvor \
   --create-namespace --namespace zyvor \
-  --set guestkitWorker.image=ghcr.io/zyvorai/guestkit-worker:v1.3.0 \
-  --set zyvorApi.image=ghcr.io/zyvorai/zyvor-api:v1.3.0 \
-  --set zyvorUi.image=ghcr.io/zyvorai/zyvor-ui:v1.3.0
+  --set guestkitWorker.image=ghcr.io/zyvorai/guestkit-worker:v1.3.2 \
+  --set zyvorApi.image=ghcr.io/zyvorai/zyvor-api:v1.3.2 \
+  --set zyvorUi.image=ghcr.io/zyvorai/zyvor-ui:v1.3.2
 ```
 
 The chart also provisions Postgres, Redis, and MinIO. Enable auth via
@@ -155,7 +155,7 @@ directory and pass the in-container path as the argument. Client configuration
     "guestkit": {
       "command": "docker",
       "args": ["run", "-i", "--rm", "-v", "/srv/vms:/vms:ro",
-               "ghcr.io/zyvorai/guestkit-mcp:1.3.0",
+               "ghcr.io/zyvorai/guestkit-mcp:1.3.2",
                "/vms/web01.qcow2", "--target", "kvm"]
     }
   }
