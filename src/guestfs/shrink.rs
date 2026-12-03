@@ -343,6 +343,17 @@ pub fn shrink_disk(image: &Path, verbose: bool, headroom_pct: u32) -> Result<Shr
             .ok_or_else(|| {
                 Error::Detection("could not parse original partition type GUID".to_string())
             })?;
+        // Deleting and recreating the entry would give it a new unique GUID and
+        // drop its name: a guest booting by `root=PARTUUID=` would not find it.
+        let info = Command::new("sgdisk")
+            .arg("-i")
+            .arg(analysis.last_partition.to_string())
+            .arg(&old_whole_disk)
+            .output()
+            .map_err(|e| Error::CommandFailed(format!("Failed to execute sgdisk: {e}")))?;
+        let identity = gpt_identity(&String::from_utf8_lossy(&info.stdout)).ok_or_else(|| {
+            Error::Detection("could not read the original partition's unique GUID".to_string())
+        })?;
         let output = Command::new("sgdisk")
             .arg("-d")
             .arg(analysis.last_partition.to_string())
@@ -353,6 +364,7 @@ pub fn shrink_disk(image: &Path, verbose: bool, headroom_pct: u32) -> Result<Shr
             ))
             .arg("-t")
             .arg(format!("{}:{type_guid}", analysis.last_partition))
+            .args(identity.sgdisk_args(analysis.last_partition))
             .arg(&new_whole_disk)
             .output()
             .map_err(|e| Error::CommandFailed(format!("Failed to execute sgdisk: {e}")))?;
@@ -444,6 +456,49 @@ impl Drop for TempImageGuard {
     fn drop(&mut self) {
         let _ = std::fs::remove_file(&self.0);
     }
+}
+
+/// What identifies a GPT partition besides its position and type.
+#[derive(Debug, PartialEq, Eq)]
+struct GptIdentity {
+    guid: String,
+    name: String,
+    attributes: u64,
+}
+
+impl GptIdentity {
+    fn sgdisk_args(&self, partnum: i32) -> Vec<String> {
+        let mut args = vec![
+            "-u".to_string(),
+            format!("{partnum}:{}", self.guid),
+            "-c".to_string(),
+            format!("{partnum}:{}", self.name),
+        ];
+        if self.attributes != 0 {
+            args.push("-A".to_string());
+            args.push(format!("{partnum}:=:{:016X}", self.attributes));
+        }
+        args
+    }
+}
+
+/// Parse the output of `sgdisk -i`.
+fn gpt_identity(info: &str) -> Option<GptIdentity> {
+    let field = |key: &str| {
+        info.lines()
+            .find_map(|l| l.strip_prefix(key))
+            .map(str::trim)
+    };
+    Some(GptIdentity {
+        guid: field("Partition unique GUID:")?.to_string(),
+        name: field("Partition name:")
+            .unwrap_or("''")
+            .trim_matches('\'')
+            .to_string(),
+        attributes: field("Attribute flags:")
+            .and_then(|f| u64::from_str_radix(f, 16).ok())
+            .unwrap_or(0),
+    })
 }
 
 /// Force the kernel to re-read `dev`'s partition table. Needed after
@@ -574,6 +629,25 @@ fn shell_quote(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn gpt_identity_survives_recreation() {
+        let id = super::gpt_identity(
+            "Partition GUID code: 0FC63DAF (Linux filesystem)\nPartition unique GUID: AC88B5C7-1369-472B-91CC-222E70165E86\nFirst sector: 262144\nAttribute flags: 0800000000000000\nPartition name: 'root'\n",
+        )
+        .unwrap();
+        assert_eq!(
+            id.sgdisk_args(1),
+            [
+                "-u",
+                "1:AC88B5C7-1369-472B-91CC-222E70165E86",
+                "-c",
+                "1:root",
+                "-A",
+                "1:=:0800000000000000"
+            ]
+        );
+    }
+
     use super::*;
 
     #[test]
