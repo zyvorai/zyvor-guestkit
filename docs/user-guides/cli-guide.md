@@ -126,7 +126,7 @@ The GitHub Release tarballs (`guestkit-<version>-linux-amd64.tar.gz` and the sta
 | `registry-write` | Offline Windows registry hive writes: the AES SAM hash path of `rescue -o reset-password` on Windows, `agent-inject --windows`, and (together with `agent`) offline `DriverInject` of VirtIO drivers when a plan is applied (`plan apply`). Without both features a `DriverInject` operation is skipped with a warning. glibc tarball only, and only if libhivex was present at build time |
 | `cloud-s3`, `cloud-azure`, `cloud-gcs` (`cloud` for all three) | `s3://`, Azure and `gs://` disk sources, see [cloud-disk-sources.md](../guides/cloud-disk-sources.md) |
 
-`guestkit host-check` answers "can this machine run guestkit?" before you point it at an image. It is offline and read-only, and checks: `qemu-img` on `PATH` (failure if missing), `qemu-nbd`, `losetup`, `mount` and `blkid` (warnings), the `nbd` and `loop` kernel modules (`/sys/module`), whether you are root, a writable NBD lock directory (`/run/lock` or `$XDG_RUNTIME_DIR`) and a writable cache directory (`--cache-dir` / `GUESTKIT_CACHE_DIR`, else `~/.cache/guestkit`). It exits 1 on any failure (or any warning with `--strict`), so it can gate provisioning scripts and CI images:
+`guestkit host-check` answers "can this machine run guestkit?" before you point it at an image. It is offline and read-only, and checks: `qemu-img` on `PATH` (failure if missing), `qemu-nbd`, `losetup`, `mount` and `blkid` (warnings), the `nbd` and `loop` kernel modules (`/sys/module`), whether you are root, a writable NBD lock directory (`/run`, `/run/lock` or `$XDG_RUNTIME_DIR`) and a writable cache directory (`--cache-dir` / `GUESTKIT_CACHE_DIR`, else `~/.cache/guestkit`). It exits 1 on any failure (or any warning with `--strict`), so it can gate provisioning scripts and CI images:
 
 ```bash
 guestkit host-check
@@ -146,7 +146,7 @@ These are the v1.2.11 behaviours that affect how you run the CLI against images 
 - **Mount points and archives.** `..` in a mount point is rejected; tar/archive directory arguments are confined to the guest root; `cpio` extraction refuses absolute and `..` member names.
 - **`glob_expand`, `grub_update`, `selinux_relabel`** use the guest root mount, never an arbitrary mount; glob patterns containing `..` are rejected and the results are guest paths.
 - **Image paths** are made absolute before they are handed to `losetup`, `qemu-nbd` and `qemu-img`, so a file named `-x.img` or `json:{...}` is not read as an option or protocol spec.
-- **NBD allocation lock** lives in `/run/lock/guestkit-nbd.lock`, then `$XDG_RUNTIME_DIR` or `/run/user/<uid>`; never `/tmp`. See [Troubleshooting](troubleshooting.md).
+- **NBD allocation lock** lives in `/run/guestkit-nbd.lock` for root; other users use `$XDG_RUNTIME_DIR` or `/run/user/<uid>`, then `/run/lock`; never `/tmp`. See [Troubleshooting](troubleshooting.md).
 - **Binary cache** directory is owner-only (0700); the fallback is `/tmp/guestkit-<uid>` and is refused when it is a symlink or owned by someone else.
 
 `guestkit execute` (`exec`) is different: it runs the command with `chroot` into the mounted guest root on **your host**, as root, so it executes the image's own binaries. Only use it on images you trust.

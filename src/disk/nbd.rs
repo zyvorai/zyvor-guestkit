@@ -29,7 +29,7 @@ fn is_debug_enabled() -> bool {
 
 /// Cross-process exclusive lock held for the whole choose-and-connect window.
 ///
-/// Root prefers `/run/lock/guestkit-nbd.lock`; other users the per-user runtime
+/// Root prefers `/run/guestkit-nbd.lock`; other users the per-user runtime
 /// directory (`$XDG_RUNTIME_DIR`, `/run/user/<uid>`). Never a world-writable
 /// predictable path such as `/tmp`: the file is opened with `O_NOFOLLOW`, mode
 /// 0600, and must be a regular file owned by the current user.
@@ -41,7 +41,11 @@ impl NbdAllocLock {
     /// Ordered lock file locations (existing directories only are usable).
     #[cfg(unix)]
     fn lock_candidates() -> Vec<PathBuf> {
-        let uid = unsafe { libc::geteuid() };
+        Self::lock_candidates_for(unsafe { libc::geteuid() })
+    }
+
+    #[cfg(unix)]
+    fn lock_candidates_for(uid: u32) -> Vec<PathBuf> {
         let mut v = Vec::new();
         if let Some(dir) = std::env::var_os("XDG_RUNTIME_DIR") {
             let dir = PathBuf::from(dir);
@@ -53,15 +57,15 @@ impl NbdAllocLock {
         if !v.contains(&run_user) {
             v.push(run_user);
         }
-        // Root takes the shared file first. Anyone else only as a last resort: /run/lock is sticky
-        // and world-writable, and with fs.protected_regular root cannot open a file another user
-        // created there, so one unprivileged run would break every later `sudo` run until reboot.
+        // /run/lock is sticky and world-writable: with fs.protected_regular root cannot open a file
+        // another user created there, so any local user could block every root run until reboot.
+        // Root therefore locks in /run itself, which only root can write. Other users reach
+        // /run/lock only as a last resort.
         let shared = PathBuf::from("/run/lock/guestkit-nbd.lock");
         if uid == 0 {
-            v.insert(0, shared);
-        } else {
-            v.push(shared);
+            v.insert(0, PathBuf::from("/run/guestkit-nbd.lock"));
         }
+        v.push(shared);
         v
     }
 
@@ -824,7 +828,20 @@ mod tests {
             .any(|p| p.starts_with("/tmp")));
     }
 
-    // The default lock directories (`/run/lock`, `/run/user/<uid>`) and NBD itself exist only on Linux.
+    #[cfg(unix)]
+    #[test]
+    fn test_root_locks_where_no_other_user_can_create_the_file() {
+        let root = NbdAllocLock::lock_candidates_for(0);
+        assert_eq!(root[0], PathBuf::from("/run/guestkit-nbd.lock"));
+        let user = NbdAllocLock::lock_candidates_for(1000);
+        assert!(!user.contains(&PathBuf::from("/run/guestkit-nbd.lock")));
+        assert_eq!(
+            user.last(),
+            Some(&PathBuf::from("/run/lock/guestkit-nbd.lock"))
+        );
+    }
+
+    // The default lock directories (`/run`, `/run/user/<uid>`) and NBD itself exist only on Linux.
     #[cfg(target_os = "linux")]
     #[test]
     fn test_nbd_alloc_lock_serializes() {

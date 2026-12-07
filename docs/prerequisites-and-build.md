@@ -28,7 +28,7 @@ On current kernels (for example Ubuntu 26.04, kernel 7.x) `/dev/loopN` and `/dev
 ## What GuestKit does to the host (v1.2.11)
 
 - Guest filesystems are mounted with `nodev,nosuid` appended to the mount options, so device nodes inside an image cannot reach host devices and setuid bits are ignored.
-- The NBD allocation lock is `/run/lock/guestkit-nbd.lock` (as root), else `guestkit-nbd.lock` in `$XDG_RUNTIME_DIR` or `/run/user/<uid>`. It is never created in `/tmp`; if no candidate directory works, the attach fails with `Failed to acquire NBD allocation lock`. See [Troubleshooting](user-guides/troubleshooting.md#errors-added-by-the-v1211-hardening).
+- The NBD allocation lock is `/run/guestkit-nbd.lock` as root. Other users get `guestkit-nbd.lock` in `$XDG_RUNTIME_DIR` or `/run/user/<uid>`, else in `/run/lock`. It is never created in `/tmp`; if no candidate directory works, the attach fails with `Failed to acquire NBD allocation lock`. See [Troubleshooting](user-guides/troubleshooting.md#errors-added-by-the-v1211-hardening).
 - Image paths are made absolute before they reach `losetup`, `qemu-nbd` and `qemu-img`.
 - Process disk images you do not trust in a container or VM; mounting always needs root.
 
