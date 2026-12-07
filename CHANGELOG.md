@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- `serde_json` 1.0.154 → 1.0.157 in the workspace, `guestkit-worker` and `zyvor-api` lockfiles, for RUSTSEC-2026-0649 (deserializing `RawValue` from a map skips JSON validation) and RUSTSEC-2026-0650 (parsing a `Value` from untrusted input can overflow the stack).
+
 ### Fixed (NBD allocation lock)
 - A local user could stop root from attaching any disk: `/run/lock` is world-writable, so a `guestkit-nbd.lock` created there by another user cannot be opened by root, and under `sudo` there is often no `/run/user/0` to fall back to ("Failed to acquire NBD allocation lock"). Root now locks `/run/guestkit-nbd.lock`, which only root can create. A root process of an older version still locks `/run/lock`, so the two do not serialize against each other; allocation retries the next device if one is taken.
 
