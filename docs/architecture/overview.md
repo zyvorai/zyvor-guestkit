@@ -84,7 +84,7 @@ Guest files are reached through a host mount of the attached device, so everythi
 - **Path resolution:** `resolve_in_root` (`src/guestfs/file_ops.rs`) walks the path component by component, following symlinks as `chroot(root)` would (absolute targets restart at the root, `..` stops at the root, at most 40 symlink hops). File names that merely contain `..` are valid. `glob_expand`, tar/archive and `cpio` operations use the same root and reject escapes.
 - **Reads:** `read_file` opens with `O_NONBLOCK`, requires a regular file and caps the size at 1 GiB.
 - **External tools:** image paths are absolutised before `losetup`, `qemu-nbd` and `qemu-img`; `grep`, `egrep` and `fgrep` pass the pattern after `-e` and `--`.
-- **Shared state:** the NBD allocation lock is a 0600 `O_NOFOLLOW` file in `/run/lock` or the per-user runtime directory (never `/tmp`); the binary cache directory is 0700 and per-user.
+- **Shared state:** the NBD allocation lock is a 0600 `O_NOFOLLOW` file in `/run` (root) or the per-user runtime directory (never `/tmp`); the binary cache directory is 0700 and per-user.
 - **Worker and API:** job ids are validated as a single safe path component; worker `convert` allowlists formats and refuses to overwrite its source; `zyvor-api` allowlists the stored image extension, removes partial uploads on failure and no longer overwrites an unrelated stored file on storage import.
 
 `guestkit execute` is outside this boundary: it `chroot`s into the guest root on the host and runs the image's own binaries as root.

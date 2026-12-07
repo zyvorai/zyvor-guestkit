@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (NBD allocation lock)
+- A local user could stop root from attaching any disk: `/run/lock` is world-writable, so a `guestkit-nbd.lock` created there by another user cannot be opened by root, and under `sudo` there is often no `/run/user/0` to fall back to ("Failed to acquire NBD allocation lock"). Root now locks `/run/guestkit-nbd.lock`, which only root can create. A root process of an older version still locks `/run/lock`, so the two do not serialize against each other; allocation retries the next device if one is taken.
+
 ### Fixed (offline audit and repair, found testing on cloud images)
 - `rescue`, `repair`, `harden`, `copy`, `cleanup` and `simulate` mounted child filesystems before their parents, so every write failed with "Read-only file system" on XFS-root guests (RHEL, Rocky, Alma). Other commands mounted in random order; all now mount parents first.
 - `image-audit` reported High BOOT-022/030/031 on untouched vendor cloud images: XFS and FAT tags were never read. It now takes UUID, LABEL and PARTUUID from `blkid`. GRUB variables in boot entries (`$tuned_initrd`) are no longer "missing files", and a repeated cloud-init key (Debian cloud images) is Low, not invalid YAML.

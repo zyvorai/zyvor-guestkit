@@ -201,7 +201,7 @@ pub fn evaluate(probe: &dyn HostProbe) -> HostReport {
         None => check(
             "nbd-lock-dir",
             CheckStatus::Warn,
-            "no writable lock directory (/run/lock, $XDG_RUNTIME_DIR)".into(),
+            "no writable lock directory (/run, /run/lock, $XDG_RUNTIME_DIR)".into(),
             "serialising NBD device allocation",
             None,
         ),
@@ -280,7 +280,8 @@ impl HostProbe for SystemProbe {
     }
 
     fn lock_dirs(&self) -> Vec<PathBuf> {
-        let mut v = vec![PathBuf::from("/run/lock")];
+        // `/run` is writable by root only, and is where root takes the lock.
+        let mut v = vec![PathBuf::from("/run"), PathBuf::from("/run/lock")];
         if let Some(x) = std::env::var_os("XDG_RUNTIME_DIR") {
             if !x.is_empty() {
                 v.push(PathBuf::from(x));

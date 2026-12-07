@@ -297,7 +297,7 @@ These are deliberate refusals. Each one closes a way for a hostile disk image or
 
 | Message or symptom | Cause | What to do |
 |--------------------|-------|------------|
-| `Failed to acquire NBD allocation lock: ...` | The NBD allocation lock is only created in `/run/lock/guestkit-nbd.lock`, then `$XDG_RUNTIME_DIR` or `/run/user/<uid>`; it is never placed in `/tmp`. It is opened with `O_NOFOLLOW`, mode 0600, and must be a regular file owned by the current user. | Run through `sudo` (root can use `/run/lock`), or make sure `XDG_RUNTIME_DIR` / `/run/user/<uid>` exists for your user. Remove a stale or foreign `guestkit-nbd.lock` that is a symlink or belongs to another user. |
+| `Failed to acquire NBD allocation lock: ...` | The NBD allocation lock is `/run/guestkit-nbd.lock` for root; other users use `$XDG_RUNTIME_DIR` or `/run/user/<uid>`, then `/run/lock`. It is never placed in `/tmp`. It is opened with `O_NOFOLLOW`, mode 0600, and must be a regular file owned by the current user. | Run through `sudo` (root uses `/run`), or make sure `XDG_RUNTIME_DIR` / `/run/user/<uid>` exists for your user. Remove a stale or foreign `guestkit-nbd.lock` that is a symlink or belongs to another user. |
 | `lock file is not a regular file owned by the current user` | The lock path already exists as a symlink, directory or another user's file | Delete it (as root) and retry |
 | `Failed to read <path>: not a regular file` | `cat` / `read_file` refuse FIFOs, device nodes and directories in the guest | Use `list` for directories; device nodes are not readable from an image on purpose |
 | `Failed to read <path>: file is N bytes, limit is 1073741824` | `cat` / `read_file` read at most 1 GiB | Copy the file to the host with `extract` instead of loading it into memory |
