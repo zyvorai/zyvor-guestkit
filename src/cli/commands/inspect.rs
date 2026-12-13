@@ -467,7 +467,12 @@ pub fn inspect_image(
                     if verbose {
                         eprintln!("[VERBOSE] Version: {}.{}", major, minor);
                     }
-                    let version = format!("{}.{}", major, minor);
+                    // The OS's own spelling (24.04); major.minor from integers would print 24.4.
+                    let version = g
+                        .inspect_get_version(root)
+                        .ok()
+                        .filter(|v| !v.is_empty())
+                        .unwrap_or_else(|| format!("{}.{}", major, minor));
                     if version == "0.0" {
                         println!(
                             "    {} Version:      {}",

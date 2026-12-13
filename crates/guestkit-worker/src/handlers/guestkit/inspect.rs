@@ -321,7 +321,11 @@ impl InspectHandler {
                     "type": os_info.os_type,
                     "distribution": os_info.distro,
                     "product_name": os_info.product_name,
-                    "version": format!("{}.{}", os_info.major_version, os_info.minor_version),
+                    "version": if os_info.version.is_empty() {
+                        format!("{}.{}", os_info.major_version, os_info.minor_version)
+                    } else {
+                        os_info.version.clone()
+                    },
                     "major_version": os_info.major_version,
                     "minor_version": os_info.minor_version,
                     "hostname": os_info.hostname,
