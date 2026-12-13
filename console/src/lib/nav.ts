@@ -21,7 +21,16 @@ export const NAV: NavGroup[] = [
     tone: 'blue',
     items: [
       { id: 'machines', label: 'Machines', blurb: 'Disks in the vault: inspect, doctor, passport and plan' },
+      { id: 'compare', label: 'Compare', blurb: 'What changed between two disks' },
       { id: 'import', label: 'Import', blurb: 'Bring a disk in from a file or a URL' },
+    ],
+  },
+  {
+    group: 'Cluster',
+    tone: 'teal',
+    items: [
+      { id: 'kubevirt', label: 'Cluster VMs', blurb: 'KubeVirt and Kairon VMs in the connected cluster' },
+      { id: 'vmtools', label: 'VM tools', blurb: 'Guest agent coverage and the install bundle' },
     ],
   },
 ];
