@@ -39,3 +39,7 @@ presentations/
 # Deploy state (no secrets)
 .deploy-last
 .deploy-ui-last
+
+# GuestKit console
+console/node_modules/
+console/dist/
