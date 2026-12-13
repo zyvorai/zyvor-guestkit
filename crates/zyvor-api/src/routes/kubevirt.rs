@@ -20,6 +20,8 @@ use crate::state::AppState;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct KubeVirtVmSummary {
+    /// Which platform runs this VM: `kubevirt` or `kairon`.
+    pub platform: String,
     pub name: String,
     pub namespace: String,
     pub status: String,
@@ -81,6 +83,61 @@ pub fn vm_resource() -> ApiResource {
         api_version: "kubevirt.io/v1".into(),
         kind: "VirtualMachine".into(),
         plural: "virtualmachines".into(),
+    }
+}
+
+/// Kairon machines (`machines.kairon.zyvor.dev`), served at `v1`.
+pub fn kairon_machine_resource() -> ApiResource {
+    ApiResource {
+        group: "kairon.zyvor.dev".into(),
+        version: "v1".into(),
+        api_version: "kairon.zyvor.dev/v1".into(),
+        kind: "Machine".into(),
+        plural: "machines".into(),
+    }
+}
+
+/// Kairon machines, or none when the cluster has no Kairon (the CRD is simply absent).
+pub(crate) async fn list_kairon_machines(client: &Client) -> Vec<Value> {
+    match list_dynamic_all(client, &kairon_machine_resource()).await {
+        Ok(items) => items,
+        Err(_) => Vec::new(),
+    }
+}
+
+/// Map a Kairon `Machine` onto the shared VM summary so one table shows both platforms.
+/// Kairon reports the guest address and node in `status`; the OS comes from its labels. Whether the
+/// guest agent is actually connected is not in the Machine status, so that stays unknown.
+pub(crate) fn kairon_summary(m: &Value) -> KubeVirtVmSummary {
+    let label = |k: &str| m.pointer("/metadata/labels").and_then(|l| l.get(k)).and_then(|v| v.as_str()).map(String::from);
+    let phase = json_str(m, &["status", "phase"]);
+    let created = json_str(m, &["metadata", "creationTimestamp"])
+        .and_then(|t| DateTime::parse_from_rfc3339(&t).ok())
+        .map(|d| d.with_timezone(&Utc));
+    let os_name = label("os");
+    KubeVirtVmSummary {
+        platform: "kairon".into(),
+        name: json_str(m, &["metadata", "name"]).unwrap_or_default(),
+        namespace: json_str(m, &["metadata", "namespace"]).unwrap_or_default(),
+        status: phase.clone().unwrap_or_else(|| "Unknown".into()),
+        phase,
+        node: json_str(m, &["status", "nodeName"]).or_else(|| json_str(m, &["spec", "nodeName"])),
+        ip_address: json_str(m, &["status", "guestIP"]),
+        guest_agent_connected: None,
+        is_windows: os_name.as_deref().is_some_and(|o| o.eq_ignore_ascii_case("windows")),
+        os_name,
+        os_version: label("os.version"),
+        hostname: None,
+        root_pvc: None,
+        age: format_age(created.as_ref()),
+        guest_tools: None,
+        tools_version: None,
+        tools_connected: None,
+        guest_health: None,
+        health_score: None,
+        failed_units: None,
+        packetwolf_correlation: None,
+        packetwolf_fleet: None,
     }
 }
 
@@ -373,6 +430,7 @@ pub async fn list_kubevirt_vms(
             .and_then(|v| v.as_str())
             .map(String::from);
         out.push(KubeVirtVmSummary {
+            platform: "kubevirt".into(),
             name: name.clone(),
             namespace: namespace.clone(),
             status: vm_printable_status(&vm),
@@ -396,6 +454,8 @@ pub async fn list_kubevirt_vms(
             packetwolf_fleet,
         });
     }
+
+    out.extend(list_kairon_machines(&client).await.iter().map(kairon_summary));
 
     out.retain(|vm| vm_matches_filters(vm, &query));
 
@@ -452,4 +512,45 @@ pub async fn install_guest_agent(
         crate::kubevirt_guest_agent::install_guest_agent(client, &namespace, &name, restart, method)
             .await?;
     Ok(Json(ApiResponse::ok(result)))
+}
+
+#[cfg(test)]
+mod kairon_tests {
+    use super::*;
+
+    // Shape of a real running Machine (cloud-init and network rules left out).
+    fn machine() -> Value {
+        serde_json::json!({
+            "metadata": { "name": "fresh-1", "namespace": "default", "creationTimestamp": "2026-12-09T16:51:14Z",
+                "labels": { "os": "ubuntu", "os.version": "24.04", "app.kubernetes.io/managed-by": "veyron" } },
+            "spec": { "guestAgent": { "enabled": true }, "nodeName": "node-a", "powerState": "Running" },
+            "status": { "phase": "Running", "nodeName": "node-a", "guestIP": "10.0.2.15", "guestIPs": ["10.0.2.15", "fe80::1"] }
+        })
+    }
+
+    #[test]
+    fn maps_a_running_machine() {
+        let s = kairon_summary(&machine());
+        assert_eq!((s.platform.as_str(), s.name.as_str(), s.namespace.as_str()), ("kairon", "fresh-1", "default"));
+        assert_eq!(s.status, "Running");
+        assert_eq!(s.node.as_deref(), Some("node-a"));
+        assert_eq!(s.ip_address.as_deref(), Some("10.0.2.15"));
+        assert_eq!((s.os_name.as_deref(), s.os_version.as_deref()), (Some("ubuntu"), Some("24.04")));
+        assert!(!s.is_windows);
+        assert_eq!(s.guest_agent_connected, None);
+    }
+
+    #[test]
+    fn a_machine_without_status_is_unknown_not_a_crash() {
+        let s = kairon_summary(&serde_json::json!({ "metadata": { "name": "x", "namespace": "n" }, "spec": { "nodeName": "node-b" } }));
+        assert_eq!((s.status.as_str(), s.node.as_deref(), s.ip_address.as_deref()), ("Unknown", Some("node-b"), None));
+        assert_eq!(s.age, "—");
+    }
+
+    #[test]
+    fn windows_label_is_detected() {
+        let mut m = machine();
+        m["metadata"]["labels"]["os"] = serde_json::json!("Windows");
+        assert!(kairon_summary(&m).is_windows);
+    }
 }
