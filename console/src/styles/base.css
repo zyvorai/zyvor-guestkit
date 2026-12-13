@@ -86,3 +86,20 @@ code, .mono { font-family: var(--mono); font-size: 0.88em; }
 .err { color: var(--bad); background: var(--bad-bg); padding: 12px 14px; border-radius: 12px; font-size: 15px; }
 .crumb { font-size: 14px; color: var(--fg-2); display: inline-flex; gap: 6px; align-items: center; margin-bottom: 8px; }
 @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+.sub { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; margin: 22px 0 8px; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding: 12px 0 12px 44px; border-top: 1px solid var(--line); }
+.steps li:first-child { border-top: 0; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 12px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 650; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.steps p { color: var(--fg-2); font-size: 15px; }
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-bottom: 14px; }
+.crumbs span { display: inline-flex; align-items: center; color: var(--fg-3); }
+.crumbs button { appearance: none; border: 0; background: transparent; cursor: pointer; padding: 4px 8px; border-radius: 8px; color: var(--accent); font-weight: 500; }
+.crumbs button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.files { display: grid; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.files button { appearance: none; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: left; display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 11px 16px; cursor: pointer; transition: background 0.15s; }
+.files button:first-child { border-top: 0; }
+.files button:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.files small { color: var(--fg-3); }
+.preview { margin: 8px 0 0; padding: 16px; border-radius: 14px; background: var(--bg-sunk); overflow: auto; max-height: 420px; white-space: pre-wrap; word-break: break-word; }

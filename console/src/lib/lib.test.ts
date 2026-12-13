@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NAV, PAGES, groupOf, itemOf } from './nav';
 import { parse } from './router';
 import { ago, bytes } from './format';
-import { doctorView, inspectView } from './views';
+import { doctorView, exploreView, inspectView, item, passportView, planView, repairView } from './views';
 import { opPath } from './api';
 import { score } from '../components/Palette';
 
@@ -76,5 +76,33 @@ describe('api paths and palette', () => {
     expect(score('chi', 'Machines')).toBe(2);
     expect(score('mcs', 'Machines')).toBe(1);
     expect(score('zz', 'Machines')).toBe(0);
+  });
+});
+
+describe('plan, repair, passport and explore', () => {
+  it('normalises mixed change shapes', () => {
+    expect(item('Regenerate initramfs')).toEqual({ title: 'Regenerate initramfs', detail: '' });
+    expect(item({ title: 'Pin NIC', reason: 'eth0 is by MAC' })).toEqual({ title: 'Pin NIC', detail: 'eth0 is by MAC' });
+    expect(item({ description: 'Only a description' })).toEqual({ title: 'Only a description', detail: '' });
+    const v = planView({ result: { score: 67.6, target: 'kvm', required_changes: ['a', { title: 'b' }] } });
+    expect(v.score).toBe(68);
+    expect(v.changes.map((c) => c.title)).toEqual(['a', 'b']);
+    expect(planView(null)).toEqual({ score: null, target: '', changes: [], operations: [] });
+  });
+  it('reads a repair preview and an applied repair', () => {
+    const r = repairView({ data: { summary: 's', operations: [{ title: 'x' }] } }, true);
+    expect(r).toEqual({ dryRun: true, summary: 's', operations: [{ title: 'x', detail: '' }] });
+    expect(repairView({}, false).dryRun).toBe(false);
+  });
+  it('turns a passport into facts', () => {
+    const p = passportView({ passport: { verdict: 'Conditional', score: 74, nested: { a: 1 }, os_name: 'Ubuntu' } });
+    expect(p.verdict).toBe('Conditional');
+    expect(p.facts).toContainEqual(['os name', 'Ubuntu']);
+    expect(p.facts.find(([k]) => k === 'nested')).toBeUndefined();
+  });
+  it('sorts folders first and accepts string or object entries', () => {
+    const v = exploreView({ data: { path: '/etc', entries: ['hostname', 'ssh/', { name: 'fstab', is_dir: false, size: 12 }, { name: 'apt', type: 'directory' }] } });
+    expect(v.entries.map((e) => [e.name, e.dir])).toEqual([['apt', true], ['ssh', true], ['fstab', false], ['hostname', false]]);
+    expect(exploreView({}).path).toBe('/');
   });
 });

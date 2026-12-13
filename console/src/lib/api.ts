@@ -167,25 +167,39 @@ export interface JobTick {
   message?: string;
 }
 
-/** Start an operation and resolve with its result once the job completes. */
-export async function runOp(op: Op, id: string, target: string, onTick?: (t: JobTick) => void): Promise<unknown> {
-  const started = await api<{ job_id?: string; id?: string }>(opPath(op, id, target), { method: 'POST' });
+export const repairPath = (id: string, dryRun: boolean) => `/vms/${id}/repair-plan?${new URLSearchParams({ dry_run: String(dryRun), fix: 'boot' })}`;
+export const profilePath = (id: string) => `/vms/${id}/profile`;
+export const explorePath = (id: string) => `/vms/${id}/explore`;
+
+/** POST a job, then poll /jobs/:id until it completes. Resolves with the job's result. */
+export async function runJob(path: string, onTick?: (t: JobTick) => void, body?: unknown): Promise<unknown> {
+  const label = path.split('?')[0].split('/').pop() || 'job';
+  const started = await api<{ job_id?: string; id?: string }>(path, {
+    method: 'POST',
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   const jobId = started.job_id || started.id;
-  if (!jobId) throw new Error(`The server did not return a job for ${op}`);
+  if (!jobId) throw new Error(`The server did not return a job for ${label}`);
   const t0 = Date.now();
   let failures = 0;
   for (;;) {
-    if (Date.now() - t0 > 5 * 60_000) throw new Error(`${op} timed out after 5 minutes`);
+    if (Date.now() - t0 > 5 * 60_000) throw new Error(`${label} timed out after 5 minutes`);
     try {
       const job = await api<{ status?: string; result?: unknown; live_status?: { status?: string; message?: string; error?: string; result?: unknown } }>(`/jobs/${jobId}`);
       failures = 0;
       const status = job.live_status?.status || job.status || 'pending';
       onTick?.({ status, message: job.live_status?.message });
       if (status === 'completed') return job.result ?? job.live_status?.result ?? job;
-      if (status === 'failed') throw new Error(job.live_status?.error || `${op} failed`);
+      if (status === 'failed') throw new JobFailed(job.live_status?.error || `${label} failed`);
     } catch (e) {
-      if (e instanceof AuthRequired || ++failures >= 5 || (e instanceof Error && /failed$/.test(e.message))) throw e;
+      if (e instanceof AuthRequired || e instanceof JobFailed || ++failures >= 5) throw e;
     }
     await new Promise((r) => setTimeout(r, 1500));
   }
 }
+
+class JobFailed extends Error {}
+
+/** Start one of the named operations and resolve with its result. */
+export const runOp = (op: Op, id: string, target: string, onTick?: (t: JobTick) => void) => runJob(opPath(op, id, target), onTick);

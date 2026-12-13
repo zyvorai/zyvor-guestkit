@@ -80,3 +80,100 @@ export function inspectView(result: unknown): InspectView | null {
     facts,
   };
 }
+
+// ---- Plan, repair, passport, profile and explore -------------------------------------------------
+
+export interface Item {
+  title: string;
+  detail: string;
+}
+
+/** A change or step may arrive as a string or as an object with any of several field names. */
+export function item(x: unknown): Item {
+  if (typeof x === 'string') return { title: x, detail: '' };
+  const o = (x || {}) as Obj;
+  const title = o.title || o.name || o.action || o.operation || o.description || o.message || o.id;
+  const detail = o.detail || o.reason || (title === o.description ? '' : o.description) || (title === o.message ? '' : o.message) || '';
+  return { title: String(title ?? JSON.stringify(x)), detail: String(detail) };
+}
+
+const root = (result: unknown): Obj => {
+  const r = (result || {}) as Obj;
+  return r.data && typeof r.data === 'object' ? r.data : r.result?.data && typeof r.result.data === 'object' ? r.result.data : r.result && typeof r.result === 'object' ? r.result : r;
+};
+const arr = (...xs: unknown[]): unknown[] => (xs.find((x) => Array.isArray(x) && x.length) as unknown[]) || [];
+
+export interface PlanView {
+  score: number | null;
+  target: string;
+  changes: Item[];
+  operations: Item[];
+}
+export function planView(result: unknown): PlanView {
+  const d = root(result);
+  const score = Number(d.score ?? d.migration_score ?? d.migration?.score);
+  return {
+    score: Number.isFinite(score) ? Math.round(score) : null,
+    target: String(d.target || ''),
+    changes: arr(d.required_changes, d.changes, d.migration?.required_changes, d.plan?.required_changes).map(item),
+    operations: arr(d.operations, d.fix_plan?.operations, d.plan?.operations, d.ops).map(item),
+  };
+}
+
+export interface RepairView {
+  dryRun: boolean;
+  summary: string;
+  operations: Item[];
+}
+export function repairView(result: unknown, dryRun: boolean): RepairView {
+  const d = root(result);
+  return { dryRun, summary: String(d.summary || d.message || ''), operations: arr(d.operations, d.plan?.operations, d.fix_plan?.operations, d.steps).map(item) };
+}
+
+export interface PassportView {
+  verdict: string;
+  facts: Array<[string, string]>;
+}
+export function passportView(result: unknown): PassportView {
+  const d = root(result);
+  const p: Obj = d.passport && typeof d.passport === 'object' ? d.passport : d;
+  const facts: Array<[string, string]> = Object.entries(p)
+    .filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v) && v !== '')
+    .map(([k, v]) => [k.replace(/_/g, ' '), String(v)]);
+  return { verdict: String(p.verdict || p.status || p.decision || ''), facts };
+}
+
+export interface ProfileView {
+  findings: Finding[];
+}
+export function profileView(result: unknown): ProfileView {
+  const d = root(result);
+  return {
+    findings: arr(d.findings, d.issues).map((f) => {
+      const o = f as Obj;
+      return { severity: sev(o.severity || o.level), title: o.title || o.item || 'Finding', detail: o.description || o.detail || o.message || '', fix: o.remediation || o.fix || '' };
+    }),
+  };
+}
+
+export interface Entry {
+  name: string;
+  dir: boolean;
+  size?: number;
+}
+export interface ExploreView {
+  path: string;
+  entries: Entry[];
+  content: string;
+  truncated: boolean;
+}
+export function exploreView(result: unknown): ExploreView {
+  const d = root(result);
+  const entries: Entry[] = (Array.isArray(d.entries) ? d.entries : []).map((e: unknown) => {
+    if (typeof e === 'string') return { name: e.replace(/\/$/, ''), dir: e.endsWith('/') };
+    const o = e as Obj;
+    return { name: String(o.name || o.path || ''), dir: !!(o.is_dir ?? o.dir ?? (o.type === 'dir' || o.type === 'directory')), size: o.size != null ? Number(o.size) : undefined };
+  });
+  entries.sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name));
+  return { path: String(d.path || '/'), entries, content: String(d.content || ''), truncated: !!d.truncated };
+}
