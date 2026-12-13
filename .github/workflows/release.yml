@@ -258,6 +258,30 @@ jobs:
             dist/guestkit-${{ needs.create-release.outputs.version }}-${{ matrix.arch_suffix }}.tar.gz
             dist/guestkit-${{ needs.create-release.outputs.version }}-${{ matrix.arch_suffix }}.tar.gz.sha256
 
+      # Veyron's cloud-init and `veyron agent deploy` fetch the static agent as a plain file from
+      # releases/latest/download/guestkitd. Publish it next to the tarball, with a checksum, and fail the
+      # job if the binary does not run, so a release can never leave that URL dead again.
+      - name: Publish the static agent as a plain asset
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        env:
+          VERSION: ${{ needs.create-release.outputs.version }}
+        run: |
+          set -euo pipefail
+          tar xzf "dist/guestkit-${VERSION}-linux-amd64-musl.tar.gz" -C dist
+          install -m 0755 "dist/guestkit-${VERSION}-linux-amd64-musl/guestkit" dist/guestkitd
+          ./dist/guestkitd --version
+          ./dist/guestkitd agent --help > /dev/null
+          (cd dist && sha256sum guestkitd > guestkitd.sha256)
+
+      - name: Upload the plain agent asset
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
+          files: |
+            dist/guestkitd
+            dist/guestkitd.sha256
+
   publish-pypi:
     name: Publish Python wheel to PyPI
     needs: build-and-upload
