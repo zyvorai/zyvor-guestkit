@@ -1,0 +1,17 @@
+.body {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 1.5rem 6rem;
+}
+.body h2 {
+  margin-top: 3rem;
+  font-size: 1.8rem;
+  letter-spacing: -0.02em;
+}
+.body p {
+  color: var(--zv-muted);
+  line-height: 1.6;
+}
+.cta {
+  margin: 2rem 0;
+}

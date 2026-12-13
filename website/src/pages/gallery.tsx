@@ -88,15 +88,12 @@ export default function Gallery(): ReactNode {
     <Layout
       title="Gallery"
       description="The GuestKit web console and recorded demos of the CLI, TUI, dashboard and guest agent.">
-      <header className={styles.header}>
-        <div className="container">
-          <Heading as="h1">Product tour</Heading>
-          <p>
-            The web console below is the bundled source-available UI rendering its offline
-            demo data. The recorded demos further down were captured live
-            against real deployments.
-          </p>
-        </div>
+      <header className="zv-page-header">
+        <Heading as="h1">Product tour</Heading>
+        <p>
+          The web console below is shown with sample data, not a live deployment. The
+          recorded demos further down were captured live against real deployments.
+        </p>
       </header>
       <main className="container">
         <div className={styles.grid}>
