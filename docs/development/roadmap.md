@@ -4,6 +4,7 @@ High-level direction for GuestKit / GuestCtl. Full release notes are in [CHANGEL
 
 ## Shipped (recent)
 
+- **v1.3.3** — New web console (`console/`), Kairon machines in the cluster list, the QGA commands FluxVM needs (SSH keys, password, vCPUs, memory blocks), and the static agent published as `guestkitd`.
 - **v1.3.2** — Offline `image-audit` and `image-audit-diff`: hardening, boot, identity, network and cloudinit scopes, opt-in telecom scope, SARIF, waivers, baselines, custom rules. See [offline-audit.md](../features/offline-audit.md).
 - **v1.3.1** — Licensing and documentation refresh; no new commands.
 - **v1.3.0** — Supply chain and assurance: `guestkit cve` (OpenVEX/CSAF, EPSS/KEV, offline DB), `attest create|verify` (in-toto/DSSE), secrets scanner v2, `host-check`, `passport show` and `passport diff`, `migrate-assess --explain`, `-o yaml`, and a working `--cache-dir`; Python 3.10 minimum; releases ship tar.gz only.

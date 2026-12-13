@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Unreleased entries are kept in the repository-root [CHANGELOG.md](../../CHANGELOG.md).
+
+## [1.3.3] - 2026-12-13
+
 ### Fixed (offline audit and repair, found testing on cloud images)
 - `rescue`, `repair`, `harden`, `copy`, `cleanup` and `simulate` mounted child filesystems before their parents, so every write failed with "Read-only file system" on XFS-root guests (RHEL, Rocky, Alma). Other commands mounted in random order; all now mount parents first.
 - `image-audit` reported High BOOT-022/030/031 on untouched vendor cloud images: XFS and FAT tags were never read. It now takes UUID, LABEL and PARTUUID from `blkid`. GRUB variables in boot entries (`$tuned_initrd`) are no longer "missing files", and a repeated cloud-init key (Debian cloud images) is Low, not invalid YAML.
@@ -23,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `shrink` gave the shrunk GPT partition a new PARTUUID and dropped its name, so Debian cloud images (`root=PARTUUID=`) no longer booted. Both are now kept.
 - LVM scans no longer leave a directory in `/run` per invocation.
 
-Unreleased entries are kept in the repository-root [CHANGELOG.md](../../CHANGELOG.md).
+See the repository-root [CHANGELOG.md](../../CHANGELOG.md) for the 1.3.3 entries added after this mirror was last synced.
 
 ## [1.3.2] - 2026-12-03
 
