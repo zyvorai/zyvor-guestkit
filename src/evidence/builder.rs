@@ -129,13 +129,8 @@ impl EvidenceBuilder {
     }
 
     fn collect_os(g: &mut Guestfs, root: &str) -> OsEvidence {
-        let version = match (
-            g.inspect_get_major_version(root),
-            g.inspect_get_minor_version(root),
-        ) {
-            (Ok(major), Ok(minor)) => format!("{}.{}", major, minor),
-            _ => String::new(),
-        };
+        // The OS's own spelling (24.04), not major.minor rebuilt from integers (24.4).
+        let version = g.inspect_get_version(root).unwrap_or_default();
 
         OsEvidence {
             os_type: g.inspect_get_type(root).unwrap_or_default(),

@@ -188,6 +188,8 @@ pub fn analyze_source<P: AsRef<Path>>(image_path: P, verbose: bool) -> Result<So
     let os_name = g.inspect_get_product_name(root)?;
     let os_major = g.inspect_get_major_version(root)?;
     let os_minor = g.inspect_get_minor_version(root)?;
+    // The OS's own spelling (24.04), not major.minor rebuilt from integers (24.4).
+    let os_version = g.inspect_get_version(root).unwrap_or_default();
     let arch = g.inspect_get_arch(root)?;
     let hostname = g
         .inspect_get_hostname(root)
@@ -231,7 +233,7 @@ pub fn analyze_source<P: AsRef<Path>>(image_path: P, verbose: bool) -> Result<So
 
     Ok(SourceSystem {
         os_name,
-        os_version: format!("{}.{}", os_major, os_minor),
+        os_version: if os_version.is_empty() { format!("{}.{}", os_major, os_minor) } else { os_version },
         os_major,
         os_minor,
         arch,

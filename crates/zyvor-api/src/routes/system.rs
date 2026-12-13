@@ -144,14 +144,85 @@ async fn cluster_vm_count(state: &AppState) -> Option<i64> {
         .map(|items| items.len() as i64)
 }
 
+/// A worker that polls the job stream shows up as a consumer in the `guestkit-workers` group with a small `idle`
+/// time (the polling loop blocks for about 2s at a time). Consumers are never removed, so an old one only means
+/// a worker used to run: treat it as online only if it was active recently.
+const WORKER_ACTIVE_WITHIN_MS: i64 = 30_000;
+
+fn value_text(v: &redis::Value) -> Option<String> {
+    match v {
+        redis::Value::BulkString(b) => String::from_utf8(b.clone()).ok(),
+        redis::Value::SimpleString(s) => Some(s.clone()),
+        _ => None,
+    }
+}
+
+/// Smallest `idle` (ms) across the consumers in an `XINFO CONSUMERS` reply, or `None` when there are none.
+fn min_consumer_idle_ms(reply: &redis::Value) -> Option<i64> {
+    let redis::Value::Array(consumers) = reply else {
+        return None;
+    };
+    consumers
+        .iter()
+        .filter_map(|c| {
+            // RESP2 sends a flat [key, value, key, value, ...] array; RESP3 sends a map.
+            let pairs: Vec<(&redis::Value, &redis::Value)> = match c {
+                redis::Value::Array(items) => items.chunks(2).filter(|p| p.len() == 2).map(|p| (&p[0], &p[1])).collect(),
+                redis::Value::Map(m) => m.iter().map(|(k, v)| (k, v)).collect(),
+                _ => return None,
+            };
+            pairs.into_iter().find_map(|(k, v)| match (value_text(k).as_deref(), v) {
+                (Some("idle"), redis::Value::Int(n)) => Some(*n),
+                _ => None,
+            })
+        })
+        .min()
+}
+
+fn worker_state(idle_ms: Option<i64>) -> &'static str {
+    match idle_ms {
+        Some(ms) if ms <= WORKER_ACTIVE_WITHIN_MS => "online",
+        _ => "offline",
+    }
+}
+
 async fn worker_status(state: &AppState) -> String {
     let mut redis = state.redis.clone();
-    let pong: Result<String, _> = redis::cmd("PING")
+    let pong: Result<String, _> = redis::cmd("PING").query_async(&mut redis).await;
+    if pong.is_err() {
+        return "unknown".into();
+    }
+    // No stream or group yet means no worker has ever connected, which is the same as offline.
+    let reply: Result<redis::Value, _> = redis::cmd("XINFO")
+        .arg("CONSUMERS")
+        .arg(crate::jobs::JOBS_STREAM)
+        .arg("guestkit-workers")
         .query_async(&mut redis)
         .await;
-    if pong.is_ok() {
-        "online".into()
-    } else {
-        "unknown".into()
+    worker_state(reply.ok().as_ref().and_then(min_consumer_idle_ms)).into()
+}
+
+#[cfg(test)]
+mod worker_tests {
+    use super::*;
+    use redis::Value::{Array, BulkString, Int};
+
+    fn consumer(name: &str, idle: i64) -> redis::Value {
+        let b = |s: &str| BulkString(s.as_bytes().to_vec());
+        Array(vec![b("name"), b(name), b("pending"), Int(0), b("idle"), Int(idle)])
+    }
+
+    #[test]
+    fn recent_consumer_is_online() {
+        let reply = Array(vec![consumer("old", 3_600_000), consumer("live", 1_500)]);
+        assert_eq!(min_consumer_idle_ms(&reply), Some(1_500));
+        assert_eq!(worker_state(min_consumer_idle_ms(&reply)), "online");
+    }
+
+    #[test]
+    fn stale_or_missing_consumers_are_offline() {
+        assert_eq!(worker_state(min_consumer_idle_ms(&Array(vec![consumer("old", 3_600_000)]))), "offline");
+        assert_eq!(worker_state(min_consumer_idle_ms(&Array(vec![]))), "offline");
+        assert_eq!(worker_state(None), "offline");
     }
 }

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::{
     Worker, WorkerConfig, HandlerRegistry,
     handlers::{
-        AgentCallHandler, AgentDoctorHandler, AgentEvidenceHandler, AgentFixHandler, ConvertHandler, DoctorHandler,
+        AgentCallHandler, AgentDoctorHandler, AgentEvidenceHandler, AgentFixHandler, CompareHandler, ConvertHandler, DoctorHandler,
         EchoHandler, ExploreHandler, InspectHandler,
         MigratePlanHandler, PassportHandler, ProfileHandler, RepairHandler,
     },
@@ -63,6 +63,7 @@ pub async fn run_daemon(args: DaemonArgs) -> Result<()> {
     registry.register(Arc::new(DoctorHandler));
     registry.register(Arc::new(MigratePlanHandler));
     registry.register(Arc::new(PassportHandler));
+    registry.register(Arc::new(CompareHandler));
     registry.register(Arc::new(RepairHandler));
     registry.register(Arc::new(ExploreHandler));
     registry.register(Arc::new(ConvertHandler));
@@ -83,6 +84,7 @@ pub async fn run_daemon(args: DaemonArgs) -> Result<()> {
         .with_operation("guestkit.doctor")
         .with_operation("guestkit.migrate-plan")
         .with_operation("guestkit.passport")
+        .with_operation("guestkit.compare")
         .with_operation("guestkit.repair")
         .with_operation("guestkit.explore")
         .with_operation("guestkit.agent.evidence")

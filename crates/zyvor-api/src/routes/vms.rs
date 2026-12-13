@@ -4,7 +4,7 @@
 use axum::extract::{Multipart, Path, Query, State};
 use axum::Json;
 use guestkit::export::{generate_kubevirt_manifests, manifests_to_yaml, DiskMetadata};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::path::PathBuf;
 use uuid::Uuid;
 use crate::error::{ApiError, ApiResult};
@@ -698,56 +698,45 @@ pub struct CompareQuery {
     pub after: Uuid,
 }
 
-#[derive(Debug, Serialize)]
-pub struct CompareResult {
-    pub before: Uuid,
-    pub after: Uuid,
-    pub diff: serde_json::Value,
-}
-
+/// Compare two disks. Reading a disk needs NBD/loop access, which only the (privileged) worker has,
+/// so this enqueues a `guestkit.compare` job and returns its id like the other disk operations.
+/// The job result is `{ before, after, diff }`.
 pub async fn compare_vms(
     State(state): State<AppState>,
     Query(query): Query<CompareQuery>,
-) -> ApiResult<Json<ApiResponse<CompareResult>>> {
+) -> ApiResult<Json<ApiResponse<JobEnqueueResponse>>> {
+    if query.before == query.after {
+        return Err(ApiError::bad_request("Choose two different disks to compare"));
+    }
     let before_vm = load_vm(&state, query.before).await?;
     let after_vm = load_vm(&state, query.after).await?;
-    let before_path = state.config.storage_path.join(&before_vm.object_key);
     let after_path = state.config.storage_path.join(&after_vm.object_key);
-
-    let before_data = guestkit::assurance::collect_assurance_data(
-        &before_path,
-        guestkit::assurance::boot_target_from_str("kubevirt"),
-        false,
+    let resp = submit_vm_job(
+        &state,
+        &before_vm,
+        "guestkit.compare",
+        "guestkit.compare.v1",
+        serde_json::json!({
+            "after": { "path": after_path, "format": after_vm.format },
+            "before_id": before_vm.id,
+            "after_id": after_vm.id,
+            "target": "kubevirt",
+        }),
     )
-    .map_err(|e| ApiError::internal(e.to_string()))?;
-    let after_data = guestkit::assurance::collect_assurance_data(
-        &after_path,
-        guestkit::assurance::boot_target_from_str("kubevirt"),
-        false,
-    )
-    .map_err(|e| ApiError::internal(e.to_string()))?;
+    .await?;
+    Ok(Json(ApiResponse::ok(resp)))
+}
 
-    let before_doctor = guestkit::assurance::run_doctor(&before_path, "kubevirt", false, false)
-        .map_err(|e| ApiError::internal(e.to_string()))?;
-    let after_doctor = guestkit::assurance::run_doctor(&after_path, "kubevirt", false, false)
-        .map_err(|e| ApiError::internal(e.to_string()))?;
-
-    let diff = serde_json::json!({
-        "boot_score_delta": after_doctor.bootability.score - before_doctor.bootability.score,
-        "before_boot_score": before_doctor.bootability.score,
-        "after_boot_score": after_doctor.bootability.score,
-        "before_os": before_data.0.os,
-        "after_os": after_data.0.os,
-        "before_blockers": before_doctor.bootability.blockers.len(),
-        "after_blockers": after_doctor.bootability.blockers.len(),
-        "new_warnings": after_doctor.bootability.warnings.len().saturating_sub(before_doctor.bootability.warnings.len()),
-    });
-
-    Ok(Json(ApiResponse::ok(CompareResult {
-        before: query.before,
-        after: query.after,
-        diff,
-    })))
+/// Reading a disk in-process needs NBD/loop access that the API usually lacks. Say so instead of a bare I/O error.
+fn disk_read_error(e: impl std::fmt::Display) -> ApiError {
+    let m = e.to_string();
+    if m.to_lowercase().contains("permission denied") {
+        ApiError::internal(format!(
+            "{m}. zyvor-api could not open the disk: this report reads it inside the API, which needs the same privileged disk access as the worker."
+        ))
+    } else {
+        ApiError::internal(m)
+    }
 }
 
 pub async fn readiness_report(
@@ -761,13 +750,13 @@ pub async fn readiness_report(
     let vm = load_vm(&state, id).await?;
     let image_path = state.config.storage_path.join(&vm.object_key);
     let doctor = guestkit::assurance::run_doctor(&image_path, "kubevirt", true, false)
-        .map_err(|e| ApiError::internal(e.to_string()))?;
+        .map_err(disk_read_error)?;
     let evidence = guestkit::assurance::collect_assurance_data(
         &image_path,
         guestkit::assurance::boot_target_from_str("kubevirt"),
         false,
     )
-    .map_err(|e| ApiError::internal(e.to_string()))?;
+    .map_err(disk_read_error)?;
 
     let title = format!("GuestKit Readiness Report — {}", vm.name);
     let body = format!(

@@ -1033,7 +1033,8 @@ paths:
           description: "Count and ids of deleted rows"
   /vms/compare:
     post:
-      summary: "Diff two VM images that already have inspect results"
+      summary: "Diff two VM images (runs as a worker job)"
+      description: "Enqueues a guestkit.compare job and returns its job_id; poll /jobs/{id}. The job result is {before, after, diff}. Reading disks needs the privileged worker, so the API no longer does it in-process."
       parameters:
         - in: query
           name: before
@@ -1049,7 +1050,7 @@ paths:
             format: uuid
       responses:
         '200':
-          description: "CompareResult (before, after, diff)"
+          description: "Job accepted: {job_id, operation, status}"
   /vms/compare/copilot:
     post:
       summary: "Copilot summary of a compare result"

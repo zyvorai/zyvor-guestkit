@@ -32,6 +32,8 @@ pub struct InspectedOS {
     pub product_name: String,
     pub major_version: i32,
     pub minor_version: i32,
+    /// The version as the OS spells it (`24.04`), which the two integers above cannot (`24` and `4`).
+    pub version: String,
     pub arch: String,
     pub hostname: String,
     pub package_format: String,
@@ -62,6 +64,7 @@ impl Guestfs {
             let product_name = self.inspect_get_product_name(&root)?;
             let major_version = self.inspect_get_major_version(&root)?;
             let minor_version = self.inspect_get_minor_version(&root)?;
+            let version = self.inspect_get_version(&root)?;
             let hostname = self.inspect_get_hostname(&root)?;
             let arch = self.inspect_get_arch(&root)?;
             let package_format = self.inspect_get_package_format(&root)?;
@@ -79,6 +82,7 @@ impl Guestfs {
                 product_name,
                 major_version,
                 minor_version,
+                version,
                 arch,
                 hostname,
                 package_format,
@@ -728,6 +732,31 @@ impl Guestfs {
         }
 
         Ok(0)
+    }
+
+    /// Get the version string as the OS writes it, for example `24.04`.
+    ///
+    /// `major.minor` built from the two integers loses leading zeros (Ubuntu 24.04 becomes `24.4`),
+    /// so Linux uses `VERSION_ID` from os-release and Windows its own version string. Falls back to
+    /// `major.minor` when the OS does not say, and to an empty string when nothing is known.
+    pub fn inspect_get_version(&mut self, root: &str) -> Result<String> {
+        self.ensure_ready()?;
+
+        if self.inspect_get_type(root)? == "windows" {
+            if let Ok((_, version, _)) = self.read_windows_version(root) {
+                if !version.is_empty() {
+                    return Ok(version);
+                }
+            }
+        } else if let Ok(os_release) = self.read_os_release(root) {
+            if !os_release.version_id.is_empty() {
+                return Ok(os_release.version_id);
+            }
+        }
+
+        let major = self.inspect_get_major_version(root)?;
+        let minor = self.inspect_get_minor_version(root)?;
+        Ok(if major == 0 && minor == 0 { String::new() } else { format!("{major}.{minor}") })
     }
 
     /// Get the minor version number.
