@@ -756,7 +756,11 @@ impl Guestfs {
 
         let major = self.inspect_get_major_version(root)?;
         let minor = self.inspect_get_minor_version(root)?;
-        Ok(if major == 0 && minor == 0 { String::new() } else { format!("{major}.{minor}") })
+        Ok(if major == 0 && minor == 0 {
+            String::new()
+        } else {
+            format!("{major}.{minor}")
+        })
     }
 
     /// Get the minor version number.
