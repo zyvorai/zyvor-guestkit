@@ -37,6 +37,10 @@ rules:
   - apiGroups: ["zeus.zyvor.dev"]
     resources: ["vmguestagents", "vmguestagents/status", "vmtoolspolicies", "vmtoolspolicies/status", "vmtoolsbundles", "vmtoolsbundles/status"]
     verbs: ["get", "list", "create", "patch", "update"]
+  # Read-only: the cluster VM list and count include Kairon machines.
+  - apiGroups: ["kairon.zyvor.dev"]
+    resources: ["machines"]
+    verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

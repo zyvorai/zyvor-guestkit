@@ -136,12 +136,16 @@ async fn disk_count(state: &AppState) -> Option<i64> {
     .ok()
 }
 
+/// KubeVirt VMs plus Kairon machines. `None` (shown as unknown) only when neither can be listed.
 async fn cluster_vm_count(state: &AppState) -> Option<i64> {
     let client = state.kube.as_ref()?;
-    list_dynamic_all(client, &vm_resource())
-        .await
-        .ok()
-        .map(|items| items.len() as i64)
+    let kubevirt = list_dynamic_all(client, &vm_resource()).await.ok().map(|v| v.len() as i64);
+    let kairon = crate::routes::kubevirt::list_kairon_machines(client).await.len() as i64;
+    match kubevirt {
+        Some(n) => Some(n + kairon),
+        None if kairon > 0 => Some(kairon),
+        None => None,
+    }
 }
 
 /// A worker that polls the job stream shows up as a consumer in the `guestkit-workers` group with a small `idle`
