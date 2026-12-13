@@ -32,7 +32,7 @@
 
 | Release | What changed |
 |---|---|
-| **Unreleased (`main`)** | New web console in `console/`: Overview, Machines (Inspect, Doctor, Plan, Repair preview and apply, Passport, Profiles, Files, Ask, History), Compare as a worker job, and a Cluster page that lists KubeVirt and Kairon VMs with a Platform column; sign-in matches the API (local operator or SSO). The in-guest agent answers the QGA commands FluxVM needs: `guest-ssh-{add,remove,get}-authorized-keys`, `guest-set-user-password` (behind `capabilities.accounts`), `guest-get-vcpus` and `guest-get-memory-blocks`; `guest-suspend-*` now returns an error instead of a fake success. The release workflow publishes the static agent as `guestkitd` from the next tag |
+| **1.3.3** | New web console in `console/`: Overview, Machines (Inspect, Doctor, Plan, Repair preview and apply, Passport, Profiles, Files, Ask, History), Compare as a worker job, and a Cluster page that lists KubeVirt and Kairon VMs with a Platform column; sign-in matches the API (local operator or SSO). The in-guest agent answers the QGA commands FluxVM needs: `guest-ssh-{add,remove,get}-authorized-keys`, `guest-set-user-password` (behind `capabilities.accounts`), `guest-get-vcpus` and `guest-get-memory-blocks`; `guest-suspend-*` now returns an error instead of a fake success. The release workflow publishes the static agent as a plain `guestkitd` asset |
 | **1.3.2** | Offline `guestkit image-audit` and `image-audit-diff`: hardening, boot, identity, network (NET-001..012), cloudinit (CI-001..051), multidisk (MDISK, 2+ disks) and opt-in telecom (TEL-001..013) scopes, SARIF, waivers, baselines, custom rules. See [Offline image audit](docs/features/offline-audit.md) and the [changelog](CHANGELOG.md) |
 | **1.3.1** | Licensing and docs only: Zyvor Production Licence terms and SPDX headers, docs and social cards refreshed; no new commands |
 | **1.3.0** | Supply chain and assurance: `guestkit cve` (OpenVEX/CSAF, EPSS/KEV, offline DB), `attest create|verify` (in-toto/DSSE), secrets scanner v2, `host-check`, `passport show` and `passport diff`, `migrate-assess --explain`, `-o yaml`, and a working `--cache-dir`; Python 3.10 minimum; releases ship tar.gz only |
@@ -194,12 +194,12 @@ sudo target/release/guestkit passport emit vm.qcow2 --target kvm -o passport.jso
 sudo target/release/guestkit image-audit root.qcow2 data.qcow2     # one VM, several disks: adds the multidisk scope
 ```
 
-With the v1.3.2 release tarball:
+With the v1.3.3 release tarball:
 
 ```bash
-# v1.3.2 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
-curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.2/guestkit-1.3.2-linux-amd64.tar.gz
-tar xzf guestkit-1.3.2-linux-amd64.tar.gz && cd guestkit-1.3.2-linux-amd64
+# v1.3.3 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
+curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.3/guestkit-1.3.3-linux-amd64.tar.gz
+tar xzf guestkit-1.3.3-linux-amd64.tar.gz && cd guestkit-1.3.3-linux-amd64
 ./install.sh                    # host deps (qemu-utils, nbd); run ./guestkit in place or add it to PATH
 export PATH="$PWD:$PATH"
 
@@ -224,7 +224,7 @@ python3 -m venv gk && gk/bin/pip install zyvor-guestkit
 sudo gk/bin/python -c 'import guestkit; print(guestkit.run_doctor("vm.qcow2", target="kvm", explain=True))'
 ```
 
-**Install check:** the tarball commands name the v1.3.2 release assets and have not been run against the published files; if a URL answers 404, use PyPI (`zyvor-guestkit`) or build from source (`cargo build --release`, see [Prerequisites](docs/prerequisites-and-build.md)). `image-audit` is in 1.3.2 and later.
+**Install check:** the tarball commands name the v1.3.3 release assets and have not been run against the published files; if a URL answers 404, use PyPI (`zyvor-guestkit`) or build from source (`cargo build --release`, see [Prerequisites](docs/prerequisites-and-build.md)). `image-audit` is in 1.3.2 and later.
 
 ### Uninstall
 
@@ -289,13 +289,13 @@ The complete map, with the changelog and roadmap, is in [docs/documentation-map.
 
 ## Maturity
 
-GuestKit is at **v1.3.2** (crates.io `guestkit` is still 0.3.2). The architecture overview states the engine's scope plainly:
+GuestKit is at **v1.3.3** (crates.io `guestkit` is still 0.3.2). The architecture overview states the engine's scope plainly:
 
 | Area | Status |
 |---|---|
 | Pure-Rust parsing: partition tables, filesystem signatures, evidence schema, boot engine, assurance APIs | Shipped |
 | Web UI (`deploy/ui`: inventory, Assurance, Profiles, Files), GHCR `zyvor-ui` | Shipped |
-| New web console (`console/`: Overview, Machines, Compare, Cluster) | On `main`, not yet in a release or image. Tested in a browser against a real zyvor-api and worker; the Kairon machine list was checked against the mock API only |
+| New web console (`console/`: Overview, Machines, Compare, Cluster) | In 1.3.3 as source; not yet in a published image. Tested in a browser against a real zyvor-api and worker; the Kairon machine list was checked against the mock API only |
 | In-process QCOW2 read | Partial: format detection and selective reads; full cluster walk defers to `qemu-nbd` |
 | File access inside guests | Through loop devices / `qemu-nbd` and a host mount, not in-process ext4/NTFS parsers |
 | `guestkit shrink` | Narrow by design: a single/last ext2/3/4 partition, MBR or GPT, no LVM/LUKS; other layouts are reported and left untouched |

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-13
+
 ### Added
 - New web console in `console/` (Vite, React, TypeScript): Overview, Machines (Inspect, Doctor, Plan, Repair, Passport, Profiles, Files, Ask, History), Compare as a worker job, and a Cluster page. Sign-in follows `/auth/config` (local operator or SSO). The Cluster page lists KubeVirt and Kairon VMs with a Platform column.
 - `zyvor-api` lists Kairon machines next to KubeVirt VMs (`platform` field) and counts both in the cluster VM total; the Helm chart grants read-only access to `machines.kairon.zyvor.dev`.
