@@ -55,6 +55,10 @@ pub struct CapabilityToggles {
     /// Tamper/integrity baseline + check.
     #[serde(default = "default_true")]
     pub integrity: bool,
+    /// QGA account commands: `guest-set-user-password` and `guest-ssh-*-authorized-keys`.
+    /// On by default, as with QEMU's own agent; an administrator can turn them off.
+    #[serde(default = "default_true")]
+    pub accounts: bool,
     /// Per-container eBPF network policy and LSM MAC (`guestkit.netpolicy.*`,
     /// `guestkit.lsm.*`). Loads kernel programs, so it ships disabled.
     #[serde(default)]
@@ -74,6 +78,7 @@ impl Default for CapabilityToggles {
             certificates: true,
             users: true,
             integrity: true,
+            accounts: true,
             ebpf: false,
         }
     }

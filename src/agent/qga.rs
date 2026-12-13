@@ -100,7 +100,17 @@ pub fn handle(bytes: &[u8]) -> Vec<u8> {
         "guestkit-exec" => guestkit_exec(&args),
         "guestkit-enable-rdp" => guestkit_enable_rdp(),
         "guestkit-disable-rdp" => guestkit_disable_rdp(),
-        "guest-suspend-disk" | "guest-suspend-ram" | "guest-suspend-hybrid" => Ok(json!({})),
+        "guest-get-vcpus" => crate::agent::qga_accounts::get_vcpus(),
+        "guest-get-memory-blocks" => crate::agent::qga_accounts::get_memory_blocks(),
+        "guest-set-user-password" => crate::agent::qga_accounts::set_user_password(&args),
+        "guest-ssh-add-authorized-keys" => crate::agent::qga_accounts::ssh_add(&args),
+        "guest-ssh-remove-authorized-keys" => crate::agent::qga_accounts::ssh_remove(&args),
+        "guest-ssh-get-authorized-keys" => crate::agent::qga_accounts::ssh_get(&args),
+        // Not implemented. These used to return success without suspending, which made a
+        // caller think the guest was asleep.
+        "guest-suspend-disk" | "guest-suspend-ram" | "guest-suspend-hybrid" => {
+            Err(format!("{execute} is not supported by this agent"))
+        }
         other => Err(format!("unsupported QGA command: {other}")),
     };
 
@@ -194,6 +204,12 @@ fn guest_info() -> Value {
             "guest-exec-status",
             "guest-shutdown",
             "guest-reboot",
+            "guest-get-vcpus",
+            "guest-get-memory-blocks",
+            "guest-set-user-password",
+            "guest-ssh-add-authorized-keys",
+            "guest-ssh-remove-authorized-keys",
+            "guest-ssh-get-authorized-keys",
             "guestkit-rpc",
             "guestkit-get-evidence",
             "guestkit-doctor",
@@ -1016,5 +1032,40 @@ mod tests {
             "guest-fsfreeze-status return must be a string, got {ret}"
         );
         assert_eq!(ret.as_str().unwrap(), "thawed");
+    }
+}
+
+#[cfg(test)]
+mod qga_new_command_tests {
+    use super::*;
+
+    fn run(cmd: &str) -> Value {
+        serde_json::from_slice(&handle(format!(r#"{{"execute":"{cmd}"}}"#).as_bytes())).unwrap()
+    }
+
+    #[test]
+    fn suspend_is_an_error_not_a_fake_success() {
+        for c in [
+            "guest-suspend-disk",
+            "guest-suspend-ram",
+            "guest-suspend-hybrid",
+        ] {
+            let v = run(c);
+            assert!(v.get("error").is_some(), "{c} must not report success: {v}");
+        }
+    }
+
+    #[test]
+    fn new_commands_are_dispatched_not_unsupported() {
+        for c in [
+            "guest-get-vcpus",
+            "guest-get-memory-blocks",
+            "guest-set-user-password",
+            "guest-ssh-get-authorized-keys",
+        ] {
+            let v = run(c);
+            let msg = v["error"]["desc"].as_str().unwrap_or("");
+            assert!(!msg.contains("unsupported QGA command"), "{c}: {v}");
+        }
     }
 }

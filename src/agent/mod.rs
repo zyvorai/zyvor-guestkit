@@ -32,6 +32,7 @@ pub mod posture;
 #[cfg(not(target_os = "windows"))]
 pub mod proxy;
 pub mod qga;
+pub mod qga_accounts;
 #[cfg(unix)]
 pub mod qga_client;
 pub mod rdp;
