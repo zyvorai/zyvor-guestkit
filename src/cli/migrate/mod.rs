@@ -233,7 +233,11 @@ pub fn analyze_source<P: AsRef<Path>>(image_path: P, verbose: bool) -> Result<So
 
     Ok(SourceSystem {
         os_name,
-        os_version: if os_version.is_empty() { format!("{}.{}", os_major, os_minor) } else { os_version },
+        os_version: if os_version.is_empty() {
+            format!("{}.{}", os_major, os_minor)
+        } else {
+            os_version
+        },
         os_major,
         os_minor,
         arch,
