@@ -86,7 +86,7 @@ tar xzf guestkit-1.3.3-linux-amd64.tar.gz && cd guestkit-1.3.3-linux-amd64
 ./install.sh    # installs host dependencies and checks the binary; run ./guestkit in place or add the folder to PATH
 ```
 
-Releases ship tar.gz only. There are no RPM packages, no COPR repository and no `dnf install guestkit`; the `.spec` files in the repo are for [local builds](../development/RPM-BUILD.md). The tarball contains `guestkit` and `guestctl`; `guestkit-qemu` needs a source build.
+Releases ship tar.gz only. There are no RPM or DEB packages, no COPR repository and no `dnf install guestkit`. The tarball contains `guestkit` and `guestctl`; `guestkit-qemu` needs a source build.
 
 **From source:**
 ```bash

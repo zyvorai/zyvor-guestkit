@@ -61,7 +61,6 @@ Operator cheat sheets (cutover cookbook, day-0/rescue, Passport, env vars): **[G
 | [MCP server](guides/MCP.md) | `guestkit mcp-serve`, MCP Registry / OCI image |
 | [Cloud disk sources](guides/cloud-disk-sources.md) | S3 / GCS / Azure URI pulls + cache + CI recipe |
 | [Remote deploy](guides/DEPLOY-REMOTE.md) | SSH deploy to Linux hosts + web console access |
-| [RPM build](development/RPM-BUILD.md) | Local Fedora/RHEL RPM builds from the `.spec` files (no release RPMs or COPR) |
 
 ## Architecture & project
 

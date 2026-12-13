@@ -34,7 +34,7 @@ On current kernels (for example Ubuntu 26.04, kernel 7.x) `/dev/loopN` and `/dev
 
 # Build
 
-The `.spec` files in the repository (`guestkit.spec`, `guestkit-full.spec`) are for local RPM builds only; see [RPM-BUILD.md](development/RPM-BUILD.md). Releases do not ship RPMs.
+Releases do not ship RPM or DEB packages; build from source or use the tarball.
 
 ```bash
 cargo build --release     # guestkit, guestctl, guestkit-qemu, virtctl-guestkit
