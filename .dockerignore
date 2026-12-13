@@ -56,10 +56,6 @@ docker-compose.yml
 .github/
 .claude/
 
-# RPM build
-*.spec
-RPM-BUILD.md
-
 # Integration tests
 integration/
 

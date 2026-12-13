@@ -113,7 +113,7 @@ The [release workflow](../.github/workflows/release.yml) publishes:
 | `ghcr.io/zyvorai/guestkit-mcp:<ver>` | GHCR (MCP Registry image) |
 | `zyvor-guestkit` wheel | PyPI |
 
-Releases ship tar.gz only: there are no RPM packages and no COPR repository.
+Releases ship tar.gz only: there are no RPM or DEB packages and no COPR repository.
 
 Build images locally with `deploy/scripts/publish-images.sh`. The root `Dockerfile` is deprecated; use per-service Dockerfiles under `crates/` and `deploy/ui/`.
 
