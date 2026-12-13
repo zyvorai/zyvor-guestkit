@@ -1,18 +1,9 @@
 /**
- * Any CSS included here will be global. The classic template
- * bundles Infima by default. Infima is a CSS framework designed to
- * work well for content-centric websites.
- *
- * Design system: large type + generous whitespace + minimal chrome,
- * in the spirit of Apple's product pages — adapted for a docs site
- * (readable article pages, not just a marketing hero). Shared across
- * the whole Zyvor docs-site family; keep repo-specific overrides out
- * of this file.
+ * Site-wide theme: large type, black canvas in dark mode, quiet chrome, pill buttons, rounded
+ * surfaces. Dark is the default (docusaurus.config.ts); the light variant mirrors it.
+ * The home page adds its own layout in src/pages/index.module.css.
  */
 
-/* Apple-blue palette — matches the MkDocs-based Zyvor docs sites'
-   apple-glass.css (--primary: #0071e3 light / #0a84ff dark).
-   Shared across the whole Zyvor docs-site family. */
 :root {
   --ifm-color-primary: #0071e3;
   --ifm-color-primary-dark: #0064cc;
@@ -21,118 +12,278 @@
   --ifm-color-primary-light: #1a7fe6;
   --ifm-color-primary-lighter: #338ce9;
   --ifm-color-primary-lightest: #66a8ef;
-  --ifm-code-font-size: 95%;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+  --ifm-link-color: #0066cc;
+  --ifm-code-font-size: 92%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.08);
 
-  --ifm-font-family-base: -apple-system, BlinkMacSystemFont, 'SF Pro Display',
-    'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
-  --ifm-heading-font-weight: 600;
-  --ifm-line-height-base: 1.65;
+  --ifm-font-family-base: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', Roboto,
+    system-ui, sans-serif;
+  --ifm-heading-font-weight: 650;
+  --ifm-line-height-base: 1.6;
+  --ifm-global-radius: 12px;
+  --ifm-navbar-height: 3.75rem;
 
-  /* Generous, Apple-esque section rhythm — used by hero/section wrappers
-     in src/pages, not by Infima directly. */
-  --zv-section-space: clamp(4rem, 9vw, 9rem);
-  --zv-hero-space: clamp(5rem, 12vw, 11rem);
+  --ifm-background-color: #fbfbfd;
+  --ifm-background-surface-color: #f5f5f7;
+  --ifm-font-color-base: #1d1d1f;
+  --ifm-heading-color: #1d1d1f;
+  --zv-muted: #6e6e73;
+  --zv-line: rgba(0, 0, 0, 0.12);
+  --zv-nav: rgba(251, 251, 253, 0.8);
+  --zv-footer: #f5f5f7;
 }
 
-/* For readability concerns, you should choose a lighter palette in dark mode. */
 [data-theme='dark'] {
-  --ifm-color-primary: #0a84ff;
-  --ifm-color-primary-dark: #0074e6;
-  --ifm-color-primary-darker: #0068cc;
-  --ifm-color-primary-darkest: #0055a8;
-  --ifm-color-primary-light: #3399ff;
-  --ifm-color-primary-lighter: #52a6ff;
-  --ifm-color-primary-lightest: #85c0ff;
-  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.1);
+  --ifm-color-primary: #2997ff;
+  --ifm-color-primary-dark: #0a84ff;
+  --ifm-color-primary-darker: #0077ed;
+  --ifm-color-primary-darkest: #0062c2;
+  --ifm-color-primary-light: #52a9ff;
+  --ifm-color-primary-lighter: #70b8ff;
+  --ifm-color-primary-lightest: #a3d2ff;
+  --ifm-link-color: #2997ff;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.08);
+
+  --ifm-background-color: #000;
+  --ifm-background-surface-color: #121214;
+  --ifm-font-color-base: #f5f5f7;
+  --ifm-heading-color: #f5f5f7;
+  --ifm-color-content-secondary: #a1a1a6;
+  --ifm-toc-border-color: rgba(255, 255, 255, 0.12);
+  --zv-muted: #a1a1a6;
+  --zv-line: rgba(255, 255, 255, 0.12);
+  --zv-nav: rgba(0, 0, 0, 0.72);
+  --zv-footer: #0b0b0c;
 }
 
-/* The hero band itself stays pure black with white text regardless of
-   site theme — apple.com's product-page hero treatment, not a
-   light/dark-mode-dependent color. */
-.hero--primary {
-  --ifm-hero-text-color: #f5f5f7;
-  background: #000;
+html {
+  -webkit-font-smoothing: antialiased;
 }
 
-.hero--primary .button--secondary {
-  color: #000;
-  background: #f5f5f7;
-  border-color: #f5f5f7;
-}
-
-.hero--primary .button--secondary:hover {
-  background: #ffffff;
-  border-color: #ffffff;
-}
-
-.hero--primary .button--outline.button--secondary {
-  color: #f5f5f7;
-  background: transparent;
-  border-color: rgba(245, 245, 247, 0.4);
-}
-
-.hero--primary .button--outline.button--secondary:hover {
-  border-color: #f5f5f7;
-}
-
-/* ---------------------------------------------------------------------
- * Minimal nav: apple.com's persistent black top bar — thin, translucent,
- * always dark regardless of the page's light/dark theme.
- * ------------------------------------------------------------------- */
+/* ---- Top bar: translucent and blurred ---- */
 .navbar {
-  height: 4.5rem;
+  background: var(--zv-nav);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   box-shadow: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: saturate(180%) blur(12px);
-  background: rgba(0, 0, 0, 0.82);
+  border-bottom: 1px solid var(--zv-line);
 }
-
-.navbar__brand,
-.navbar__link,
-.navbar__title {
-  color: #f5f5f7;
-}
-
-.navbar__link:hover {
-  color: #ffffff;
-}
-
+.navbar__title,
 .navbar__brand {
+  color: var(--ifm-font-color-base);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
+.navbar__link {
+  color: var(--ifm-font-color-base);
+  font-size: 0.92rem;
+  font-weight: 450;
+  opacity: 0.82;
+}
+.navbar__link:hover,
+.navbar__link--active {
+  color: var(--ifm-font-color-base);
+  opacity: 1;
+}
+.navbar__logo img {
+  border-radius: 7px;
+}
+.navbar-sidebar {
+  background: var(--ifm-background-color);
+}
 
-.navbar__items--right .navbar__link {
+/* ---- Buttons: pills ---- */
+.button {
+  border-radius: 980px;
   font-weight: 500;
+  padding-left: 1.4rem;
+  padding-right: 1.4rem;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.button--primary {
+  background: #0071e3;
+  border-color: #0071e3;
+  color: #fff;
+}
+.button--primary:hover {
+  background: #0077ed;
+  border-color: #0077ed;
+  color: #fff;
+}
+.button--sm {
+  padding-left: 1.1rem;
+  padding-right: 1.1rem;
 }
 
-/* Docusaurus's light/dark toggle icon defaults to a dark glyph — force it
-   light so it's visible on the always-black navbar. */
-.navbar [class*='toggle'] svg {
-  color: #f5f5f7;
+/* ---- Docs ---- */
+.theme-doc-sidebar-container {
+  border-right: 1px solid var(--zv-line) !important;
 }
-
-/* ---------------------------------------------------------------------
- * Hero / section typography used by src/pages/index.tsx across repos.
- * ------------------------------------------------------------------- */
-.hero__title {
-  font-size: clamp(2.75rem, 6.5vw, 5.5rem);
-  font-weight: 650;
+.menu__link {
+  font-size: 0.9rem;
+  border-radius: 8px;
+  color: var(--zv-muted);
+}
+.menu__link:hover {
+  background: var(--ifm-menu-color-background-hover);
+}
+.menu__link--active:not(.menu__link--sublist) {
+  font-weight: 600;
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-menu-color-background-active);
+}
+.theme-doc-markdown {
+  max-width: 46rem;
+}
+article .markdown h1 {
+  font-size: clamp(2.2rem, 4.4vw, 3.1rem);
   letter-spacing: -0.03em;
-  line-height: 1.02;
+  line-height: 1.08;
+  margin-bottom: 1.5rem;
+}
+article .markdown h2 {
+  font-size: 1.85rem;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-top: 3.25rem;
+  padding-top: 0.25rem;
+}
+article .markdown h3 {
+  font-size: 1.3rem;
+  letter-spacing: -0.012em;
+  margin-top: 2.25rem;
+}
+article .markdown p,
+article .markdown li {
+  font-size: 1.0625rem;
+}
+.markdown a {
+  text-decoration: none;
+}
+.markdown a:hover {
+  text-decoration: underline;
+}
+.breadcrumbs__link {
+  border-radius: 8px;
+  background: transparent;
+}
+.table-of-contents__link--active {
+  font-weight: 600;
 }
 
-.hero__subtitle {
-  font-size: clamp(1.05rem, 1.6vw, 1.375rem);
-  font-weight: 400;
+/* Code */
+code {
+  border: 0;
+  border-radius: 6px;
+  background: var(--ifm-background-surface-color);
+}
+[data-theme='dark'] code {
+  background: #1d1d1f;
+}
+div[class*='codeBlockContainer'] {
+  border-radius: 14px;
+  border: 1px solid var(--zv-line);
+  box-shadow: none;
+  overflow: hidden;
+}
+[data-theme='dark'] div[class*='codeBlockContainer'],
+[data-theme='dark'] pre {
+  background: #0d0d0f;
+}
+
+/* Tables */
+.markdown table {
+  display: table;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--zv-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.markdown table th,
+.markdown table td {
+  border: 0;
+  border-bottom: 1px solid var(--zv-line);
+}
+.markdown table tr:last-child td {
+  border-bottom: 0;
+}
+.markdown table tr {
+  background: transparent !important;
+}
+.markdown table th {
+  background: var(--ifm-background-surface-color);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* Callouts, quotes, pager */
+.alert {
+  border-radius: 16px;
+  border: 1px solid var(--zv-line);
+  box-shadow: none;
+}
+blockquote {
+  border-left: 3px solid var(--ifm-color-primary);
+  border-radius: 0 12px 12px 0;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+}
+.pagination-nav__link {
+  border-radius: 16px;
+  border: 1px solid var(--zv-line);
+  transition: border-color 0.2s;
+}
+.pagination-nav__link:hover {
+  border-color: var(--ifm-color-primary);
+}
+.markdown img {
+  border-radius: 12px;
+}
+
+/* ---- Footer ---- */
+.footer {
+  background: var(--zv-footer);
+  --ifm-footer-background-color: var(--zv-footer);
+  --ifm-footer-color: var(--zv-muted);
+  --ifm-footer-link-color: var(--zv-muted);
+  --ifm-footer-title-color: var(--ifm-font-color-base);
+  border-top: 1px solid var(--zv-line);
+  font-size: 0.9rem;
+}
+.footer__title {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.footer__link-item:hover {
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+.footer__copyright {
+  color: var(--zv-muted);
+  font-size: 0.8rem;
+}
+
+/* ---- Shared page header used by Resources, Support and Gallery ---- */
+.zv-page-header {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 7vw, 6rem) 1.5rem 2rem;
+  text-align: center;
+}
+.zv-page-header h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.zv-page-header p {
+  margin: 1.25rem auto 0;
+  max-width: 40rem;
+  font-size: clamp(1.05rem, 2vw, 1.3rem);
   line-height: 1.5;
-  /* Always on the forced-black hero background (see .hero--primary above),
-     so this stays a fixed light gray rather than a theme-dependent token. */
-  color: #a1a1a6;
-  max-width: 42rem;
-  margin-left: auto;
-  margin-right: auto;
+  color: var(--zv-muted);
 }
 
 /* Scroll-reveal: see src/components/Reveal. Respects prefers-reduced-motion. */
@@ -141,72 +292,14 @@
   transform: translateY(24px);
   transition: opacity 0.7s ease, transform 0.7s ease;
 }
-
 .zv-reveal--visible {
   opacity: 1;
   transform: translateY(0);
 }
-
 @media (prefers-reduced-motion: reduce) {
   .zv-reveal {
     opacity: 1;
     transform: none;
     transition: none;
   }
-}
-
-/* ---------------------------------------------------------------------
- * Docs article pages: more air, bigger headings, quieter sidebar.
- * ------------------------------------------------------------------- */
-article .markdown h1 {
-  font-size: 2.5rem;
-  letter-spacing: -0.02em;
-  margin-bottom: 1.5rem;
-}
-
-article .markdown h2 {
-  font-size: 1.75rem;
-  letter-spacing: -0.015em;
-  margin-top: 3rem;
-}
-
-article .markdown h3 {
-  font-size: 1.3rem;
-  letter-spacing: -0.01em;
-  margin-top: 2.25rem;
-}
-
-article .markdown p,
-article .markdown li {
-  font-size: 1.0625rem;
-}
-
-.theme-doc-sidebar-container {
-  border-right: 1px solid var(--ifm-color-emphasis-200) !important;
-}
-
-.menu__link {
-  font-size: 0.9rem;
-  border-radius: 8px;
-}
-
-.menu__link--active:not(.menu__link--sublist) {
-  font-weight: 600;
-}
-
-.theme-doc-markdown {
-  max-width: 46rem;
-}
-
-/* Translucent, blurred top bar, as on the product pages. */
-.navbar {
-  background: rgba(0, 0, 0, 0.72);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  box-shadow: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-[data-theme='light'] .navbar {
-  background: rgba(251, 251, 253, 0.8);
-  border-bottom-color: rgba(0, 0, 0, 0.1);
 }

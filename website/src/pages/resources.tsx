@@ -21,7 +21,7 @@ const ASSETS: Asset[] = [
     blurb:
       'guestkit, guestctl (TUI) and guestkit-qemu as release tarballs on GitHub, with checksums. Needs qemu-img, losetup and qemu-nbd on the host.',
     links: [
-      {label: 'Latest release', to: 'https://github.com/zyvorai/guestkit/releases/latest'},
+      {label: 'Latest release', to: 'https://github.com/zyvorai/zyvor-guestkit/releases/latest'},
       {label: 'Getting started', to: '/docs/user-guides/getting-started'},
     ],
   },
@@ -61,7 +61,7 @@ const ASSETS: Asset[] = [
     blurb:
       'Try the control plane — Command Center, Passport Authority, Migration Factory — before you buy. The source-available engine is not locked.',
     links: [
-      {label: 'Trial releases', to: 'https://github.com/zyvorai/guestkit/releases?q=enterprise-trial'},
+      {label: 'Trial releases', to: 'https://github.com/zyvorai/zyvor-guestkit/releases?q=enterprise-trial'},
       {label: 'Install guide', to: '/docs/enterprise-trial-install'},
     ],
   },
@@ -102,10 +102,10 @@ export default function Resources(): ReactNode {
     <Layout
       title="Resources"
       description="Where to get GuestKit: release binaries, PyPI, container images, the GitHub Action and the Enterprise trial.">
-      <main className="container margin-vert--lg">
-        <header className={styles.header}>
+      <main className={styles.main}>
+        <header className="zv-page-header">
           <Heading as="h1">Resources</Heading>
-          <p className={styles.lead}>
+          <p>
             Everything you can install or pull today, and where its docs live.
             New here? Start with the{' '}
             <Link to="/docs/user-guides/getting-started">getting started guide</Link>.
