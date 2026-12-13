@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
-import { repairPath, runJob, runOp, deleteVm, type Op, type Vm } from '../lib/api';
-import { doctorView, inspectView, passportView, planView, repairView, type DoctorView, type InspectView, type PassportView, type PlanView, type RepairView } from '../lib/views';
+import { profilePath, repairPath, runJob, runOp, deleteVm, type Op, type Vm } from '../lib/api';
+import { doctorView, inspectView, passportView, planView, profileView, repairView, type DoctorView, type Finding, type InspectView, type PassportView, type PlanView, type RepairView } from '../lib/views';
 import { bytes } from '../lib/format';
 import { Chip, Hero, statusTone } from '../components/Ui';
 import { useToast } from '../components/Toast';
 import { go } from '../lib/router';
-import { DoctorTab, FilesTab, Hint, InspectTab, PassportTab, PlanTab, RepairTab } from './machineTabs';
+import { AskTab, DoctorTab, FilesTab, Hint, HistoryTab, InspectTab, PassportTab, PlanTab, ProfilesTab, RepairTab } from './machineTabs';
 
 const TABS = [
   ['inspect', 'Inspect'],
@@ -14,7 +14,10 @@ const TABS = [
   ['plan', 'Plan'],
   ['repair', 'Repair'],
   ['passport', 'Passport'],
+  ['profiles', 'Profiles'],
   ['files', 'Files'],
+  ['ask', 'Ask'],
+  ['history', 'History'],
   ['raw', 'Raw'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -31,6 +34,8 @@ export function Machine({ vm, onChanged }: { vm: Vm | undefined; onChanged: () =
   const [plan, setPlan] = useState<PlanView | null>(null);
   const [repair, setRepair] = useState<RepairView | null>(null);
   const [passport, setPassport] = useState<PassportView | null>(null);
+  const [profiles, setProfiles] = useState<Finding[] | null>(null);
+  const [runs, setRuns] = useState(0);
   const [raw, setRaw] = useState<{ label: string; data: unknown } | null>(null);
 
   if (!vm) {
@@ -50,6 +55,7 @@ export function Machine({ vm, onChanged }: { vm: Vm | undefined; onChanged: () =
     try {
       const result = await job();
       setRaw({ label, data: result });
+      setRuns((n) => n + 1);
       setTab(apply(result));
       notify(`${label} finished`);
     } catch (e) {
@@ -75,6 +81,7 @@ export function Machine({ vm, onChanged }: { vm: Vm | undefined; onChanged: () =
     });
 
   const preview = () => exec('Repair preview', () => runJob(repairPath(vm.id, true), tick), (r) => (setRepair(repairView(r, true)), 'repair'));
+  const runProfiles = (list: string[]) => exec('Profiles', () => runJob(profilePath(vm.id), tick, { profiles: list }), (r) => (setProfiles(profileView(r).findings), 'profiles'));
   const apply = () => {
     if (!confirm(`Apply the previewed repairs to ${vm.name}? This writes to the disk and cannot be undone.`)) return;
     void exec('Repair', () => runJob(repairPath(vm.id, false), tick), (r) => (setRepair(repairView(r, false)), 'repair'));
@@ -131,6 +138,9 @@ export function Machine({ vm, onChanged }: { vm: Vm | undefined; onChanged: () =
           {tab === 'plan' && <PlanTab v={plan} target={target} />}
           {tab === 'repair' && <RepairTab v={repair} busy={working} onPreview={preview} onApply={apply} />}
           {tab === 'passport' && <PassportTab v={passport} target={target} />}
+          {tab === 'profiles' && <ProfilesTab v={profiles} busy={working} onRun={runProfiles} />}
+          {tab === 'ask' && <AskTab vmId={vm.id} hasRun={doctor != null} />}
+          {tab === 'history' && <HistoryTab vmId={vm.id} refresh={runs} />}
           <div hidden={tab !== 'files'}><FilesTab vmId={vm.id} active={tab === 'files'} /></div>
           {tab === 'raw' && (raw == null ? <Hint>The raw JSON of the last result appears here.</Hint> : (
             <>

@@ -10,6 +10,8 @@ import { Overview } from './pages/Overview';
 import { Machines } from './pages/Machines';
 import { Machine } from './pages/Machine';
 import { Import } from './pages/Import';
+import { Compare } from './pages/Compare';
+import { KubeVms, VmTools } from './pages/Cluster';
 import { Hero } from './components/Ui';
 
 export function App() {
@@ -65,6 +67,9 @@ export function App() {
       {page === 'machines' && !id && <Machines vms={vms} error={error} reload={load} />}
       {page === 'machines' && id && <Machine vm={vms?.find((v) => v.id === id)} onChanged={load} />}
       {page === 'import' && <Import onDone={load} />}
+      {page === 'compare' && <Compare vms={vms} />}
+      {page === 'kubevirt' && <KubeVms />}
+      {page === 'vmtools' && <VmTools />}
       {!PAGES.includes(page) && (
         <main className="page">
           <Hero eyebrow="Not found" title="There is no page" accent="by that name." lede="Use the menu above, or press ⌘K to search.">

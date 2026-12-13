@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight, File, Folder } from 'lucide-react';
-import { explorePath, runJob } from '../lib/api';
+import { askCopilot, explorePath, getBriefing, runJob, vmJobs, PROFILES, type Briefing, type Insight, type JobRow } from '../lib/api';
 import { exploreView, type DoctorView, type Entry, type Finding, type InspectView, type Item, type PassportView, type PlanView, type RepairView } from '../lib/views';
-import { bytes } from '../lib/format';
-import { Chip } from '../components/Ui';
+import { ago, bytes } from '../lib/format';
+import { Chip, statusTone } from '../components/Ui';
 
 const sevTone = { high: 'bad', medium: 'warn', low: undefined, info: undefined } as const;
 const muted = { color: 'var(--fg-2)' } as const;
@@ -205,4 +205,120 @@ export function FilesTab({ vmId, active }: { vmId: string; active: boolean }) {
       )}
     </>
   );
+}
+
+export function AskTab({ vmId, hasRun }: { vmId: string; hasRun: boolean }) {
+  const [briefing, setBriefing] = useState<Briefing | null>(null);
+  const [note, setNote] = useState('');
+  const [asked, setAsked] = useState<Insight[]>([]);
+  const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setBriefing(null);
+    setNote('');
+    setAsked([]);
+    getBriefing(vmId)
+      .then((r) => setBriefing(r.briefing))
+      .catch((e) => setNote(e instanceof Error ? e.message : String(e)));
+    // A Doctor run (hasRun flips) creates the briefing this tab reads.
+  }, [vmId, hasRun]);
+
+  const ask = async (question: string) => {
+    if (!question.trim()) return;
+    setBusy(true);
+    setNote('');
+    try {
+      const r = await askCopilot(vmId, question.trim());
+      setAsked((a) => [r.insight, ...a]);
+      if (r.briefing) setBriefing(r.briefing);
+      setQ('');
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {briefing ? (
+        <div style={{ marginBottom: 20 }}>
+          <div className="row" style={{ gap: 8, marginBottom: 8 }}>
+            <Chip tone={briefing.blocker_count ? 'bad' : briefing.warning_count ? 'warn' : 'ok'}>{briefing.readiness}</Chip>
+            <Chip>{briefing.blocker_count} blocker(s)</Chip>
+            <Chip>{briefing.warning_count} warning(s)</Chip>
+          </div>
+          <b style={{ fontSize: 24, letterSpacing: '-0.02em' }}>{briefing.headline}</b>
+          <p style={{ ...muted, marginTop: 6 }}>{briefing.summary}</p>
+          {briefing.next_workflow && <p style={{ marginTop: 8 }}><b>Next:</b> {briefing.next_workflow}</p>}
+        </div>
+      ) : (
+        <Hint>{note ? 'There is no briefing for this disk yet.' : 'Loading the briefing…'} Run <b>Doctor</b> and the answers will appear here.</Hint>
+      )}
+      <form className="row" onSubmit={(e) => (e.preventDefault(), void ask(q))} style={{ margin: '12px 0' }}>
+        <input className="input" style={{ flex: 1, minWidth: 220 }} placeholder="Ask about this disk, for example: what blocks the migration?" aria-label="Question" value={q} onChange={(e) => setQ(e.target.value)} />
+        <button className="btn primary" disabled={busy || !briefing || !q.trim()}>{busy ? 'Thinking…' : 'Ask'}</button>
+      </form>
+      {briefing && note && <div className="err" role="alert">{note}</div>}
+      {[...asked, ...(briefing?.insights || [])].map((i, n) => (
+        <div className="finding" key={`${i.id}-${n}`}>
+          <div className="t">{i.question}</div>
+          <p style={{ whiteSpace: 'pre-wrap' }}>{i.answer}</p>
+        </div>
+      ))}
+    </>
+  );
+}
+
+export function ProfilesTab({ v, busy, onRun }: { v: Finding[] | null; busy: boolean; onRun: (profiles: string[]) => void }) {
+  const [on, setOn] = useState<string[]>([...PROFILES]);
+  return (
+    <>
+      <div className="row" style={{ marginBottom: 16 }}>
+        {PROFILES.map((p) => (
+          <label key={p} className="chip" style={{ cursor: 'pointer', textTransform: 'capitalize' }}>
+            <input type="checkbox" checked={on.includes(p)} onChange={(e) => setOn((xs) => (e.target.checked ? [...xs, p] : xs.filter((x) => x !== p)))} /> {p}
+          </label>
+        ))}
+        <button className="btn primary" disabled={busy || on.length === 0} onClick={() => onRun(on)}>Run profiles</button>
+      </div>
+      {v == null ? <Hint>Profiles check the disk against security, compliance, hardening and migration baselines.</Hint> : <Findings items={v} />}
+    </>
+  );
+}
+
+export function HistoryTab({ vmId, refresh }: { vmId: string; refresh: number }) {
+  const [rows, setRows] = useState<JobRow[] | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    setErr('');
+    vmJobs(vmId).then(setRows).catch((e) => setErr(e instanceof Error ? e.message : String(e)));
+  }, [vmId, refresh]);
+  if (err) return <div className="err" role="alert">{err}</div>;
+  if (!rows) return <Hint>Loading…</Hint>;
+  if (!rows.length) return <Hint>Nothing has been run on this disk yet.</Hint>;
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead><tr><th>Operation</th><th>Status</th><th>Started</th><th>Took</th></tr></thead>
+        <tbody>
+          {rows.map((j) => (
+            <tr key={j.id}>
+              <td>{j.operation}</td>
+              <td><Chip tone={statusTone(j.status)}>{j.status}</Chip></td>
+              <td>{ago(j.submitted_at)}</td>
+              <td>{took(j.submitted_at, j.completed_at)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function took(a: string, b?: string | null): string {
+  if (!b) return '—';
+  const s = Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 1000));
+  return Number.isNaN(s) ? '—' : s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
 }

@@ -177,3 +177,27 @@ export function exploreView(result: unknown): ExploreView {
   entries.sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name));
   return { path: String(d.path || '/'), entries, content: String(d.content || ''), truncated: !!d.truncated };
 }
+
+/** The diff of two disks is free-form JSON: group it by its top-level keys and count the leaves that changed. */
+export interface DiffSection {
+  name: string;
+  lines: string[];
+}
+export function diffSections(diff: unknown): DiffSection[] {
+  const d = (diff || {}) as Obj;
+  const out: DiffSection[] = [];
+  for (const [name, val] of Object.entries(d)) {
+    const lines: string[] = [];
+    const walk = (x: unknown, path: string) => {
+      if (x == null) return;
+      if (Array.isArray(x)) {
+        x.forEach((e) => (typeof e === 'object' && e ? walk(e, path) : lines.push(`${path ? path + ': ' : ''}${String(e)}`)));
+      } else if (typeof x === 'object') {
+        for (const [k, y] of Object.entries(x as Obj)) walk(y, path ? `${path} / ${k}` : k);
+      } else if (x !== '' && x !== false) lines.push(`${path}: ${String(x)}`);
+    };
+    walk(val, '');
+    if (lines.length) out.push({ name: name.replace(/_/g, ' '), lines: lines.slice(0, 200) });
+  }
+  return out;
+}

@@ -203,3 +203,88 @@ class JobFailed extends Error {}
 
 /** Start one of the named operations and resolve with its result. */
 export const runOp = (op: Op, id: string, target: string, onTick?: (t: JobTick) => void) => runJob(opPath(op, id, target), onTick);
+
+// ---- Copilot, history, compare, cluster -------------------------------------------------------
+
+export interface Insight {
+  id: string;
+  question: string;
+  answer: string;
+}
+export interface Briefing {
+  readiness: string;
+  headline: string;
+  summary: string;
+  boot_score: number;
+  migration_score?: number | null;
+  blocker_count: number;
+  warning_count: number;
+  recommended_actions: unknown[];
+  insights: Insight[];
+  next_workflow: string;
+}
+export const getBriefing = (id: string) => api<{ briefing: Briefing; job_id?: string }>(`/vms/${id}/copilot/briefing`);
+export const askCopilot = (id: string, question: string) =>
+  api<{ insight: Insight; briefing?: Briefing }>(`/vms/${id}/copilot/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) });
+
+export interface JobRow {
+  id: string;
+  operation: string;
+  status: string;
+  submitted_at: string;
+  completed_at?: string | null;
+}
+export const vmJobs = (id: string) => api<JobRow[]>(`/vms/${id}/jobs`);
+
+export const PROFILES = ['security', 'compliance', 'hardening', 'migration'] as const;
+
+export const compareVms = (before: string, after: string) => api<{ diff: unknown }>(`/vms/compare?${new URLSearchParams({ before, after })}`, { method: 'POST' });
+export interface CompareSummary {
+  headline: string;
+  summary: string;
+  recommendation: string;
+  insights: Insight[];
+}
+export const compareCopilot = (before_name: string, after_name: string, diff: unknown) =>
+  api<CompareSummary>('/vms/compare/copilot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ before_name, after_name, diff }) });
+
+export interface KubeVm {
+  name: string;
+  namespace: string;
+  status: string;
+  node?: string | null;
+  ip_address?: string | null;
+  guest_agent_connected?: boolean | null;
+  os_name?: string | null;
+  os_version?: string | null;
+  is_windows: boolean;
+  age: string;
+  tools_version?: string | null;
+}
+export const kubevirtVms = () => api<KubeVm[]>('/kubevirt/vms');
+
+export interface ToolsCoverage {
+  total_vms: number;
+  installed: number;
+  connected: number;
+  pending: number;
+  missing: number;
+  outdated: number;
+  windows_virtio_win: number;
+  health_healthy: number;
+  health_degraded: number;
+  health_unhealthy: number;
+}
+export interface ToolsBundle {
+  version: string;
+  channel: string;
+  agent_binary_url: string;
+  iso_url?: string | null;
+  linux_tar_url?: string | null;
+  linux_deb_url?: string | null;
+  linux_rpm_url?: string | null;
+  windows_zip_url?: string | null;
+  linux_tar_sha256?: string | null;
+}
+export const toolsCoverage = () => api<ToolsCoverage>('/vmtools/coverage');
+export const toolsBundle = () => api<ToolsBundle>('/vmtools/bundle');

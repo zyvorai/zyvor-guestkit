@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NAV, PAGES, groupOf, itemOf } from './nav';
 import { parse } from './router';
 import { ago, bytes } from './format';
-import { doctorView, exploreView, inspectView, item, passportView, planView, repairView } from './views';
+import { diffSections, doctorView, exploreView, inspectView, item, passportView, planView, repairView } from './views';
 import { opPath } from './api';
 import { score } from '../components/Palette';
 
@@ -104,5 +104,15 @@ describe('plan, repair, passport and explore', () => {
     const v = exploreView({ data: { path: '/etc', entries: ['hostname', 'ssh/', { name: 'fstab', is_dir: false, size: 12 }, { name: 'apt', type: 'directory' }] } });
     expect(v.entries.map((e) => [e.name, e.dir])).toEqual([['apt', true], ['ssh', true], ['fstab', false], ['hostname', false]]);
     expect(exploreView({}).path).toBe('/');
+  });
+});
+
+describe('diffSections', () => {
+  it('groups changes by top-level key and skips empty sections', () => {
+    const s = diffSections({ packages: { added: ['a', 'b'], removed: [] }, kernel: { changed: '1 -> 2' }, users: {}, flag: false });
+    expect(s.map((x) => x.name)).toEqual(['packages', 'kernel']);
+    expect(s[0].lines).toEqual(['added: a', 'added: b']);
+    expect(s[1].lines).toEqual(['changed: 1 -> 2']);
+    expect(diffSections(null)).toEqual([]);
   });
 });

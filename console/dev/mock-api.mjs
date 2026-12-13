@@ -9,6 +9,9 @@ const vms = [
   { id: '33333333-3333-4333-8333-333333333333', tenant: 'demo', name: 'rhel9-legacy', format: 'raw', size_bytes: 10_737_418_240, status: 'importing', created_at: new Date(Date.now() - 600e3).toISOString() },
 ];
 const jobs = new Map();
+const briefed = new Set();
+const history = [];
+const briefing = { readiness: 'conditional', headline: 'Bootable on KVM after two fixes', summary: 'The disk boots, but virtio drivers are missing and one fstab entry is stale.', boot_score: 74, migration_score: 68, blocker_count: 1, warning_count: 2, recommended_actions: [], next_workflow: 'Preview the repair, then re-run Doctor.', insights: [{ id: 'why', question: 'Why is the score 74?', answer: 'One blocker (virtio_blk missing from the initramfs) costs 20 points; two warnings cost 6.' }, { id: 'first', question: 'What should I fix first?', answer: 'Rebuild the initramfs with virtio modules. Everything else is optional.' }] };
 const ok = (res, data, code = 200) => (res.writeHead(code, { 'content-type': 'application/json' }), res.end(JSON.stringify({ success: code < 400, data })));
 const results = {
   inspect: { inspect: { operating_system: { product_name: 'Ubuntu', version: '24.04', arch: 'x86_64', hostname: 'golden' }, packages: { count: 812, manager: 'dpkg' }, services: { count: 41 }, users: { users: [{ name: 'root' }, { name: 'ubuntu' }, { name: 'sus' }] }, kernels: { current: '6.8.0-45-generic' }, firewall: { status: 'ufw inactive' }, ssh: { permit_root_login: 'no' } } },
@@ -31,6 +34,19 @@ http.createServer(async (req, res) => {
   if (p === '/auth/local') return ok(res, { token: 'mock', user: { username: 'admin' } });
   if (p === '/vms' && req.method === 'GET') return ok(res, vms);
   if (p === '/system/status') return ok(res, { agent: 'online', cluster: 'ready', storage: '/var/lib/guestkit/vault', kubevirt: 'ready', cdi: 'unknown', last_scan: new Date(Date.now() - 1200e3).toISOString(), disk_count: vms.length, cluster_vm_count: 7, worker: 'online' });
+  if (p === '/vms/compare' && req.method === 'POST') return ok(res, { before: u.searchParams.get('before'), after: u.searchParams.get('after'), diff: { packages: { added: ['qemu-guest-agent', 'cloud-init'], removed: ['open-vm-tools'], upgraded: ['openssl 3.0.13 -> 3.0.15'] }, services: { enabled: ['qemu-guest-agent'], disabled: ['vmtoolsd'] }, kernel: { changed: '6.8.0-40 -> 6.8.0-45' }, users: {} } });
+  if (p === '/vms/compare/copilot' && req.method === 'POST') { await readBody(req); return ok(res, { headline: 'Prepared for KVM', summary: 'The after disk swaps VMware tools for the QEMU guest agent and moves the kernel forward.', recommendation: 'Safe to proceed; test boot once on KVM.', insights: [] }); }
+  const cp = p.match(/^\/vms\/([^/]+)\/copilot\/(briefing|ask)$/);
+  if (cp) {
+    if (cp[2] === 'briefing') { if (briefed.has(cp[1])) return ok(res, { briefing, job_id: 'j' }); res.writeHead(400, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ success: false, message: 'No copilot briefing yet: run Doctor with explain=true first' })); }
+    const b = await readBody(req);
+    return ok(res, { insight: { id: 'q', question: b.question, answer: `Short answer to "${b.question}": fix the virtio blocker first, then re-run Doctor.` }, briefing });
+  }
+  const hj = p.match(/^\/vms\/([^/]+)\/jobs$/);
+  if (hj && req.method === 'GET') return ok(res, history.filter((h) => h.vm === hj[1]).reverse());
+  if (p === '/kubevirt/vms') return ok(res, [{ name: 'web-1', namespace: 'prod', status: 'Running', node: 'node-a', ip_address: '10.0.0.12', guest_agent_connected: true, os_name: 'Ubuntu', os_version: '24.04', is_windows: false, age: '12d' }, { name: 'sql-1', namespace: 'prod', status: 'Running', node: 'node-b', ip_address: '10.0.0.40', guest_agent_connected: false, os_name: 'Windows Server', os_version: '2022', is_windows: true, age: '3d' }, { name: 'batch-7', namespace: 'dev', status: 'Stopped', is_windows: false, age: '40d' }]);
+  if (p === '/vmtools/coverage') return ok(res, { total_vms: 3, installed: 2, connected: 1, pending: 1, missing: 1, outdated: 0, windows_virtio_win: 1, health_healthy: 1, health_degraded: 1, health_unhealthy: 0 });
+  if (p === '/vmtools/bundle') return ok(res, { version: '1.3.2', channel: 'stable', agent_binary_url: 'https://github.com/zyvorai/zyvor-guestkit/releases/latest/download/guestkitd', iso_url: 'https://github.com/zyvorai/zyvor-guestkit/releases/latest/download/zyvor-vm-tools.iso', linux_tar_url: null, linux_tar_sha256: 'd69395a3e6f5c6e51d5eb9984ddeb41abb0fd9b9ec3baeca9a0cababd791bdae' });
   const op = p.match(/^\/vms\/([^/]+)\/(inspect|doctor|passport|migration-plan|repair-plan|explore|profile)$/);
   if (op && req.method === 'POST') {
     const body = await readBody(req);
@@ -43,6 +59,8 @@ http.createServer(async (req, res) => {
     else if (op[2] === 'profile') result = { findings: [{ severity: 'medium', title: 'World-writable /tmp', description: 'No sticky bit.', remediation: 'chmod 1777 /tmp' }] };
     else result = results[op[2] === 'migration-plan' ? 'plan' : op[2]];
     jobs.set(id, { n: 0, result });
+    if (op[2] === 'doctor') briefed.add(op[1]);
+    history.push({ vm: op[1], id, operation: op[2], status: 'completed', submitted_at: new Date().toISOString(), completed_at: new Date(Date.now() + 4000).toISOString() });
     return ok(res, { job_id: id, operation: op[2], status: 'queued' }, 202);
   }
   const job = p.match(/^\/jobs\/(.+)$/);

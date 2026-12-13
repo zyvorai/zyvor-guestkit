@@ -103,3 +103,8 @@ code, .mono { font-family: var(--mono); font-size: 0.88em; }
 .files button:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
 .files small { color: var(--fg-3); }
 .preview { margin: 8px 0 0; padding: 16px; border-radius: 14px; background: var(--bg-sunk); overflow: auto; max-height: 420px; white-space: pre-wrap; word-break: break-word; }
+
+.diff { border-top: 1px solid var(--line); padding: 12px 0; }
+.diff:first-child { border-top: 0; }
+.diff summary { cursor: pointer; display: flex; gap: 10px; align-items: center; list-style-position: outside; }
+.diff ul { margin: 10px 0 0 20px; padding: 0; color: var(--fg-2); display: grid; gap: 4px; }
