@@ -106,7 +106,7 @@ The [release workflow](../.github/workflows/release.yml) publishes:
 | Asset | Destination |
 |-------|-------------|
 | `guestkit-<ver>-linux-amd64.tar.gz` and `guestkit-<ver>-linux-amd64-musl.tar.gz` (each with `.sha256`) | GitHub Release |
-| `zyvor-vm-tools-linux-amd64.tar.gz` (+ `.sha256`), `zyvor-vm-tools_<ver>_amd64.deb`, optional `zyvor-vm-tools.iso` (guest agent, separate from the host CLI) | GitHub Release |
+| `zyvor-vm-tools-linux-amd64.tar.gz` (+ `.sha256`), optional `zyvor-vm-tools.iso` (guest agent, separate from the host CLI) | GitHub Release |
 | `ghcr.io/zyvorai/guestkit-worker:v<ver>` | GHCR |
 | `ghcr.io/zyvorai/zyvor-api:v<ver>` | GHCR |
 | `ghcr.io/zyvorai/zyvor-ui:v<ver>` | GHCR |

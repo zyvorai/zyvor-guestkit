@@ -102,7 +102,7 @@ Install query params: `restart=true|false`, `method=auto|cloud-init|qga|iso`
 ./packaging/vmtools/build-artifacts.sh
 ```
 
-Produces `dist/vmtools/linux/` (tar.gz, deb, and an rpm only if `rpmbuild` is installed) and `dist/vmtools/zyvor-vm-tools.iso`. A release uploads the tar.gz (+ `.sha256`), the `.deb` and the ISO; the RPM is not uploaded. The bundle API (`GET /api/v1/vmtools/bundle`) still derives a `linux_rpm_url` from the bundle base URL, but nothing in the release publishes a file there, so treat it as present only if you uploaded one yourself.
+Produces `dist/vmtools/linux/` (tar.gz) and `dist/vmtools/zyvor-vm-tools.iso`. A release uploads the tar.gz (+ `.sha256`) and the ISO. No `.deb` or `.rpm` is built or published. The bundle API (`GET /api/v1/vmtools/bundle`) still derives `linux_rpm_url` and `linux_deb_url` from the bundle base URL, but nothing in the release publishes files there, so treat them as present only if you uploaded them yourself.
 
 Publish to MinIO:
 

@@ -38,12 +38,6 @@ jobs:
             dist/vmtools/linux/zyvor-vm-tools-linux-amd64.tar.gz
             dist/vmtools/linux/zyvor-vm-tools-linux-amd64.tar.gz.sha256
 
-      - name: Upload DEB
-        uses: actions/upload-artifact@v7
-        with:
-          name: zyvor-vm-tools-deb
-          path: dist/vmtools/linux/zyvor-vm-tools_*_amd64.deb
-
       - name: Upload ISO
         uses: actions/upload-artifact@v7
         with:
@@ -62,7 +56,6 @@ jobs:
           FILES=(
             dist/vmtools/linux/zyvor-vm-tools-linux-amd64.tar.gz
             dist/vmtools/linux/zyvor-vm-tools-linux-amd64.tar.gz.sha256
-            "dist/vmtools/linux/zyvor-vm-tools_${VERSION}_amd64.deb"
           )
           if [[ -f dist/vmtools/zyvor-vm-tools.iso ]]; then
             FILES+=(dist/vmtools/zyvor-vm-tools.iso)
