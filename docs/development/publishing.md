@@ -39,7 +39,7 @@ Tag push `v*` runs the [Release workflow](../../.github/workflows/release.yml), 
 
 - creates the GitHub Release; the notes are the `## [<version>]` section of `docs/development/CHANGELOG.md` (the run fails when that section is missing, so keep it in step with the root `CHANGELOG.md`);
 - uploads `guestkit-<version>-linux-amd64.tar.gz` (glibc) and `guestkit-<version>-linux-amd64-musl.tar.gz` (static), each with a `.sha256` file. The tarball holds `guestkit`, a `guestctl` symlink, installer and test scripts and legal files; it does not hold `guestkit-qemu` or `virtctl-guestkit`;
-- uploads the Zeus VM Tools guest artifacts: `zyvor-vm-tools-linux-amd64.tar.gz` (+ `.sha256`), `zyvor-vm-tools_<version>_amd64.deb` and `zyvor-vm-tools.iso`. These are separate guest-side packages, not the host CLI;
+- uploads the Zeus VM Tools guest artifacts: `zyvor-vm-tools-linux-amd64.tar.gz` (+ `.sha256`) and `zyvor-vm-tools.iso`; no `.deb` or `.rpm` is built. These are separate guest-side packages, not the host CLI;
 - publishes the `guestkit-worker`, `zyvor-api` and `zyvor-ui` images to `ghcr.io/zyvorai` (`:v<version>`, `:latest`), then calls the [k3s E2E workflow](../../deploy/README.md#ci-k3s-e2e) (`k3s-e2e.yml` via `workflow_call`, job `k3s-e2e`) as a release smoke test of those images;
 - builds and signs `ghcr.io/zyvorai/guestkit-mcp:<version>` and publishes `server.json` to the MCP Registry;
 - publishes the Python wheel to PyPI as `zyvor-guestkit`;

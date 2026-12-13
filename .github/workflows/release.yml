@@ -79,7 +79,6 @@ jobs:
           FILES=(
             dist/vmtools/linux/zyvor-vm-tools-linux-amd64.tar.gz
             dist/vmtools/linux/zyvor-vm-tools-linux-amd64.tar.gz.sha256
-            "dist/vmtools/linux/zyvor-vm-tools_${VERSION}_amd64.deb"
           )
           if [[ -f dist/vmtools/zyvor-vm-tools.iso ]]; then
             FILES+=(dist/vmtools/zyvor-vm-tools.iso)

@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
-# Build zyvor-vm-tools release artifacts (tar.gz, deb, rpm, iso).
+# Build zyvor-vm-tools release artifacts (tar.gz and iso). No deb or rpm packages.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 VERSION="${VERSION:-0.1.0}"
 DIST="${ROOT}/dist/vmtools"
 ISO_DIR="${DIST}/iso-root"
-DEB_ROOT="${DIST}/deb-root"
 
 echo "Building guestkitd (musl)..."
 cd "${ROOT}"
@@ -47,88 +46,13 @@ if [ -n "${LINUX_TAR_SIGNATURE}" ]; then
 fi
 
 echo "Building DEB..."
-rm -rf "${DEB_ROOT}"
-mkdir -p "${DEB_ROOT}/DEBIAN" "${DEB_ROOT}/usr/bin" "${DEB_ROOT}/lib/systemd/system" "${DEB_ROOT}/lib/udev/rules.d" "${DEB_ROOT}/etc/zyvor"
-cp "${DIST}/linux/guestkitd" "${DEB_ROOT}/usr/bin/"
-cp "${DIST}/linux/guestkitd-exec" "${DEB_ROOT}/usr/bin/"
-cp "${DIST}/linux/guestkit-agent.service" "${DEB_ROOT}/lib/systemd/system/"
-cp "${DIST}/linux/zyvor-guest-agent-exec.service" "${DEB_ROOT}/lib/systemd/system/"
-cp "${DIST}/linux/zyvor-guest-updater.service" "${DEB_ROOT}/lib/systemd/system/"
-cp "${DIST}/linux/zyvor-guest-updater.timer" "${DEB_ROOT}/lib/systemd/system/"
-cp "${DIST}/linux/60-zyvor-guest-agent.rules" "${DEB_ROOT}/lib/udev/rules.d/"
-cp "${DIST}/linux/agent-policy.yaml" "${DEB_ROOT}/etc/zyvor/"
-cp "${DIST}/linux/guest-agent.toml" "${DEB_ROOT}/etc/zyvor/"
-mkdir -p "${DEB_ROOT}/etc/zyvor/hooks/pre-snapshot"
-cp "${DIST}/linux/hooks/pre-snapshot/"*.sh "${DEB_ROOT}/etc/zyvor/hooks/pre-snapshot/"
-chmod 755 "${DEB_ROOT}/etc/zyvor/hooks/pre-snapshot/"*.sh
-cat > "${DEB_ROOT}/DEBIAN/control" <<EOF
-Package: zyvor-vm-tools
-Version: ${VERSION}
-Section: utils
-Priority: optional
-Architecture: amd64
-Maintainer: ZyvorAI Labs <info@zyvor.dev>
-Description: Zeus VM Tools — Zyvor in-guest agent for KubeVirt VMs
-Depends: systemd, libsystemd0
-EOF
-cat > "${DEB_ROOT}/DEBIAN/postinst" <<'EOF'
-#!/bin/sh
-set -e
-if ! getent group zyvor-agent >/dev/null 2>&1; then
-  addgroup --system zyvor-agent 2>/dev/null || groupadd -r zyvor-agent 2>/dev/null || true
-fi
-if ! getent passwd zyvor-agent >/dev/null 2>&1; then
-  adduser --system --ingroup zyvor-agent --home /var/lib/zyvor --shell /usr/sbin/nologin zyvor-agent 2>/dev/null || \
-    useradd -r -g zyvor-agent -d /var/lib/zyvor -s /sbin/nologin zyvor-agent 2>/dev/null || true
-fi
-mkdir -p /var/lib/zyvor /etc/zyvor
-chown zyvor-agent:zyvor-agent /var/lib/zyvor 2>/dev/null || true
-chmod 750 /var/lib/zyvor 2>/dev/null || true
-# The group above must exist before the rule can hand it the virtio port.
-if command -v udevadm >/dev/null 2>&1; then
-  udevadm control --reload 2>/dev/null || true
-  udevadm trigger --subsystem-match=virtio-ports --action=change 2>/dev/null || true
-  udevadm settle --timeout=5 2>/dev/null || true
-fi
-systemctl daemon-reload || true
-systemctl enable guestkit-agent.service || true
-systemctl enable zyvor-guest-agent-exec.service || true
-systemctl enable zyvor-guest-updater.timer || true
-systemctl start zyvor-guest-agent-exec.service || true
-EOF
-chmod 755 "${DEB_ROOT}/DEBIAN/postinst"
-dpkg-deb --build "${DEB_ROOT}" "${DIST}/linux/zyvor-vm-tools_${VERSION}_amd64.deb"
-
-if command -v rpmbuild >/dev/null; then
-  echo "Building RPM..."
-  RPM_TOP="${DIST}/rpm"
-  mkdir -p "${RPM_TOP}"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
-  tar czf "${RPM_TOP}/SOURCES/zyvor-vm-tools-${VERSION}.tar.gz" \
-    -C "${ROOT}" \
-    --transform "s,^,guestkit-${VERSION}/," \
-    templates/agent/guestkit-agent.service \
-    target/x86_64-unknown-linux-musl/release/guestkitd \
-    target/x86_64-unknown-linux-musl/release/guestkitd-exec \
-    target/x86_64-unknown-linux-musl/release/guestkitctl \
-    templates/agent/zyvor-guest-agent-exec.service \
-    templates/agent/agent-policy.yaml
-  sed "s/^Version:.*/Version:        ${VERSION}/" "${ROOT}/packaging/vmtools/zyvor-vm-tools.spec" \
-    > "${RPM_TOP}/SPECS/zyvor-vm-tools.spec"
-  rpmbuild -bb --define "_topdir ${RPM_TOP}" "${RPM_TOP}/SPECS/zyvor-vm-tools.spec" || true
-  find "${RPM_TOP}/RPMS" -name '*.rpm' -exec cp {} "${DIST}/linux/zyvor-vm-tools-${VERSION}.rpm" \; 2>/dev/null || true
-fi
+# No .deb or .rpm is built: the release ships the tar.gz, the plain guestkitd binary and the ISO.
 
 cat > "${ISO_DIR}/linux/install.sh" <<'EOF'
 #!/bin/sh
 set -eu
 ARCH="$(uname -m)"
-if [ -f /etc/redhat-release ]; then
-  rpm -Uvh --force linux/zyvor-vm-tools-*.rpm 2>/dev/null || cp linux/guestkitd /usr/bin/guestkitd
-elif [ -f /etc/debian_version ]; then
-  dpkg -i linux/zyvor-vm-tools_*.deb 2>/dev/null || cp linux/guestkitd /usr/bin/guestkitd
-else
-  cp linux/guestkitd /usr/bin/guestkitd
-fi
+cp linux/guestkitd /usr/bin/guestkitd
 chmod 755 /usr/bin/guestkitd
 chmod 755 /usr/bin/guestkitd-exec 2>/dev/null || true
 ln -sf guestkitd /usr/bin/zyvor-guest-agent
@@ -160,8 +84,6 @@ EOF
 chmod +x "${ISO_DIR}/linux/install.sh"
 cp "${DIST}/linux/guestkitd" "${ISO_DIR}/linux/"
 cp "${DIST}/linux/guestkit-agent.service" "${ISO_DIR}/linux/"
-cp "${DIST}/linux/zyvor-vm-tools_${VERSION}_amd64.deb" "${ISO_DIR}/linux/" 2>/dev/null || true
-cp "${DIST}/linux/zyvor-vm-tools-${VERSION}.rpm" "${ISO_DIR}/linux/" 2>/dev/null || true
 
 cat > "${ISO_DIR}/manifest.json" <<EOF
 {"version":"${VERSION}","product":"Zeus VM Tools","platforms":["linux-amd64","windows-amd64"],"linuxTarSha256":"${LINUX_TAR_SHA256}","linuxTarSignature":"${LINUX_TAR_SIGNATURE}"}
