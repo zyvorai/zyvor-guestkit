@@ -19,12 +19,18 @@ type Video = {
   blurb: string;
 };
 
-// Captured from deploy/ui in its "Try offline demo" mode — see
-// scripts/capture-ui-demo.py. Static demo data, not a live deployment.
+// Captured from console/ (dark theme) running against the sample data in
+// console/dev/mock-api.mjs. Sample data, not a live deployment.
 const CONSOLE: Shot[] = [
-  {src: '/ui-00-doctor-demo.png', caption: 'Assurance — doctor score, decision, ranked findings'},
-  {src: '/ui-01-inspect-demo.png', caption: 'Summary — OS identity and inventory from inspect'},
-  {src: '/ui-02-landing.png', caption: 'Image Vault — import a disk or try the offline demo'},
+  {src: '/console-01-overview.jpg', caption: 'Overview: disks in the vault, platform health, recent machines'},
+  {src: '/console-02-machines.jpg', caption: 'Machines: every disk in the vault'},
+  {src: '/console-03-inspect.jpg', caption: 'Inspect: OS identity and inventory'},
+  {src: '/console-04-doctor.jpg', caption: 'Doctor: a boot score with ranked findings and a fix for each'},
+  {src: '/console-05-plan.jpg', caption: 'Plan: the changes a migration needs'},
+  {src: '/console-06-repair.jpg', caption: 'Repair: preview every operation before anything is applied'},
+  {src: '/console-07-passport.jpg', caption: 'Passport: the signed record of what was checked'},
+  {src: '/console-08-cluster.jpg', caption: 'Cluster: KubeVirt and Kairon VMs with a Platform column'},
+  {src: '/console-09-compare.jpg', caption: 'Compare: what changed between two disks'},
 ];
 
 // Recorded live against real deployments.

@@ -197,3 +197,16 @@ article .markdown li {
 .theme-doc-markdown {
   max-width: 46rem;
 }
+
+/* Translucent, blurred top bar, as on the product pages. */
+.navbar {
+  background: rgba(0, 0, 0, 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+[data-theme='light'] .navbar {
+  background: rgba(251, 251, 253, 0.8);
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+}

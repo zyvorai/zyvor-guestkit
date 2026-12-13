@@ -4,13 +4,25 @@
 
 # Gallery
 
-The web console (`deploy/ui`, image `ghcr.io/zyvorai/zyvor-ui`) — **Offline demo** mode, which renders the JSON that ships with the UI. These are captures of that demo data, not of a live deployment; regenerate them with [`scripts/capture-ui-demo.py`](../scripts/capture-ui-demo.py).
+The web console (`console/`, dark theme), running against the sample data in `console/dev/mock-api.mjs`. These are captures of that sample data, not of a live deployment.
 
-![Assurance — doctor score 78, REVIEW decision, and ranked findings with a fix command each](img/ui-00-doctor-demo.png)
+![Overview: disks in the vault, platform health and recent machines](img/console-01-overview.jpg)
 
-![Summary — OS identity and inventory counts from inspect](img/ui-01-inspect-demo.png)
+![Doctor: a boot score of 74 with ranked findings and a fix for each](img/console-04-doctor.jpg)
 
-![Landing — Image Vault: import a disk, or try the offline demo](img/ui-02-landing.png)
+![Plan: the changes a migration needs](img/console-05-plan.jpg)
+
+![Repair: preview every operation before anything is applied](img/console-06-repair.jpg)
+
+![Passport: the signed record of what was checked](img/console-07-passport.jpg)
+
+![Cluster: KubeVirt and Kairon VMs with a Platform column](img/console-08-cluster.jpg)
+
+![Compare: what changed between two disks](img/console-09-compare.jpg)
+
+The earlier Image Vault console (`deploy/ui`, image `ghcr.io/zyvorai/zyvor-ui`) in its offline demo mode:
+
+![Assurance: doctor score 78, REVIEW decision, and ranked findings with a fix command each](img/ui-00-doctor-demo.png)
 
 Recorded live against real deployments — CLI, TUI, the web dashboard on a KubeVirt cluster, and the guest agent:
 

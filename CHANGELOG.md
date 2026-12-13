@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- New web console in `console/` (Vite, React, TypeScript): Overview, Machines (Inspect, Doctor, Plan, Repair, Passport, Profiles, Files, Ask, History), Compare as a worker job, and a Cluster page. Sign-in follows `/auth/config` (local operator or SSO). The Cluster page lists KubeVirt and Kairon VMs with a Platform column.
+- `zyvor-api` lists Kairon machines next to KubeVirt VMs (`platform` field) and counts both in the cluster VM total; the Helm chart grants read-only access to `machines.kairon.zyvor.dev`.
+- Guest agent QGA commands for FluxVM: `guest-ssh-add-authorized-keys`, `guest-ssh-remove-authorized-keys`, `guest-ssh-get-authorized-keys`, `guest-set-user-password`, `guest-get-vcpus` and `guest-get-memory-blocks`. The account commands honour the new `capabilities.accounts` policy switch (on by default). Checked on Ubuntu 24.04: key install and SSH login, removal, password hash, vCPU and memory-block listing.
+- The release workflow publishes the static agent as a plain `guestkitd` asset with a checksum.
+
+### Changed
+- `guest-suspend-disk`, `guest-suspend-ram` and `guest-suspend-hybrid` return an error. They used to return an empty success without suspending.
+- The Pages site has a new home page and updated screenshots.
+
 ### Security
 - `serde_json` 1.0.154 → 1.0.157 in the workspace, `guestkit-worker` and `zyvor-api` lockfiles, for RUSTSEC-2026-0649 (deserializing `RawValue` from a map skips JSON validation) and RUSTSEC-2026-0650 (parsing a `Value` from untrusted input can overflow the stack).
 

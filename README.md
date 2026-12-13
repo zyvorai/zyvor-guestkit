@@ -32,6 +32,7 @@
 
 | Release | What changed |
 |---|---|
+| **Unreleased (`main`)** | New web console in `console/`: Overview, Machines (Inspect, Doctor, Plan, Repair preview and apply, Passport, Profiles, Files, Ask, History), Compare as a worker job, and a Cluster page that lists KubeVirt and Kairon VMs with a Platform column; sign-in matches the API (local operator or SSO). The in-guest agent answers the QGA commands FluxVM needs: `guest-ssh-{add,remove,get}-authorized-keys`, `guest-set-user-password` (behind `capabilities.accounts`), `guest-get-vcpus` and `guest-get-memory-blocks`; `guest-suspend-*` now returns an error instead of a fake success. The release workflow publishes the static agent as `guestkitd` from the next tag |
 | **1.3.2** | Offline `guestkit image-audit` and `image-audit-diff`: hardening, boot, identity, network (NET-001..012), cloudinit (CI-001..051), multidisk (MDISK, 2+ disks) and opt-in telecom (TEL-001..013) scopes, SARIF, waivers, baselines, custom rules. See [Offline image audit](docs/features/offline-audit.md) and the [changelog](CHANGELOG.md) |
 | **1.3.1** | Licensing and docs only: Zyvor Production Licence terms and SPDX headers, docs and social cards refreshed; no new commands |
 | **1.3.0** | Supply chain and assurance: `guestkit cve` (OpenVEX/CSAF, EPSS/KEV, offline DB), `attest create|verify` (in-toto/DSSE), secrets scanner v2, `host-check`, `passport show` and `passport diff`, `migrate-assess --explain`, `-o yaml`, and a working `--cache-dir`; Python 3.10 minimum; releases ship tar.gz only |
@@ -114,19 +115,19 @@ CLI, TUI, QEMU, Python, web console, in-guest agent and a GitHub Action.<br>
 
 <div align="center">
 
-<img src="docs/img/ui-00-doctor-demo.png" alt="GuestKit web console — Assurance panel showing a boot score of 78 with ranked findings" width="820">
+<img src="docs/img/console-04-doctor.jpg" alt="GuestKit console: Doctor tab showing a boot score of 74 with a high, a medium and a low finding, each with a fix" width="820">
 
-<sub>Assurance: doctor score 78, a REVIEW decision, and ranked findings with a fix command each.</sub>
+<sub>Doctor: a boot score of 74, the verdict, and ranked findings with a fix for each.</sub>
 
-<img src="docs/img/ui-01-inspect-demo.png" alt="GuestKit web console — Summary with OS identity and inventory counts" width="820">
+<img src="docs/img/console-06-repair.jpg" alt="GuestKit console: Repair tab previewing the operations a repair would make" width="820">
 
-<sub>Summary: OS identity and inventory counts from inspect.</sub>
+<sub>Repair: preview every operation before anything is applied.</sub>
 
-<img src="docs/img/ui-02-landing.png" alt="GuestKit web console — Image Vault landing page" width="820">
+<img src="docs/img/console-08-cluster.jpg" alt="GuestKit console: Cluster page listing KubeVirt and Kairon VMs with a Platform column" width="820">
 
-<sub>Image Vault: import a disk, or try the offline demo.</sub>
+<sub>Cluster: KubeVirt and Kairon VMs side by side, with node, address and guest-agent state.</sub>
 
-<sub>The bundled source-available web console rendering its offline demo data, not a live deployment. Demo videos are in the <a href="docs/gallery.md">gallery</a>.</sub>
+<sub>The web console in `console/`, in its dark theme, rendering sample data from `console/dev/mock-api.mjs`, not a live deployment. More screens and demo videos are in the <a href="docs/gallery.md">gallery</a>.</sub>
 
 </div>
 
@@ -294,6 +295,7 @@ GuestKit is at **v1.3.2** (crates.io `guestkit` is still 0.3.2). The architectur
 |---|---|
 | Pure-Rust parsing: partition tables, filesystem signatures, evidence schema, boot engine, assurance APIs | Shipped |
 | Web UI (`deploy/ui`: inventory, Assurance, Profiles, Files), GHCR `zyvor-ui` | Shipped |
+| New web console (`console/`: Overview, Machines, Compare, Cluster) | On `main`, not yet in a release or image. Tested in a browser against a real zyvor-api and worker; the Kairon machine list was checked against the mock API only |
 | In-process QCOW2 read | Partial: format detection and selective reads; full cluster walk defers to `qemu-nbd` |
 | File access inside guests | Through loop devices / `qemu-nbd` and a host mount, not in-process ext4/NTFS parsers |
 | `guestkit shrink` | Narrow by design: a single/last ext2/3/4 partition, MBR or GPT, no LVM/LUKS; other layouts are reported and left untouched |
