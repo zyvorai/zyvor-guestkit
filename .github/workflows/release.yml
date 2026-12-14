@@ -7,6 +7,9 @@ on:
   push:
     tags:
       - 'v*'
+  # Manual run: only builds the static agent and runs its QGA check (job verify-agent). Nothing is
+  # published; every release job below needs create-release, which is skipped unless a tag was pushed.
+  workflow_dispatch: {}
 
 env:
   CARGO_TERM_COLOR: always
@@ -18,6 +21,7 @@ concurrency:
 jobs:
   create-release:
     name: Create GitHub Release
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -264,16 +268,7 @@ jobs:
         if: matrix.target == 'x86_64-unknown-linux-musl'
         env:
           VERSION: ${{ needs.create-release.outputs.version }}
-        run: |
-          set -euo pipefail
-          # The tarball binary is built without the `agent` feature, so it cannot be the agent. Build the
-          # agent separately (own target dir, the tarball is already made) and prove it speaks QGA.
-          CARGO_TARGET_DIR=target-agent cargo build --release --target x86_64-unknown-linux-musl \
-            --bin guestkit --no-default-features --features guest-inspect,agent
-          install -m 0755 target-agent/x86_64-unknown-linux-musl/release/guestkit dist/guestkitd
-          ./dist/guestkitd --version
-          python3 scripts/check-guestkitd.py ./dist/guestkitd
-          (cd dist && sha256sum guestkitd > guestkitd.sha256)
+        run: scripts/build-guestkitd.sh dist
 
       - name: Upload the plain agent asset
         if: matrix.target == 'x86_64-unknown-linux-musl'
@@ -281,6 +276,35 @@ jobs:
         with:
           fail_on_unmatched_files: true
           files: |
+            dist/guestkitd
+            dist/guestkitd.sha256
+
+  verify-agent:
+    name: Verify the static agent (manual run)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+
+      - name: Install musl tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+
+      - name: Build guestkitd and check it answers QGA
+        run: scripts/build-guestkitd.sh dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: guestkitd
+          path: |
             dist/guestkitd
             dist/guestkitd.sha256
 
