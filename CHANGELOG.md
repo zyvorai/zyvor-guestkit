@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `mount` of an ext* filesystem that was first mounted read-only with `noload` (as `inspect_os()` does) no longer remounts it read-write in place. The kernel cleared `needs_recovery` without replaying the journal, so guest images written afterwards could fail fsck at boot ("needs_recovery flag is clear, but journal has data"). `remount_rw` now checks the mount options with `findmnt` and, for `noload`/`norecovery` or an unknown state, unmounts and mounts fresh so the journal is replayed.
+
 ## [1.3.3] - 2026-12-13
 
 ### Added
