@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- `command_with_mounts` now does what its name says. It was a plain chroot, so `update-grub`/`grub-mkconfig` failed with `grub-probe: error: cannot find a device for / (is /dev mounted?)`. It now bind-mounts the host `/dev`, `/proc` and `/sys` (recursive, made slave so unmounts never propagate to the host) into the guest root for the call and always unmounts them afterwards (also on error or panic, with a lazy-unmount fallback). Mount points that are symlinks are not followed; a bind that fails is skipped with a warning and listed in the error message. The Python signature is unchanged. A SIGKILL of the calling process can still leave the binds behind.
 - `mount` of an ext* filesystem that was first mounted read-only with `noload` (as `inspect_os()` does) no longer remounts it read-write in place. The kernel cleared `needs_recovery` without replaying the journal, so guest images written afterwards could fail fsck at boot ("needs_recovery flag is clear, but journal has data"). `remount_rw` now checks the mount options with `findmnt` and, for `noload`/`norecovery` or an unknown state, unmounts and mounts fresh so the journal is replayed.
 
 ## [1.3.3] - 2026-12-13
