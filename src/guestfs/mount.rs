@@ -24,6 +24,13 @@ pub fn parents_first(mountpoints: HashMap<String, String>) -> Vec<(String, Strin
     mounts
 }
 
+/// True when a mount-option string disables journal/log replay (ext* `noload`,
+/// XFS `norecovery`). Such a mount must never be upgraded in place to rw.
+fn opts_skip_journal_replay(opts: &str) -> bool {
+    opts.split(',')
+        .any(|o| matches!(o.trim(), "noload" | "norecovery"))
+}
+
 /// Append `nodev,nosuid` to mount options for untrusted guest filesystems.
 ///
 /// Without `nodev`, a device node planted in a malicious image (for example
@@ -340,7 +347,18 @@ impl Guestfs {
             ))
         })?;
 
-        if self.exec_remount_rw(&mountpoint).is_ok() {
+        // `mount -o remount,rw` on an ext* mount made with `noload`/`norecovery`
+        // (as mount_ro() does for inspection) makes the kernel clear
+        // needs_recovery WITHOUT replaying the journal; the image is then left
+        // with "needs_recovery flag is clear, but journal has data" and the
+        // guest fails fsck at boot. Only remount in place when the existing
+        // mount did not skip journal replay; otherwise fall through to a fresh
+        // rw mount (which replays it). Unknown options => assume the worst.
+        let skips_replay = self
+            .host_mount_options(&mountpoint)
+            .map(|o| opts_skip_journal_replay(&o))
+            .unwrap_or(true);
+        if !skips_replay && self.exec_remount_rw(&mountpoint).is_ok() {
             return Ok(());
         }
 
@@ -390,6 +408,21 @@ impl Guestfs {
             )));
         }
         Ok(())
+    }
+
+    /// Mount options of the host mount at `mountpoint` (via `findmnt`).
+    fn host_mount_options(&self, mountpoint: &str) -> Result<String> {
+        let output = Command::new("findmnt")
+            .args(["-n", "-o", "OPTIONS", "--target", mountpoint])
+            .output()
+            .map_err(|e| Error::CommandFailed(format!("findmnt failed: {e}")))?;
+        if !output.status.success() {
+            return Err(Error::CommandFailed(format!(
+                "findmnt --target {mountpoint} failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            )));
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
     }
 
     fn host_source_for_mountpoint(&self, mountpoint: &str) -> Result<std::path::PathBuf> {
@@ -1124,6 +1157,14 @@ mod tests {
             .collect();
         let order: Vec<String> = super::parents_first(map).into_iter().map(|m| m.0).collect();
         assert_eq!(order, ["/", "/boot", "/boot/efi"]);
+    }
+
+    #[test]
+    fn noload_and_norecovery_block_in_place_remount() {
+        assert!(opts_skip_journal_replay("ro,noload,nodev,nosuid"));
+        assert!(opts_skip_journal_replay("ro,norecovery,nouuid"));
+        assert!(!opts_skip_journal_replay("ro,relatime,errors=remount-ro"));
+        assert!(!opts_skip_journal_replay("rw,nodev,nosuid"));
     }
 
     #[test]
