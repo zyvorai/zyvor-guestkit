@@ -535,6 +535,12 @@ impl Guestfs {
             }
         }
 
+        // Drop the private self-mount (left behind if the guest was unmounted
+        // one filesystem at a time) before the "still mounted" checks below.
+        if !self.lazy_unmount_used {
+            self.release_mount_root();
+        }
+
         // Step 1.5: Deactivate LVM volume groups
         // This must happen after unmount but before NBD/loop disconnect
         if !self.activated_vgs.is_empty() {
