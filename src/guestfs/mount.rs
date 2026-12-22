@@ -102,6 +102,19 @@ fn is_mount_point(path: &std::path::Path) -> bool {
         .unwrap_or(false)
 }
 
+/// The line of `findmnt` output describing the mount that is actually visible.
+///
+/// A mount root is stacked on its own private bind, so `findmnt` prints one
+/// line per layer, oldest first. Only the last one is the guest filesystem.
+fn topmost_line(output: &str) -> &str {
+    output
+        .lines()
+        .rev()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("")
+}
+
 fn run_mount_tool(program: &str, args: &[&str], path: &std::path::Path) -> Result<()> {
     let mut cmd = if need_sudo() {
         let mut sudo_cmd = Command::new("sudo");
@@ -505,7 +518,7 @@ impl Guestfs {
                 String::from_utf8_lossy(&output.stderr)
             )));
         }
-        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+        Ok(topmost_line(&String::from_utf8_lossy(&output.stdout)).to_string())
     }
 
     fn host_source_for_mountpoint(&self, mountpoint: &str) -> Result<std::path::PathBuf> {
@@ -519,7 +532,7 @@ impl Guestfs {
                 String::from_utf8_lossy(&output.stderr)
             )));
         }
-        let src = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let src = topmost_line(&String::from_utf8_lossy(&output.stdout)).to_string();
         if src.is_empty() {
             return Err(Error::CommandFailed(format!(
                 "findmnt returned empty SOURCE for {mountpoint}"
@@ -1242,6 +1255,15 @@ mod tests {
         assert!(has("/run/guestkit-7-0"));
         assert!(!has("/run/guestkit-7"));
         assert!(!has("/run"));
+    }
+
+    #[test]
+    fn findmnt_output_is_read_from_the_top_of_the_stack() {
+        let source = "tmpfs[/guestkit-7-0]\n/dev/nbd0p1\n";
+        assert_eq!(super::topmost_line(source), "/dev/nbd0p1");
+        let options = "rw,nosuid,nodev\nro,relatime,norecovery\n";
+        assert_eq!(super::topmost_line(options), "ro,relatime,norecovery");
+        assert_eq!(super::topmost_line(""), "");
     }
 
     /// `sudo cargo test --lib -- --ignored private_mount_root`
