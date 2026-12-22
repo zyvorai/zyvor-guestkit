@@ -27,6 +27,42 @@ fn is_debug_enabled() -> bool {
     std::env::var("GUESTKIT_DEBUG").is_ok()
 }
 
+const SYS_BLOCK: &str = "/sys/block";
+/// Time to wait for the kernel to release the device after `qemu-nbd --disconnect`.
+const DISCONNECT_WINDOW: Duration = Duration::from_secs(10);
+/// Extra time to wait after the forced `qemu-nbd -d` retry.
+const DISCONNECT_RETRY_WINDOW: Duration = Duration::from_secs(5);
+const DISCONNECT_POLL_INTERVAL: Duration = Duration::from_millis(200);
+const CHILD_EXIT_WINDOW: Duration = Duration::from_secs(2);
+
+/// Poll `done` every `interval` until it returns true or `timeout` elapses.
+/// Always evaluates `done` at least once (immediately) and once more at the end.
+fn poll_until(timeout: Duration, interval: Duration, mut done: impl FnMut() -> bool) -> bool {
+    let start = std::time::Instant::now();
+    loop {
+        if done() {
+            return true;
+        }
+        let elapsed = start.elapsed();
+        if elapsed >= timeout {
+            return false;
+        }
+        thread::sleep(interval.min(timeout - elapsed));
+    }
+}
+
+/// True when the kernel reports `<sys_block>/<name>` as released: the `size`
+/// attribute is 0 (or gone) and the `pid` attribute is absent.
+fn nbd_sysfs_released(sys_block: &Path, name: &str) -> bool {
+    let dir = sys_block.join(name);
+    if let Ok(s) = std::fs::read_to_string(dir.join("size")) {
+        if s.trim().parse::<u64>().map_or(true, |n| n > 0) {
+            return false;
+        }
+    }
+    !dir.join("pid").exists()
+}
+
 /// Cross-process exclusive lock held for the whole choose-and-connect window.
 ///
 /// Root prefers `/run/guestkit-nbd.lock`; other users the per-user runtime
@@ -649,32 +685,37 @@ impl NbdDevice {
             );
         }
 
-        // Wait for device to be fully disconnected (verify it's no longer connected)
-        for i in 0..20 {
-            if !Self::is_nbd_device_in_use(&self.device_path) {
-                if is_debug_enabled() {
-                    eprintln!(
-                        "[DEBUG NBD] Device {} disconnected after {} attempts",
-                        self.device_path.display(),
-                        i + 1
-                    );
-                }
-                if let Some(mut child) = self.qemu_nbd_process.take() {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                }
-                self.connected = false;
-                return Ok(());
-            }
-            thread::sleep(Duration::from_millis(100));
+        // The kernel tears the device down asynchronously and can take several
+        // seconds on a loaded host, so poll the authoritative sysfs signals
+        // (size == 0 and no `pid` file) over a bounded window before concluding
+        // anything.
+        let sys_block = Path::new(SYS_BLOCK);
+        let dev_name = self
+            .device_path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("")
+            .to_string();
+        let started = std::time::Instant::now();
+
+        if poll_until(DISCONNECT_WINDOW, DISCONNECT_POLL_INTERVAL, || {
+            nbd_sysfs_released(sys_block, &dev_name)
+        }) {
+            log::debug!(
+                "NBD device {} released {:?} after qemu-nbd --disconnect",
+                self.device_path.display(),
+                started.elapsed()
+            );
+            self.finish_disconnect();
+            return Ok(());
         }
 
-        // Device still appears connected after retries - force disconnect one more time
-        if is_debug_enabled() {
-            eprintln!("[DEBUG NBD] Device still connected after 2s, attempting force disconnect");
-        }
-
-        // Try one more disconnect with -d flag (detach)
+        // Still connected after the first window: detach once more, then wait again.
+        log::debug!(
+            "NBD device {} still connected after {:?}, retrying qemu-nbd -d",
+            self.device_path.display(),
+            DISCONNECT_WINDOW
+        );
         let mut cmd = if need_sudo {
             let mut sudo_cmd = Command::new("sudo");
             sudo_cmd.arg("qemu-nbd");
@@ -682,30 +723,50 @@ impl NbdDevice {
         } else {
             Command::new("qemu-nbd")
         };
+        let retry_ok = cmd
+            .arg("-d")
+            .arg(&self.device_path)
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false);
 
-        let _ = cmd.arg("-d").arg(&self.device_path).output();
-
-        // Final check
-        thread::sleep(Duration::from_millis(500));
-        if !Self::is_nbd_device_in_use(&self.device_path) {
-            if is_debug_enabled() {
-                eprintln!(
-                    "[DEBUG NBD] Device {} disconnected after force disconnect",
-                    self.device_path.display()
-                );
-            }
-            if let Some(mut child) = self.qemu_nbd_process.take() {
-                let _ = child.kill();
-                let _ = child.wait();
-            }
-            self.connected = false;
+        if poll_until(DISCONNECT_RETRY_WINDOW, DISCONNECT_POLL_INTERVAL, || {
+            nbd_sysfs_released(sys_block, &dev_name)
+        }) {
+            log::debug!(
+                "NBD device {} released {:?} after retry disconnect",
+                self.device_path.display(),
+                started.elapsed()
+            );
+            self.finish_disconnect();
             return Ok(());
         }
 
-        // Device is still connected - this is a real failure, don't mark as disconnected
+        // Genuinely still connected: this is a real failure, don't mark as disconnected.
+        let pid_info = std::fs::read_to_string(sys_block.join(&dev_name).join("pid"))
+            .map(|p| format!("kernel pid file contains {:?}", p.trim()))
+            .unwrap_or_else(|_| "no kernel pid file".to_string());
+        let size_info = std::fs::read_to_string(sys_block.join(&dev_name).join("size"))
+            .map(|s| format!("size is {} sectors", s.trim()))
+            .unwrap_or_else(|_| "size unreadable".to_string());
         eprintln!(
-            "Warning: NBD device {} may still be connected after disconnect attempts",
-            self.device_path.display()
+            "Warning: NBD device {} is still connected after {:?} \
+             (qemu-nbd --disconnect {}, then qemu-nbd -d {}; {}; {}). \
+             Check for open mounts or processes using it (e.g. `findmnt -S {}`, `fuser -vm {}`) \
+             and run: sudo qemu-nbd --disconnect {}",
+            self.device_path.display(),
+            started.elapsed(),
+            if output.status.success() {
+                "succeeded"
+            } else {
+                "failed"
+            },
+            if retry_ok { "succeeded" } else { "failed" },
+            pid_info,
+            size_info,
+            self.device_path.display(),
+            self.device_path.display(),
+            self.device_path.display(),
         );
 
         // Keep `connected == true` (and keep the qemu-nbd child) so that a retry,
@@ -718,6 +779,22 @@ impl NbdDevice {
             self.device_path.display(),
             self.device_path.display()
         )))
+    }
+
+    /// Reap the qemu-nbd child (if owned) and mark the handle disconnected.
+    fn finish_disconnect(&mut self) {
+        if let Some(mut child) = self.qemu_nbd_process.take() {
+            // After a clean disconnect qemu-nbd exits on its own; give it a moment
+            // before killing.
+            let exited = poll_until(CHILD_EXIT_WINDOW, DISCONNECT_POLL_INTERVAL, || {
+                matches!(child.try_wait(), Ok(Some(_)))
+            });
+            if !exited {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+        }
+        self.connected = false;
     }
 
     /// Get NBD device path
@@ -786,6 +863,82 @@ mod tests {
     use std::time::Duration;
     #[cfg(target_os = "linux")]
     use std::time::Instant;
+
+    #[test]
+    fn test_nbd_sysfs_released_states() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dev = tmp.path().join("nbd0");
+        std::fs::create_dir(&dev).unwrap();
+        std::fs::write(dev.join("size"), "0\n").unwrap();
+        assert!(nbd_sysfs_released(tmp.path(), "nbd0"));
+        std::fs::write(dev.join("size"), "2048\n").unwrap();
+        assert!(!nbd_sysfs_released(tmp.path(), "nbd0"));
+        std::fs::write(dev.join("size"), "0\n").unwrap();
+        std::fs::write(dev.join("pid"), "1234\n").unwrap();
+        assert!(!nbd_sysfs_released(tmp.path(), "nbd0"));
+        std::fs::remove_file(dev.join("pid")).unwrap();
+        assert!(nbd_sysfs_released(tmp.path(), "nbd0"));
+    }
+
+    #[test]
+    fn test_poll_until_released_immediately() {
+        let mut calls = 0;
+        assert!(poll_until(
+            Duration::from_secs(1),
+            Duration::from_millis(5),
+            || {
+                calls += 1;
+                true
+            }
+        ));
+        assert_eq!(calls, 1);
+    }
+
+    #[test]
+    fn test_poll_until_released_after_n_polls() {
+        let mut calls = 0;
+        assert!(poll_until(
+            Duration::from_secs(5),
+            Duration::from_millis(5),
+            || {
+                calls += 1;
+                calls >= 4
+            }
+        ));
+        assert_eq!(calls, 4);
+    }
+
+    #[test]
+    fn test_poll_until_never_released() {
+        let start = std::time::Instant::now();
+        assert!(!poll_until(
+            Duration::from_millis(100),
+            Duration::from_millis(10),
+            || false
+        ));
+        assert!(start.elapsed() >= Duration::from_millis(100));
+        assert!(start.elapsed() < Duration::from_secs(2));
+    }
+
+    #[test]
+    fn test_poll_with_sysfs_released_mid_poll() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dev = tmp.path().join("nbd0");
+        std::fs::create_dir(&dev).unwrap();
+        std::fs::write(dev.join("size"), "2048\n").unwrap();
+        std::fs::write(dev.join("pid"), "42\n").unwrap();
+        let mut n = 0;
+        let released = poll_until(Duration::from_secs(5), Duration::from_millis(5), || {
+            n += 1;
+            if n == 3 {
+                std::fs::write(dev.join("size"), "0\n").unwrap();
+                std::fs::remove_file(dev.join("pid")).unwrap();
+            }
+            nbd_sysfs_released(tmp.path(), "nbd0")
+        });
+        assert!(released);
+        assert_eq!(n, 3);
+    }
 
     #[test]
     fn test_nbd_device_creation() {
