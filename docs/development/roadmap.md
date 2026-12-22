@@ -4,6 +4,7 @@ High-level direction for GuestKit / GuestCtl. Full release notes are in [CHANGEL
 
 ## Shipped (recent)
 
+- **v1.3.4** — Fixes: `command_with_mounts` binds `/dev`, `/proc` and `/sys` into the chroot; no in-place read-write remount over a `noload` ext* mount; the published `guestkitd` is built with the agent feature and checked against QGA.
 - **v1.3.3** — New web console (`console/`), Kairon machines in the cluster list, the QGA commands FluxVM needs (SSH keys, password, vCPUs, memory blocks), and the static agent published as `guestkitd`.
 - **v1.3.2** — Offline `image-audit` and `image-audit-diff`: hardening, boot, identity, network and cloudinit scopes, opt-in telecom scope, SARIF, waivers, baselines, custom rules. See [offline-audit.md](../features/offline-audit.md).
 - **v1.3.1** — Licensing and documentation refresh; no new commands.
