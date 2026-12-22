@@ -105,7 +105,7 @@ impl Guestfs {
             eprintln!("guestfs: readlink {}", path);
         }
 
-        let host_path = self.resolve_guest_path(path)?;
+        let host_path = self.resolve_guest_path_nofollow(path)?;
 
         let link_target = fs::read_link(&host_path)
             .map_err(|e| Error::NotFound(format!("Failed to read symlink {}: {}", path, e)))?;
@@ -122,7 +122,7 @@ impl Guestfs {
             eprintln!("guestfs: ln_s {} {}", target, linkname);
         }
 
-        let linkname_path = self.resolve_guest_path(linkname)?;
+        let linkname_path = self.resolve_guest_path_nofollow(linkname)?;
 
         #[cfg(unix)]
         {
@@ -149,8 +149,8 @@ impl Guestfs {
             eprintln!("guestfs: ln {} {}", target, linkname);
         }
 
-        let target_path = self.resolve_guest_path(target)?;
-        let linkname_path = self.resolve_guest_path(linkname)?;
+        let target_path = self.resolve_guest_path_nofollow(target)?;
+        let linkname_path = self.resolve_guest_path_nofollow(linkname)?;
 
         fs::hard_link(&target_path, &linkname_path)
             .map_err(|e| Error::CommandFailed(format!("Failed to create hard link: {}", e)))
@@ -166,7 +166,7 @@ impl Guestfs {
         }
 
         // Remove existing link if present
-        let linkname_path = self.resolve_guest_path(linkname)?;
+        let linkname_path = self.resolve_guest_path_nofollow(linkname)?;
         let _ = fs::remove_file(&linkname_path); // Ignore errors
 
         self.ln(target, linkname)
@@ -182,7 +182,7 @@ impl Guestfs {
         }
 
         // Remove existing link if present
-        let linkname_path = self.resolve_guest_path(linkname)?;
+        let linkname_path = self.resolve_guest_path_nofollow(linkname)?;
         let _ = fs::remove_file(&linkname_path); // Ignore errors
 
         self.ln_s(target, linkname)

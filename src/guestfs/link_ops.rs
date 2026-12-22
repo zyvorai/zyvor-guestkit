@@ -25,7 +25,7 @@ impl Guestfs {
             eprintln!("guestfs: lreadlink {}", path);
         }
 
-        let host_path = self.resolve_guest_path(path)?;
+        let host_path = self.resolve_guest_path_nofollow(path)?;
 
         let target = std::fs::read_link(&host_path).map_err(Error::Io)?;
 

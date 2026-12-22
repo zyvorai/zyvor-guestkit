@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Operations on a symlink acted on its target: every guest path was resolved through the final component. `is_symlink()` was always false for a working link, `rm(link)` deleted the target, and `ln_s()` onto an existing or dangling link created the link at the old target. `rm`, `rm_f`, `rm_rf`, `ln`, `ln_f`, `ln_s`, `ln_sf`, `mv`, `readlink`, `lreadlink`, `lstat`, `is_symlink`, `get_timezone` and `set_timezone` now keep the last component as is; parent directories are still resolved inside the guest root. This left converted Ubuntu/Debian guests with `/etc/machine-id` pointing at itself.
+
 ## [1.3.4] - 2026-12-22
 
 ### Fixed
