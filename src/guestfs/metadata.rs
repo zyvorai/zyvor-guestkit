@@ -56,7 +56,7 @@ impl Guestfs {
             eprintln!("guestfs: lstat {}", path);
         }
 
-        let host_path = self.resolve_guest_path(path)?;
+        let host_path = self.resolve_guest_path_nofollow(path)?;
         let metadata = fs::symlink_metadata(&host_path).map_err(Error::Io)?;
 
         self.metadata_to_stat(&metadata)
@@ -558,7 +558,7 @@ impl Guestfs {
             eprintln!("guestfs: is_symlink {}", path);
         }
 
-        let host_path = self.resolve_guest_path(path)?;
+        let host_path = self.resolve_guest_path_nofollow(path)?;
 
         // Use symlink_metadata to not follow symlinks
         let metadata = fs::symlink_metadata(&host_path).map_err(Error::Io)?;

@@ -27,7 +27,7 @@ impl Guestfs {
 
         // Check /etc/localtime symlink (modern systemd)
         if self.exists("/etc/localtime")? {
-            let host_path = self.resolve_guest_path("/etc/localtime")?;
+            let host_path = self.resolve_guest_path_nofollow("/etc/localtime")?;
             if let Ok(link_target) = fs::read_link(&host_path) {
                 let target_str = link_target.to_string_lossy();
                 if let Some(tz) = target_str.strip_prefix("/usr/share/zoneinfo/") {

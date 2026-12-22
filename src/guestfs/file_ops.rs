@@ -75,6 +75,19 @@ impl Guestfs {
         resolve_in_root(&root_canonical, guest_path)
     }
 
+    /// Like [`Self::resolve_guest_path`], but the last component is not
+    /// followed. Operations on a link itself (`rm`, `ln_s`, `readlink`,
+    /// `is_symlink`, ...) must use this, or they act on the link's target.
+    pub(crate) fn resolve_guest_path_nofollow(&self, guest_path: &str) -> Result<PathBuf> {
+        PathValidator::validate_fs_path(guest_path)?;
+        let root_canonical = PathBuf::from(self.find_root_mountpoint()?)
+            .canonicalize()
+            .map_err(|e| {
+                Error::InvalidState(format!("Failed to canonicalize mount root: {}", e))
+            })?;
+        resolve_in_root_nofollow(&root_canonical, guest_path)
+    }
+
     /// Check if path is a file
     ///
     pub fn is_file(&mut self, path: &str) -> Result<bool> {
@@ -557,8 +570,12 @@ impl Guestfs {
             eprintln!("guestfs: mv {} {}", src, dest);
         }
 
-        let src_path = self.resolve_guest_path(src)?;
-        let dest_path = self.resolve_guest_path(dest)?;
+        let src_path = self.resolve_guest_path_nofollow(src)?;
+        let mut dest_path = self.resolve_guest_path(dest)?;
+        if !dest_path.is_dir() {
+            // Replace a destination link itself, not what it points at.
+            dest_path = self.resolve_guest_path_nofollow(dest)?;
+        }
 
         fs::rename(&src_path, &dest_path)
             .map_err(|e| Error::CommandFailed(format!("Failed to move {} to {}: {}", src, dest, e)))
@@ -851,13 +868,13 @@ impl Guestfs {
             eprintln!("guestfs: rm {}", path);
         }
 
-        let host_path = self.resolve_guest_path(path)?;
+        let host_path = self.resolve_guest_path_nofollow(path)?;
 
-        if !host_path.exists() {
+        let Ok(meta) = fs::symlink_metadata(&host_path) else {
             return Err(Error::NotFound(format!("File not found: {}", path)));
-        }
+        };
 
-        if host_path.is_dir() {
+        if meta.is_dir() {
             return Err(Error::InvalidOperation(format!(
                 "Cannot rm directory (use rmdir or rm_rf): {}",
                 path
@@ -898,14 +915,14 @@ impl Guestfs {
             eprintln!("guestfs: rm_rf {}", path);
         }
 
-        let host_path = self.resolve_guest_path(path)?;
+        let host_path = self.resolve_guest_path_nofollow(path)?;
 
-        if !host_path.exists() {
+        let Ok(meta) = fs::symlink_metadata(&host_path) else {
             // rm_rf doesn't error if path doesn't exist (like shell rm -rf)
             return Ok(());
-        }
+        };
 
-        if host_path.is_dir() {
+        if meta.is_dir() {
             fs::remove_dir_all(&host_path).map_err(Error::Io)
         } else {
             fs::remove_file(&host_path).map_err(Error::Io)
@@ -957,6 +974,16 @@ pub(crate) fn read_regular_file(path: &Path, max: u64) -> std::io::Result<Vec<u8
         ));
     }
     Ok(buf)
+}
+
+/// [`resolve_in_root`] for the parent directory, with the final component kept
+/// as-is so a symlink there is not followed.
+pub(crate) fn resolve_in_root_nofollow(root: &Path, guest_path: &str) -> Result<PathBuf> {
+    let path = Path::new(guest_path);
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+        return resolve_in_root(root, guest_path);
+    };
+    Ok(resolve_in_root(root, &parent.to_string_lossy())?.join(name))
 }
 
 pub(crate) fn resolve_in_root(root: &Path, guest_path: &str) -> Result<PathBuf> {
@@ -1131,6 +1158,43 @@ mod tests {
         assert!(!guest_path_exists(root, "/bin/dangling"));
         assert!(!guest_path_exists(root, "/bin/loop"));
         assert!(!guest_path_exists(root, "/etc/missing"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn link_operations_act_on_the_link_not_its_target() {
+        use crate::guestfs::handle::GuestfsState;
+        use std::os::unix::fs::symlink;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        fs::create_dir_all(root.join("etc")).unwrap();
+        fs::create_dir_all(root.join("var/lib/dbus")).unwrap();
+        fs::write(root.join("etc/machine-id"), b"abc\n").unwrap();
+        symlink("/etc/machine-id", root.join("var/lib/dbus/machine-id")).unwrap();
+
+        let mut g = Guestfs::new().unwrap();
+        g.mount_root = Some(root.clone());
+        g.mounted
+            .insert("/dev/sda1".into(), root.display().to_string());
+        g.state = GuestfsState::Ready;
+
+        let dbus = "/var/lib/dbus/machine-id";
+        assert!(g.is_symlink(dbus).unwrap());
+        assert_eq!(g.readlink(dbus).unwrap(), "/etc/machine-id");
+        assert!(g.is_file(dbus).unwrap(), "is_file still follows");
+
+        g.rm(dbus).unwrap();
+        assert!(root.join("etc/machine-id").is_file(), "target must survive");
+        g.ln_s("/etc/machine-id", dbus).unwrap();
+        g.ln_sf("/etc/machine-id", dbus).unwrap();
+        assert!(!g.is_symlink("/etc/machine-id").unwrap(), "no self-loop");
+        g.rm_rf(dbus).unwrap();
+        assert!(root.join("etc/machine-id").is_file());
+
+        // A dangling link can still be removed.
+        symlink("/nowhere", root.join("etc/dangling")).unwrap();
+        g.rm("/etc/dangling").unwrap();
+        assert!(fs::symlink_metadata(root.join("etc/dangling")).is_err());
     }
 
     #[test]
