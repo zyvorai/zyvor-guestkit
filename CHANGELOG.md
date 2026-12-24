@@ -7,13 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.4] - 2026-12-24
+
 ### Fixed
 - Guest mounts leaked into other mount namespaces on hosts where `/run` is shared (any systemd host). After `command_with_mounts`, `umount_all` could not reach the copies, so the guest filesystem stayed mounted while the NBD device was disconnected: shutdown took about 30 s, warned that `/dev/nbdN` was still connected, and left ext4 images with `needs_recovery` set. The mount root is now a private mount.
 - Operations on a symlink acted on its target: every guest path was resolved through the final component. `is_symlink()` was always false for a working link, `rm(link)` deleted the target, and `ln_s()` onto an existing or dangling link created the link at the old target. `rm`, `rm_f`, `rm_rf`, `ln`, `ln_f`, `ln_s`, `ln_sf`, `mv`, `readlink`, `lreadlink`, `lstat`, `is_symlink`, `get_timezone` and `set_timezone` now keep the last component as is; parent directories are still resolved inside the guest root. This left converted Ubuntu/Debian guests with `/etc/machine-id` pointing at itself.
-
-## [1.3.4] - 2026-12-22
-
-### Fixed
+- Guest agent in KubeVirt guests: `guest-info` now lists commands as objects and `guest-get-timezone` returns `offset`, so virt-launcher and libvirt parse both; `guest-get-load` is implemented.
+- The `guestkitd` service may use `AF_NETLINK`, so `ip addr` works and guests report their IP addresses.
+- The example `zeus_url` is commented out and treated as unset, so agents no longer fail a push every minute.
 - `command_with_mounts` now does what its name says. It was a plain chroot, so `update-grub`/`grub-mkconfig` failed with `grub-probe: error: cannot find a device for / (is /dev mounted?)`. It now bind-mounts the host `/dev`, `/proc` and `/sys` (recursive, made slave so unmounts never propagate to the host) into the guest root for the call and always unmounts them afterwards (also on error or panic, with a lazy-unmount fallback). Mount points that are symlinks are not followed; a bind that fails is skipped with a warning and listed in the error message. The Python signature is unchanged. A SIGKILL of the calling process can still leave the binds behind.
 - `mount` of an ext* filesystem that was first mounted read-only with `noload` (as `inspect_os()` does) no longer remounts it read-write in place. The kernel cleared `needs_recovery` without replaying the journal, so guest images written afterwards could fail fsck at boot ("needs_recovery flag is clear, but journal has data"). `remount_rw` now checks the mount options with `findmnt` and, for `noload`/`norecovery` or an unknown state, unmounts and mounts fresh so the journal is replayed.
 
