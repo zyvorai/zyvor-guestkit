@@ -54,14 +54,21 @@ pub fn load_config() -> ZeusPushConfig {
             DEFAULT_CONFIG.to_string()
         }
     });
-    if Path::new(&path).exists() {
+    let mut config: ZeusPushConfig = if Path::new(&path).exists() {
         std::fs::read_to_string(&path)
             .ok()
             .and_then(|s| toml::from_str(&s).ok())
             .unwrap_or_default()
     } else {
         ZeusPushConfig::default()
-    }
+    };
+    config.zeus_url = config.zeus_url.filter(|u| !is_placeholder_url(u));
+    config
+}
+
+/// The example URL older releases installed as a live setting; pushing to it only fails.
+fn is_placeholder_url(url: &str) -> bool {
+    url.trim().trim_end_matches('/') == "https://zeus.example.com"
 }
 
 #[derive(Debug, Serialize)]
@@ -436,5 +443,17 @@ fn recent_systemd_events(limit: usize) -> Vec<guestkit_agent_protocol::SystemdEv
     {
         let _ = limit;
         Vec::new()
+    }
+}
+
+#[cfg(test)]
+mod placeholder_tests {
+    use super::is_placeholder_url;
+
+    #[test]
+    fn only_the_example_url_is_a_placeholder() {
+        assert!(is_placeholder_url("https://zeus.example.com"));
+        assert!(is_placeholder_url("https://zeus.example.com/"));
+        assert!(!is_placeholder_url("https://zeus.internal:30160"));
     }
 }

@@ -28,7 +28,8 @@ ProtectKernelLogs=true
 ProtectControlGroups=true
 ProtectClock=true
 ProtectProc=invisible
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_VSOCK
+# AF_NETLINK: `ip addr` needs it, without it guests report no IP addresses.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_VSOCK AF_NETLINK
 RestrictNamespaces=true
 RestrictSUIDSGID=true
 RestrictRealtime=true

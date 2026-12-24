@@ -66,6 +66,7 @@ pub fn handle(bytes: &[u8]) -> Vec<u8> {
         "guest-get-users" => guest_get_users(),
         "guest-get-timezone" => guest_get_timezone(),
         "guest-get-time" => guest_get_time(),
+        "guest-get-load" => guest_get_load(),
         "guest-set-time" => guest_set_time(&args),
         "guest-fstrim" => guest_fstrim(),
         "guest-fsfreeze-status" => guest_fsfreeze_status(),
@@ -178,60 +179,70 @@ fn guest_sync_delimited(args: &Value) -> Result<Value, String> {
     Ok(json!(args.get("id").and_then(|v| v.as_i64()).unwrap_or(0)))
 }
 
+/// Commands advertised by `guest-info`.
+const SUPPORTED_COMMANDS: &[&str] = &[
+    "guest-ping",
+    "guest-sync",
+    "guest-sync-delimited",
+    "guest-info",
+    "guest-get-osinfo",
+    "guest-get-fsinfo",
+    "guest-get-users",
+    "guest-get-timezone",
+    "guest-get-time",
+    "guest-set-time",
+    "guest-fstrim",
+    "guest-fsfreeze-status",
+    "guest-fsfreeze-freeze",
+    "guest-fsfreeze-thaw",
+    "guest-network-get-interfaces",
+    "guest-get-host-name",
+    "guest-exec",
+    "guest-exec-status",
+    "guest-shutdown",
+    "guest-reboot",
+    "guest-get-vcpus",
+    "guest-get-memory-blocks",
+    "guest-get-load",
+    "guest-set-user-password",
+    "guest-ssh-add-authorized-keys",
+    "guest-ssh-remove-authorized-keys",
+    "guest-ssh-get-authorized-keys",
+    "guestkit-rpc",
+    "guestkit-get-evidence",
+    "guestkit-doctor",
+    "guestkit-get-capabilities",
+    "guestkit-get-version",
+    "guestkit-run-fix-plan",
+    "guestkit-migrate-score",
+    "guestkit-get-metrics",
+    "guestkit-get-filesystem",
+    "guestkit-get-guest-health",
+    "guestkit-get-guest-info",
+    "guestkit-get-systemd-units",
+    "guestkit-get-systemd-unit",
+    "guestkit-get-systemd-events",
+    "guestkit-get-processes",
+    "guestkit-get-journal-slice",
+    "guestkit-get-failed-units",
+    "guestkit-get-boot-analysis",
+    "guestkit-exec",
+    "guestkit-enable-rdp",
+    "guestkit-disable-rdp",
+];
+
 fn guest_info() -> Value {
     // KubeVirt probes guest-info.version and rejects non-semver strings; report a current
     // qemu-ga release while GuestKit identity lives in guest-get-osinfo / JSON-RPC metadata.
+    // Each command is an object (QAPI GuestAgentCommandInfo): KubeVirt fails to parse the
+    // whole reply if they are bare strings.
+    let commands: Vec<Value> = SUPPORTED_COMMANDS
+        .iter()
+        .map(|name| json!({ "name": name, "enabled": true, "success-response": true }))
+        .collect();
     json!({
         "version": "6.2.0",
-        "supported_commands": [
-            "guest-ping",
-            "guest-sync",
-            "guest-sync-delimited",
-            "guest-info",
-            "guest-get-osinfo",
-            "guest-get-fsinfo",
-            "guest-get-users",
-            "guest-get-timezone",
-            "guest-get-time",
-            "guest-set-time",
-            "guest-fstrim",
-            "guest-fsfreeze-status",
-            "guest-fsfreeze-freeze",
-            "guest-fsfreeze-thaw",
-            "guest-network-get-interfaces",
-            "guest-get-host-name",
-            "guest-exec",
-            "guest-exec-status",
-            "guest-shutdown",
-            "guest-reboot",
-            "guest-get-vcpus",
-            "guest-get-memory-blocks",
-            "guest-set-user-password",
-            "guest-ssh-add-authorized-keys",
-            "guest-ssh-remove-authorized-keys",
-            "guest-ssh-get-authorized-keys",
-            "guestkit-rpc",
-            "guestkit-get-evidence",
-            "guestkit-doctor",
-            "guestkit-get-capabilities",
-            "guestkit-get-version",
-            "guestkit-run-fix-plan",
-            "guestkit-migrate-score",
-            "guestkit-get-metrics",
-            "guestkit-get-filesystem",
-            "guestkit-get-guest-health",
-            "guestkit-get-guest-info",
-            "guestkit-get-systemd-units",
-            "guestkit-get-systemd-unit",
-            "guestkit-get-systemd-events",
-            "guestkit-get-processes",
-            "guestkit-get-journal-slice",
-            "guestkit-get-failed-units",
-            "guestkit-get-boot-analysis",
-            "guestkit-exec",
-            "guestkit-enable-rdp",
-            "guestkit-disable-rdp"
-        ],
+        "supported_commands": commands,
         "supported_events": []
     })
 }
@@ -463,7 +474,25 @@ fn guest_get_timezone() -> Result<Value, String> {
                 .map(|s| s.trim().to_string())
         })
         .unwrap_or_else(|| "UTC".into());
-    Ok(json!({ "timezone": tz }))
+    // QAPI GuestTimezone: `offset` (seconds east of UTC) is required, libvirt rejects a
+    // reply without it.
+    let offset = chrono::Local::now().offset().local_minus_utc();
+    Ok(json!({ "zone": tz, "offset": offset }))
+}
+
+fn guest_get_load() -> Result<Value, String> {
+    let text =
+        std::fs::read_to_string("/proc/loadavg").map_err(|e| format!("/proc/loadavg: {e}"))?;
+    parse_loadavg(&text).ok_or_else(|| "cannot parse /proc/loadavg".to_string())
+}
+
+fn parse_loadavg(text: &str) -> Option<Value> {
+    let mut fields = text.split_whitespace().map(|f| f.parse::<f64>().ok());
+    Some(json!({
+        "load1m": fields.next()??,
+        "load5m": fields.next()??,
+        "load15m": fields.next()??
+    }))
 }
 
 fn guest_get_time() -> Result<Value, String> {
@@ -1041,6 +1070,32 @@ mod qga_new_command_tests {
 
     fn run(cmd: &str) -> Value {
         serde_json::from_slice(&handle(format!(r#"{{"execute":"{cmd}"}}"#).as_bytes())).unwrap()
+    }
+
+    #[test]
+    fn guest_info_commands_are_objects() {
+        let v = run("guest-info");
+        let commands = v["return"]["supported_commands"].as_array().unwrap();
+        assert!(!commands.is_empty());
+        for c in commands {
+            assert!(c["name"].is_string(), "{c}");
+            assert_eq!(c["enabled"], true, "{c}");
+            assert!(c["success-response"].is_boolean(), "{c}");
+        }
+    }
+
+    #[test]
+    fn timezone_has_zone_and_offset() {
+        let v = run("guest-get-timezone");
+        assert!(v["return"]["zone"].is_string(), "{v}");
+        assert!(v["return"]["offset"].is_i64(), "{v}");
+    }
+
+    #[test]
+    fn loadavg_is_parsed_into_qga_fields() {
+        let v = parse_loadavg("0.50 1.25 2.00 1/100 4242\n").unwrap();
+        assert_eq!(v, json!({ "load1m": 0.5, "load5m": 1.25, "load15m": 2.0 }));
+        assert!(parse_loadavg("garbage").is_none());
     }
 
     #[test]
