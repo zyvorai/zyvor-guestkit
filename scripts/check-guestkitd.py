@@ -39,7 +39,7 @@ def main() -> int:
                 failures.append("guest-ping got no return")
             info = ask({"execute": "guest-info"}).get("return", {})
             for cmd in ("guest-ssh-add-authorized-keys", "guest-get-vcpus", "guest-set-user-password"):
-                if cmd not in info.get("supported_commands", []):
+                if cmd not in [c["name"] for c in info.get("supported_commands", [])]:
                     failures.append(f"{cmd} missing from guest-info")
     finally:
         agent.terminate()

@@ -1,7 +1,8 @@
 # Zeus VM Tools guest agent — Windows configuration
 # Installed to C:\ProgramData\zyvor\guest-agent.toml
 
-zeus_url = "https://zeus.example.com"
+# Set to your Zeus server to enable pushing health reports.
+# zeus_url = "https://zeus.example.com"
 interval_secs = 60
 # bootstrap_token = "..."
 # cert_path = "C:\\ProgramData\\zyvor\\agent.crt"
