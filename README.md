@@ -10,6 +10,8 @@
 
 </div>
 
+<p align="center"><b>Find the boot failure while the VM is still off.</b></p>
+
 ![GuestKit console: the Doctor tab with a boot score and ranked findings, each with a fix](docs/img/console-04-doctor.jpg)
 
 <a id="see-it-in-action"></a><a id="-see-it-in-action"></a>
@@ -37,14 +39,54 @@ Release tarball, the PyPI package `zyvor-guestkit` and uninstall: [Install optio
 
 ## What you get
 
-| Feature | What it does |
-|---|---|
-| **Doctor** | A boot-readiness score with a root-cause chain for each blocker. |
-| **Repair** | Fix plans you can read, applied with backups and rollback; never implicit. |
-| **Migration assurance** | `migrate-plan`, day-0 packs, dependency-aware fleet waves, a CI gate and a signed Cutover Passport. |
-| **Image audit** | Static hardening, boot, identity, network and cloud-init checks, with SARIF output. [Offline audit](docs/features/offline-audit.md) |
-| **Surfaces** | CLI, TUI, Python, web console, in-guest agent and a GitHub Action. |
-| **MCP server** | Read-only evidence tools for one disk image. [MCP](docs/guides/MCP.md) |
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**Doctor**
+
+A boot-readiness score with a root-cause chain for each blocker.
+
+</td>
+<td width="33%" valign="top">
+
+**Repair**
+
+Fix plans you can read, applied with backups and rollback; never implicit.
+
+</td>
+<td width="33%" valign="top">
+
+**Migration assurance**
+
+`migrate-plan`, day-0 packs, dependency-aware fleet waves, a CI gate and a signed Cutover Passport.
+
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+
+**Image audit**
+
+Static hardening, boot, identity, network and cloud-init checks, with SARIF output. [Offline audit](docs/features/offline-audit.md)
+
+</td>
+<td width="33%" valign="top">
+
+**Surfaces**
+
+CLI, TUI, Python, web console, in-guest agent and a GitHub Action.
+
+</td>
+<td width="33%" valign="top">
+
+**MCP server**
+
+Read-only evidence tools for one disk image. [MCP](docs/guides/MCP.md)
+
+</td>
+</tr>
+</table>
 
 Opening disks is Linux only, and `image-audit` does not read LVM or LUKS inner filesystems. The GHCR web stack is for evaluation only: it is unauthenticated, so keep it on localhost. [Status by area](docs/OVERVIEW.md#maturity)
 
