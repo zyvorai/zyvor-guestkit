@@ -498,9 +498,9 @@ mod tests {
             assert!(g.context().contains("skipped: [/proc"));
         }
         let log = rel(&ops, &root);
-        assert!(log.contains(&"umount dev".to_string()));
-        assert!(log.contains(&"umount sys".to_string()));
-        assert!(!log.contains(&"umount proc".to_string()));
+        assert!(log.iter().any(|i| i == "umount dev"));
+        assert!(log.iter().any(|i| i == "umount sys"));
+        assert!(!log.iter().any(|i| i == "umount proc"));
         let _ = std::fs::remove_dir_all(&root);
     }
 

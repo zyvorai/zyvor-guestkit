@@ -457,8 +457,8 @@ mod tests {
             .iter()
             .filter_map(|f| f.location.clone())
             .collect();
-        assert!(locs.contains(&"/etc/app.conf:2".to_string()));
-        assert!(locs.contains(&"/etc/app.conf:4".to_string()));
+        assert!(locs.iter().any(|i: &String| i == "/etc/app.conf:2"));
+        assert!(locs.iter().any(|i: &String| i == "/etc/app.conf:4"));
         let json = serde_json::to_string(&r).unwrap();
         assert!(!json.contains("hunter2"));
     }

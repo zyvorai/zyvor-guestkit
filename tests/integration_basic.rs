@@ -108,7 +108,7 @@ fn test_filesystem_creation_and_mount() -> Result<(), Box<dyn std::error::Error>
 
     // Verify it's mounted
     let mounts = g.mounts()?;
-    assert!(mounts.contains(&"/dev/sda1".to_string()));
+    assert!(mounts.iter().any(|i: &String| i == "/dev/sda1"));
 
     // Unmount
     g.umount("/")?;
@@ -157,8 +157,8 @@ fn test_file_operations() -> Result<(), Box<dyn std::error::Error>> {
 
     // Test file listing
     let files = g.ls("/")?;
-    assert!(files.contains(&"test.txt".to_string()));
-    assert!(files.contains(&"data".to_string()));
+    assert!(files.iter().any(|i: &String| i == "test.txt"));
+    assert!(files.iter().any(|i: &String| i == "data"));
 
     // Test file deletion
     g.rm("/test.txt")?;

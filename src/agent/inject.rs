@@ -770,9 +770,7 @@ KmdfLibraryVersion = 1.15
         assert_eq!(m.error_control, 1);
         assert_eq!(m.kmdf_version.as_deref(), Some("1.15"));
         // Hardware IDs are upper-cased and de-duplicated per exact string.
-        assert!(m
-            .hardware_ids
-            .contains(&"PCI\\VEN_1AF4&DEV_1043".to_string()));
+        assert!(m.hardware_ids.iter().any(|i| i == "PCI\\VEN_1AF4&DEV_1043"));
         assert!(m.hardware_ids.iter().all(|h| h == &h.to_ascii_uppercase()));
     }
 

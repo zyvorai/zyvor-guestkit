@@ -76,8 +76,41 @@ enum AgentChannelArg {
     Stdio,
 }
 
+// Commands are split into groups because `derive(Subcommand)` builds every variant of an
+// enum in one function, and a single enum of this size needs a stack frame too large for
+// unoptimized builds. The groups are flattened, so the command line is unaffected.
 #[derive(Subcommand)]
 enum Commands {
+    #[command(flatten)]
+    Group1(CommandGroup1),
+    #[command(flatten)]
+    Group2(CommandGroup2),
+    #[command(flatten)]
+    Group3(CommandGroup3),
+    #[command(flatten)]
+    Group4(CommandGroup4),
+    #[command(flatten)]
+    Group5(CommandGroup5),
+    #[command(flatten)]
+    Group6(CommandGroup6),
+    #[command(flatten)]
+    Group7(CommandGroup7),
+    #[command(flatten)]
+    Group8(CommandGroup8),
+    #[command(flatten)]
+    Group9(CommandGroup9),
+    #[command(flatten)]
+    Group10(CommandGroup10),
+    #[command(flatten)]
+    Group11(CommandGroup11),
+    #[command(flatten)]
+    Group12(CommandGroup12),
+    #[command(flatten)]
+    Group13(CommandGroup13),
+}
+
+#[derive(Subcommand)]
+enum CommandGroup1 {
     /// Inspect a disk image and display OS information
     Inspect {
         /// Disk image path
@@ -260,7 +293,10 @@ enum Commands {
         #[arg(short, long)]
         output: PathBuf,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup2 {
     /// Convert disk image format
     Convert {
         /// Source disk image path
@@ -448,7 +484,10 @@ enum Commands {
         #[arg(short = 'A', long)]
         show_all: bool,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup3 {
     /// Search for files by name or pattern
     #[command(alias = "find")]
     Search {
@@ -618,7 +657,10 @@ enum Commands {
         #[arg(long)]
         description: Option<String>,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup4 {
     /// Compare specific files between disk images
     DiffFiles {
         /// First disk image
@@ -789,7 +831,10 @@ enum Commands {
         #[arg(short = 'r', long)]
         report: bool,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup5 {
     /// AI-powered deep analysis with insights
     Analyze {
         /// Disk image path
@@ -977,7 +1022,10 @@ enum Commands {
         #[arg(long)]
         quarantine: bool,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup6 {
     /// System health and diagnostics
     Health {
         /// Disk image path
@@ -1155,7 +1203,10 @@ enum Commands {
         #[arg(short = 'S', long)]
         summary: bool,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup7 {
     /// Validate disk image against policy
     Validate {
         /// Disk image path
@@ -1349,7 +1400,10 @@ enum Commands {
         #[arg(long, value_name = "PATH")]
         agent_unit: Option<PathBuf>,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup8 {
     /// System hardening configuration
     Harden {
         /// Disk image path
@@ -1529,7 +1583,10 @@ enum Commands {
         #[arg(short = 'e', long)]
         export: Option<PathBuf>,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup9 {
     /// Golden image template validation
     Template {
         /// Disk image path
@@ -1721,7 +1778,10 @@ enum Commands {
         #[arg(short, long)]
         limit: Option<usize>,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup10 {
     /// Analyze systemd services and dependencies
     #[command(name = "systemd-services")]
     SystemdServices {
@@ -1883,7 +1943,7 @@ enum Commands {
     CommandCatalog,
 
     /// Manage fix plans (preview, validate, export, apply)
-    Plan(PlanCommand),
+    Plan(Box<PlanCommand>),
 
     /// Bootability prediction — will this VM survive first boot?
     #[command(
@@ -1913,7 +1973,10 @@ enum Commands {
         #[arg(long, value_name = "SCORE")]
         fail_below: Option<u8>,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup11 {
     /// MCP server over stdio for a single VM — read-only evidence tools,
     /// same 6 as the AI copilot, for external MCP hosts (requires --features mcp)
     #[cfg(feature = "mcp")]
@@ -2078,7 +2141,10 @@ enum Commands {
         #[command(subcommand)]
         action: VirtioWinAction,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup12 {
     /// First-boot attestation: offline doctor + optional live QGA ping
     Firstboot {
         /// Offline disk image (qcow2/raw/…)
@@ -2198,7 +2264,10 @@ enum Commands {
         #[arg(long, value_name = "FILE")]
         sbom_new: Option<PathBuf>,
     },
+}
 
+#[derive(Subcommand)]
+enum CommandGroup13 {
     /// Diff two SBOMs (SPDX, CycloneDX, or GuestKit inventory JSON)
     #[command(name = "sbom-diff")]
     SbomDiff {
@@ -2902,7 +2971,7 @@ pub fn run() -> anyhow::Result<()> {
     };
 
     match command {
-        Commands::Inspect {
+        Commands::Group1(CommandGroup1::Inspect {
             image,
             output,
             profile,
@@ -2916,7 +2985,7 @@ pub fn run() -> anyhow::Result<()> {
             include_network: _,
             depth: _,
             save_report: _,
-        } => {
+        }) => {
             use crate::cli::formatters::OutputFormat;
             let output_format = output
                 .as_ref()
@@ -2937,11 +3006,11 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Diff {
+        Commands::Group1(CommandGroup1::Diff {
             image1,
             image2,
             output,
-        } => {
+        }) => {
             use crate::cli::formatters::OutputFormat;
             let output_format = output
                 .as_ref()
@@ -2952,11 +3021,11 @@ pub fn run() -> anyhow::Result<()> {
             diff_images(&image1, &image2, cli.verbose, output_format)?;
         }
 
-        Commands::Compare { baseline, images } => {
+        Commands::Group1(CommandGroup1::Compare { baseline, images }) => {
             compare_images(&baseline, &images, cli.verbose)?;
         }
 
-        Commands::List {
+        Commands::Group1(CommandGroup1::List {
             image,
             path,
             recursive,
@@ -2968,7 +3037,7 @@ pub fn run() -> anyhow::Result<()> {
             filter,
             directories_only,
             limit,
-        } => {
+        }) => {
             list_files_enhanced(
                 &image,
                 &path,
@@ -2985,7 +3054,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Extract {
+        Commands::Group1(CommandGroup1::Extract {
             image,
             guest_path,
             output,
@@ -2994,7 +3063,7 @@ pub fn run() -> anyhow::Result<()> {
             force,
             progress,
             verify,
-        } => {
+        }) => {
             extract_file_enhanced(
                 &image,
                 &guest_path,
@@ -3008,41 +3077,41 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Execute { image, command } => {
+        Commands::Group1(CommandGroup1::Execute { image, command }) => {
             execute_command(&image, &command, cli.verbose)?;
         }
 
-        Commands::Backup {
+        Commands::Group1(CommandGroup1::Backup {
             image,
             path,
             output,
-        } => {
+        }) => {
             backup_files(&image, &path, &output, cli.verbose)?;
         }
 
-        Commands::Create { path, size, format } => {
+        Commands::Group2(CommandGroup2::Create { path, size, format }) => {
             create_disk(&path, size, &format, cli.verbose)?;
         }
 
-        Commands::Check { image, device } => {
+        Commands::Group2(CommandGroup2::Check { image, device }) => {
             check_filesystem(&image, device, cli.verbose)?;
         }
 
-        Commands::Usage { image } => {
+        Commands::Group2(CommandGroup2::Usage { image }) => {
             show_disk_usage(&image, cli.verbose)?;
         }
 
-        Commands::Shrink {
+        Commands::Group2(CommandGroup2::Shrink {
             image,
             dry_run,
             min_ratio,
             headroom_pct,
             json,
-        } => {
+        }) => {
             shrink_command(&image, dry_run, min_ratio, headroom_pct, json, cli.verbose)?;
         }
 
-        Commands::Convert {
+        Commands::Group2(CommandGroup2::Convert {
             source,
             output,
             format,
@@ -3054,7 +3123,7 @@ pub fn run() -> anyhow::Result<()> {
             preallocate: _,
             compression_level: _,
             buffer_size: _,
-        } => {
+        }) => {
             log::info!("Converting {} -> {}", source.display(), output.display());
 
             let converter = DiskConverter::new();
@@ -3080,26 +3149,26 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::Detect { image } => {
+        Commands::Group2(CommandGroup2::Detect { image }) => {
             let converter = DiskConverter::new();
             let format = converter.detect_format(&image)?;
 
             println!("Detected format: {}", format.as_str());
         }
 
-        Commands::Info { image } => {
+        Commands::Group2(CommandGroup2::Info { image }) => {
             let converter = DiskConverter::new();
             let info = converter.get_info(&image)?;
 
             println!("{}", serde_json::to_string_pretty(&info)?);
         }
 
-        Commands::InspectBatch {
+        Commands::Group2(CommandGroup2::InspectBatch {
             images,
             parallel,
             output,
             no_cache,
-        } => {
+        }) => {
             use crate::cli::formatters::OutputFormat;
             let output_format = output
                 .as_ref()
@@ -3116,7 +3185,7 @@ pub fn run() -> anyhow::Result<()> {
             )?; // Cache enabled by default
         }
 
-        Commands::CacheClear => {
+        Commands::Group2(CommandGroup2::CacheClear) => {
             use crate::cli::cache::InspectionCache;
             let cache = InspectionCache::new()?;
             let count = cache.clear_all()?;
@@ -3124,7 +3193,7 @@ pub fn run() -> anyhow::Result<()> {
             println!("✓ Cleared {} cached inspection results", count);
         }
 
-        Commands::CacheStats => {
+        Commands::Group2(CommandGroup2::CacheStats) => {
             use crate::cli::cache::InspectionCache;
             let cache = InspectionCache::new()?;
             let stats = cache.stats()?;
@@ -3134,29 +3203,29 @@ pub fn run() -> anyhow::Result<()> {
             println!("  Total Size: {}", stats.size_human());
         }
 
-        Commands::Filesystems { image, detailed } => {
+        Commands::Group2(CommandGroup2::Filesystems { image, detailed }) => {
             list_filesystems(&image, detailed, cli.verbose)?;
         }
 
-        Commands::Packages {
+        Commands::Group2(CommandGroup2::Packages {
             image,
             filter,
             limit,
             json,
-        } => {
+        }) => {
             list_packages(&image, filter, limit, json, cli.verbose)?;
         }
 
-        Commands::Cat {
+        Commands::Group2(CommandGroup2::Cat {
             image,
             path,
             line_numbers,
             show_all,
-        } => {
+        }) => {
             cat_file_enhanced(&image, &path, line_numbers, show_all, cli.verbose)?;
         }
 
-        Commands::Search {
+        Commands::Group3(CommandGroup3::Search {
             image,
             pattern,
             path,
@@ -3166,7 +3235,7 @@ pub fn run() -> anyhow::Result<()> {
             file_type,
             max_depth,
             limit,
-        } => {
+        }) => {
             search_command(
                 &image,
                 &pattern,
@@ -3181,7 +3250,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Grep {
+        Commands::Group3(CommandGroup3::Grep {
             image,
             pattern,
             path,
@@ -3193,7 +3262,7 @@ pub fn run() -> anyhow::Result<()> {
             before_context,
             after_context,
             max_count,
-        } => {
+        }) => {
             grep_command(
                 &image,
                 &pattern,
@@ -3210,24 +3279,24 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Hash {
+        Commands::Group3(CommandGroup3::Hash {
             image,
             path,
             algorithm,
             check,
             recursive,
-        } => {
+        }) => {
             hash_command(&image, &path, &algorithm, check, recursive, cli.verbose)?;
         }
 
-        Commands::Scan {
+        Commands::Group3(CommandGroup3::Scan {
             image,
             scan_type,
             severity,
             output,
             report,
             check_cve,
-        } => {
+        }) => {
             scan_command(
                 &image,
                 &scan_type,
@@ -3239,13 +3308,13 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Benchmark {
+        Commands::Group3(CommandGroup3::Benchmark {
             image,
             test_type,
             block_size,
             duration,
             iterations,
-        } => {
+        }) => {
             benchmark_command(
                 &image,
                 &test_type,
@@ -3256,12 +3325,12 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Snapshot {
+        Commands::Group3(CommandGroup3::Snapshot {
             image,
             operation,
             name,
             description,
-        } => {
+        }) => {
             let op_str = match operation {
                 SnapshotOperation::Create => "create",
                 SnapshotOperation::List => "list",
@@ -3272,14 +3341,14 @@ pub fn run() -> anyhow::Result<()> {
             snapshot_command(&image, op_str, name, description, cli.verbose)?;
         }
 
-        Commands::DiffFiles {
+        Commands::Group4(CommandGroup4::DiffFiles {
             image1,
             image2,
             path,
             unified,
             context,
             ignore_whitespace,
-        } => {
+        }) => {
             diff_command(
                 &image1,
                 &image2,
@@ -3291,13 +3360,13 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::FindLarge {
+        Commands::Group4(CommandGroup4::FindLarge {
             image,
             path,
             min_size,
             max_results,
             human_readable,
-        } => {
+        }) => {
             find_large_command(
                 &image,
                 &path,
@@ -3308,14 +3377,14 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Copy {
+        Commands::Group4(CommandGroup4::Copy {
             source_image,
             source_path,
             dest_image,
             dest_path,
             preserve,
             force,
-        } => {
+        }) => {
             copy_command(
                 &source_image,
                 &source_path,
@@ -3327,22 +3396,22 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::FindDuplicates {
+        Commands::Group4(CommandGroup4::FindDuplicates {
             image,
             path,
             min_size,
             algorithm,
-        } => {
+        }) => {
             find_duplicates_command(&image, &path, min_size, &algorithm, cli.verbose)?;
         }
 
-        Commands::DiskUsage {
+        Commands::Group4(CommandGroup4::DiskUsage {
             image,
             path,
             max_depth,
             min_size,
             human_readable,
-        } => {
+        }) => {
             disk_usage_command(
                 &image,
                 &path,
@@ -3353,32 +3422,32 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Timeline {
+        Commands::Group4(CommandGroup4::Timeline {
             image,
             start_time,
             end_time,
             sources,
             format,
-        } => {
+        }) => {
             timeline_command(&image, start_time, end_time, sources, &format, cli.verbose)?;
         }
 
-        Commands::Fingerprint {
+        Commands::Group4(CommandGroup4::Fingerprint {
             image,
             algorithm,
             include_content,
             output,
-        } => {
+        }) => {
             fingerprint_command(&image, &algorithm, include_content, output, cli.verbose)?;
         }
 
-        Commands::Drift {
+        Commands::Group4(CommandGroup4::Drift {
             baseline,
             current,
             ignore_paths,
             threshold,
             report,
-        } => {
+        }) => {
             drift_command(
                 &baseline,
                 &current,
@@ -3389,16 +3458,16 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Analyze {
+        Commands::Group5(CommandGroup5::Analyze {
             image,
             focus,
             depth,
             suggestions,
-        } => {
+        }) => {
             analyze_command(&image, focus, &depth, suggestions, cli.verbose)?;
         }
 
-        Commands::Secrets {
+        Commands::Group5(CommandGroup5::Secrets {
             image,
             scan_paths,
             patterns,
@@ -3406,7 +3475,7 @@ pub fn run() -> anyhow::Result<()> {
             show_content,
             export,
             v2,
-        } => {
+        }) => {
             secrets_command(
                 &image,
                 scan_paths,
@@ -3419,7 +3488,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Rescue {
+        Commands::Group5(CommandGroup5::Rescue {
             image,
             operation,
             user,
@@ -3433,7 +3502,7 @@ pub fn run() -> anyhow::Result<()> {
             export_plan,
             packages,
             network,
-        } => {
+        }) => {
             rescue_command(
                 &image,
                 &operation,
@@ -3452,22 +3521,22 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Optimize {
+        Commands::Group5(CommandGroup5::Optimize {
             image,
             operations,
             aggressive,
             dry_run,
-        } => {
+        }) => {
             optimize_command(&image, operations, aggressive, dry_run, cli.verbose)?;
         }
 
-        Commands::Network {
+        Commands::Group5(CommandGroup5::Network {
             image,
             show_routes,
             show_interfaces,
             show_dns,
             export_json,
-        } => {
+        }) => {
             network_command(
                 &image,
                 show_routes,
@@ -3478,23 +3547,23 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Compliance {
+        Commands::Group5(CommandGroup5::Compliance {
             image,
             standard,
             profile,
             export,
             fix,
-        } => {
+        }) => {
             compliance_command(&image, &standard, profile, export, fix, cli.verbose)?;
         }
 
-        Commands::Malware {
+        Commands::Group5(CommandGroup5::Malware {
             image,
             deep_scan,
             check_rootkits,
             yara_rules,
             quarantine,
-        } => {
+        }) => {
             malware_command(
                 &image,
                 deep_scan,
@@ -3505,16 +3574,16 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Health {
+        Commands::Group6(CommandGroup6::Health {
             image,
             checks,
             detailed,
             export_json,
-        } => {
+        }) => {
             health_command(&image, checks, detailed, export_json, cli.verbose)?;
         }
 
-        Commands::Clone {
+        Commands::Group6(CommandGroup6::Clone {
             source,
             dest,
             sysprep,
@@ -3537,7 +3606,7 @@ pub fn run() -> anyhow::Result<()> {
             verify_security,
             regenerate_grub,
             verify_boot,
-        } => {
+        }) => {
             if lvm {
                 lvm_clone_command(
                     source_vg,
@@ -3575,14 +3644,14 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::Patch {
+        Commands::Group6(CommandGroup6::Patch {
             image,
             check_cves,
             severity,
             export,
             simulate_update,
             simulate,
-        } => {
+        }) => {
             patch_command(
                 &image,
                 check_cves,
@@ -3594,18 +3663,18 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Cve(args) => {
+        Commands::Group6(CommandGroup6::Cve(args)) => {
             let code = crate::cli::cve_cmd::run(args)?;
             if code != 0 {
                 std::process::exit(code);
             }
         }
 
-        Commands::Attest { command } => {
+        Commands::Group6(CommandGroup6::Attest { command }) => {
             crate::cli::attest_cmd::run(command)?;
         }
 
-        Commands::Inventory {
+        Commands::Group6(CommandGroup6::Inventory {
             image,
             format,
             output,
@@ -3614,7 +3683,7 @@ pub fn run() -> anyhow::Result<()> {
             include_cves,
             severity,
             summary,
-        } => {
+        }) => {
             inventory_command(
                 &image,
                 &format,
@@ -3628,7 +3697,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Validate {
+        Commands::Group7(CommandGroup7::Validate {
             image,
             policy,
             benchmark,
@@ -3636,7 +3705,7 @@ pub fn run() -> anyhow::Result<()> {
             format,
             output,
             strict,
-        } => {
+        }) => {
             validate_command(
                 &image,
                 policy.as_deref(),
@@ -3649,7 +3718,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::License {
+        Commands::Group7(CommandGroup7::License {
             image,
             format,
             output,
@@ -3657,7 +3726,7 @@ pub fn run() -> anyhow::Result<()> {
             details,
             attribution,
             strict,
-        } => {
+        }) => {
             license_command(
                 &image,
                 &format,
@@ -3670,12 +3739,12 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Blueprint {
+        Commands::Group7(CommandGroup7::Blueprint {
             image,
             format,
             output,
             provider,
-        } => {
+        }) => {
             blueprint_command(
                 &image,
                 &format,
@@ -3685,7 +3754,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Migrate {
+        Commands::Group7(CommandGroup7::Migrate {
             image,
             target_type,
             target,
@@ -3693,7 +3762,7 @@ pub fn run() -> anyhow::Result<()> {
             format,
             output,
             detailed,
-        } => {
+        }) => {
             migrate_command(
                 &image,
                 &target_type,
@@ -3706,14 +3775,14 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Cost {
+        Commands::Group7(CommandGroup7::Cost {
             image,
             provider,
             region,
             format,
             output,
             detailed,
-        } => {
+        }) => {
             cost_command(
                 &image,
                 &provider,
@@ -3725,7 +3794,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Dependencies {
+        Commands::Group8(CommandGroup8::Dependencies {
             image,
             format,
             output,
@@ -3734,7 +3803,7 @@ pub fn run() -> anyhow::Result<()> {
             reverse,
             max_depth,
             show_all,
-        } => {
+        }) => {
             dependencies_command(
                 &image,
                 &format,
@@ -3748,13 +3817,13 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Audit {
+        Commands::Group7(CommandGroup7::Audit {
             image,
             categories,
             output_format,
             export,
             fix_issues,
-        } => {
+        }) => {
             audit_command(
                 &image,
                 categories,
@@ -3765,7 +3834,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Repair {
+        Commands::Group7(CommandGroup7::Repair {
             image,
             repair_type,
             fix,
@@ -3775,7 +3844,7 @@ pub fn run() -> anyhow::Result<()> {
             inject_agent,
             agent_binary,
             agent_unit,
-        } => {
+        }) => {
             if fix.as_deref() == Some("boot") {
                 #[cfg(feature = "agent")]
                 {
@@ -3800,22 +3869,22 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::Harden {
+        Commands::Group8(CommandGroup8::Harden {
             image,
             profile,
             apply,
             preview,
-        } => {
+        }) => {
             harden_command(&image, &profile, apply, preview, cli.verbose)?;
         }
 
-        Commands::Anomaly {
+        Commands::Group8(CommandGroup8::Anomaly {
             image,
             baseline,
             sensitivity,
             categories,
             export,
-        } => {
+        }) => {
             anomaly_command(
                 &image,
                 baseline,
@@ -3826,32 +3895,32 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Recommend {
+        Commands::Group8(CommandGroup8::Recommend {
             image,
             focus,
             priority,
             apply,
-        } => {
+        }) => {
             recommend_command(&image, focus, &priority, apply, cli.verbose)?;
         }
 
-        Commands::Predict {
+        Commands::Group8(CommandGroup8::Predict {
             image,
             metric,
             timeframe,
             export,
-        } => {
+        }) => {
             predict_command(&image, &metric, timeframe, export, cli.verbose)?;
         }
 
-        Commands::Intelligence {
+        Commands::Group8(CommandGroup8::Intelligence {
             image,
             ioc_file,
             threat_level,
             correlate,
             export,
             simulate,
-        } => {
+        }) => {
             intelligence_command(
                 &image,
                 ioc_file,
@@ -3863,13 +3932,13 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Simulate {
+        Commands::Group8(CommandGroup8::Simulate {
             image,
             change_type,
             target,
             dry_run,
             risk_assessment,
-        } => {
+        }) => {
             simulate_command(
                 &image,
                 &change_type,
@@ -3880,34 +3949,34 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Score {
+        Commands::Group8(CommandGroup8::Score {
             image,
             dimensions,
             weights,
             benchmark,
             export,
-        } => {
+        }) => {
             score_command(&image, dimensions, weights, benchmark, export, cli.verbose)?;
         }
 
-        Commands::Template {
+        Commands::Group9(CommandGroup9::Template {
             image,
             template,
             strict,
             fix,
             export_template,
-        } => {
+        }) => {
             template_command(&image, &template, strict, fix, export_template, cli.verbose)?;
         }
 
-        Commands::Hunt {
+        Commands::Group9(CommandGroup9::Hunt {
             image,
             hypothesis,
             framework,
             techniques,
             depth,
             export,
-        } => {
+        }) => {
             hunt_command(
                 &image,
                 hypothesis,
@@ -3919,14 +3988,14 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Reconstruct {
+        Commands::Group9(CommandGroup9::Reconstruct {
             image,
             incident_type,
             start_time,
             end_time,
             visualize,
             export,
-        } => {
+        }) => {
             reconstruct_command(
                 &image,
                 &incident_type,
@@ -3938,14 +4007,14 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Evolve {
+        Commands::Group9(CommandGroup9::Evolve {
             image,
             target_state,
             strategy,
             stages,
             safety_checks,
             export_plan,
-        } => {
+        }) => {
             evolve_command(
                 &image,
                 &target_state,
@@ -3957,14 +4026,14 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Verify {
+        Commands::Group9(CommandGroup9::Verify {
             image,
             verification_level,
             check_supply_chain,
             check_identity,
             check_integrity,
             export,
-        } => {
+        }) => {
             verify_command(
                 &image,
                 &verification_level,
@@ -3976,7 +4045,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Version => {
+        Commands::Group9(CommandGroup9::Version) => {
             println!("{} {}", invocation::name(), VERSION);
             println!("A modern VM disk inspection and manipulation toolkit");
             println!();
@@ -3985,11 +4054,11 @@ pub fn run() -> anyhow::Result<()> {
             println!("Copyright: ZyvorAI Labs Private Limited");
         }
 
-        Commands::HostCheck { output, strict } => {
+        Commands::Group10(CommandGroup10::HostCheck { output, strict }) => {
             crate::cli::host_check::host_check_command(&output, strict)?;
         }
 
-        Commands::ImageAudit {
+        Commands::Group10(CommandGroup10::ImageAudit {
             image,
             scope,
             output,
@@ -3997,7 +4066,7 @@ pub fn run() -> anyhow::Result<()> {
             rules,
             waivers,
             baseline,
-        } => {
+        }) => {
             crate::cli::commands::image_audit_command(
                 &image,
                 &scope,
@@ -4012,13 +4081,13 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::ImageAuditDiff {
+        Commands::Group10(CommandGroup10::ImageAuditDiff {
             old,
             new,
             scope,
             output,
             fail_on_regression,
-        } => {
+        }) => {
             crate::cli::commands::image_audit_diff_command(
                 &old,
                 &new,
@@ -4029,31 +4098,31 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::CommandCatalog => {
+        Commands::Group10(CommandGroup10::CommandCatalog) => {
             commands_list::print_grouped_commands(invocation::name());
         }
 
-        Commands::Interactive { image } => {
+        Commands::Group9(CommandGroup9::Interactive { image }) => {
             let mut session = crate::cli::InteractiveSession::new(image)?;
             session.run()?;
         }
 
-        Commands::Explore { image, path } => {
+        Commands::Group9(CommandGroup9::Explore { image, path }) => {
             run_standalone_explorer(&image, &path, cli.verbose)?;
         }
 
-        Commands::Script {
+        Commands::Group9(CommandGroup9::Script {
             image,
             script,
             fail_fast,
-        } => {
+        }) => {
             let mut executor = crate::cli::BatchExecutor::new(image, fail_fast, cli.verbose)?;
             let report = executor.execute_script(&script)?;
             report.print();
             std::process::exit(report.exit_code());
         }
 
-        Commands::SystemdJournal {
+        Commands::Group9(CommandGroup9::SystemdJournal {
             image,
             priority,
             unit,
@@ -4061,7 +4130,7 @@ pub fn run() -> anyhow::Result<()> {
             warnings,
             stats,
             limit,
-        } => {
+        }) => {
             systemd_journal_command(
                 &image,
                 priority,
@@ -4074,13 +4143,13 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::SystemdServices {
+        Commands::Group10(CommandGroup10::SystemdServices {
             image,
             service,
             failed,
             diagram,
             output,
-        } => {
+        }) => {
             systemd_services_command(
                 &image,
                 service.as_deref(),
@@ -4091,33 +4160,33 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::SystemdBoot {
+        Commands::Group10(CommandGroup10::SystemdBoot {
             image,
             timeline,
             recommendations,
             summary,
             top,
-        } => {
+        }) => {
             systemd_boot_command(&image, timeline, recommendations, summary, top, cli.verbose)?;
         }
 
-        Commands::Tui {
+        Commands::Group10(CommandGroup10::Tui {
             image,
             compare,
             fleet,
-        } => {
+        }) => {
             crate::cli::tui::run_tui(&image, compare.as_deref(), fleet.as_deref())?;
         }
 
-        Commands::Shell { image } => {
+        Commands::Group10(CommandGroup10::Shell { image }) => {
             crate::cli::shell::run_interactive_shell(&image)?;
         }
 
-        Commands::Ai { image, query } => {
+        Commands::Group10(CommandGroup10::Ai { image, query }) => {
             crate::cli::ai::run_ai_assistant(&image, &query)?;
         }
 
-        Commands::Completion { shell, all } => {
+        Commands::Group10(CommandGroup10::Completion { shell, all }) => {
             let names: Vec<&str> = if all {
                 vec!["guestkit", "guestctl"]
             } else {
@@ -4146,18 +4215,18 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::Plan(plan_cmd) => {
+        Commands::Group10(CommandGroup10::Plan(plan_cmd)) => {
             plan_cmd.execute()?;
         }
 
-        Commands::Doctor {
+        Commands::Group10(CommandGroup10::Doctor {
             image,
             target,
             explain,
             ai,
             output,
             fail_below,
-        } => {
+        }) => {
             doctor_command(
                 &image,
                 &target,
@@ -4170,16 +4239,16 @@ pub fn run() -> anyhow::Result<()> {
         }
 
         #[cfg(feature = "mcp")]
-        Commands::McpServe { image, target } => {
+        Commands::Group11(CommandGroup11::McpServe { image, target }) => {
             mcp_serve_command(&image, &target, cli.verbose)?;
         }
 
-        Commands::CloudProfile {
+        Commands::Group11(CommandGroup11::CloudProfile {
             target,
             export,
             image,
             strict,
-        } => {
+        }) => {
             let profile = crate::cli::validate::cloud_profiles::CloudProfile::parse(&target)
                 .ok_or_else(|| {
                     anyhow::anyhow!("unknown cloud profile '{target}' (aws|azure|gcp|openstack)")
@@ -4205,7 +4274,7 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::Policy { action } => match action {
+        Commands::Group11(CommandGroup11::Policy { action }) => match action {
             PolicyAction::Check {
                 image,
                 policy,
@@ -4253,7 +4322,7 @@ pub fn run() -> anyhow::Result<()> {
             }
         },
 
-        Commands::Fleet { action } => match action {
+        Commands::Group11(CommandGroup11::Fleet { action }) => match action {
             FleetAction::Analyze {
                 dir,
                 output,
@@ -4356,7 +4425,7 @@ pub fn run() -> anyhow::Result<()> {
             }
         },
 
-        Commands::MigratePlan {
+        Commands::Group11(CommandGroup11::MigratePlan {
             image,
             target,
             explain,
@@ -4366,7 +4435,7 @@ pub fn run() -> anyhow::Result<()> {
             inject_agent,
             agent_binary,
             agent_unit,
-        } => {
+        }) => {
             #[cfg(feature = "agent")]
             {
                 migrate_plan_command(
@@ -4398,13 +4467,13 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::MigrateAssess {
+        Commands::Group11(CommandGroup11::MigrateAssess {
             image,
             target,
             output,
             fail_below,
             explain,
-        } => {
+        }) => {
             crate::cli::commands::assurance::migrate_assess_command(
                 &image,
                 &target,
@@ -4415,14 +4484,14 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::MigrateRepair {
+        Commands::Group11(CommandGroup11::MigrateRepair {
             image,
             target,
             apply,
             include_destructive,
             virtio_win,
             export,
-        } => {
+        }) => {
             crate::cli::commands::assurance::migrate_repair_command(
                 &image,
                 &target,
@@ -4434,7 +4503,7 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::Passport { action } => match action {
+        Commands::Group11(CommandGroup11::Passport { action }) => match action {
             PassportAction::Emit {
                 image,
                 target,
@@ -4523,7 +4592,7 @@ pub fn run() -> anyhow::Result<()> {
             }
         },
 
-        Commands::Img { action } => match action {
+        Commands::Group11(CommandGroup11::Img { action }) => match action {
             ImgAction::Info { image } => crate::cli::img::info(&image)?,
             ImgAction::Check { image, repair } => crate::cli::img::check(&image, repair)?,
             ImgAction::Snapshots { image } => crate::cli::img::snapshots(&image)?,
@@ -4545,11 +4614,11 @@ pub fn run() -> anyhow::Result<()> {
             ImgAction::Commit { image } => crate::cli::img::commit(&image)?,
         },
 
-        Commands::DomainDisks {
+        Commands::Group11(CommandGroup11::DomainDisks {
             file,
             files_only,
             json,
-        } => {
+        }) => {
             let report = crate::cli::domain_disks::parse_domain_disks(&file)?;
             if files_only {
                 for p in crate::cli::domain_disks::file_sources(&report) {
@@ -4561,7 +4630,7 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::VirtioWin { action } => match action {
+        Commands::Group11(CommandGroup11::VirtioWin { action }) => match action {
             VirtioWinAction::List { tree, json } => {
                 crate::cli::virtio_win::run_list(tree.as_deref(), json)?
             }
@@ -4570,7 +4639,7 @@ pub fn run() -> anyhow::Result<()> {
             }
         },
 
-        Commands::Firstboot {
+        Commands::Group12(CommandGroup12::Firstboot {
             image,
             target,
             socket,
@@ -4578,7 +4647,7 @@ pub fn run() -> anyhow::Result<()> {
             virtio_win,
             fail_below,
             output,
-        } => crate::cli::firstboot::run(crate::cli::firstboot::FirstBootArgs {
+        }) => crate::cli::firstboot::run(crate::cli::firstboot::FirstBootArgs {
             image,
             target,
             socket,
@@ -4589,7 +4658,7 @@ pub fn run() -> anyhow::Result<()> {
             verbose: cli.verbose,
         })?,
 
-        Commands::CloudInit {
+        Commands::Group12(CommandGroup12::CloudInit {
             target,
             image,
             user_data,
@@ -4597,7 +4666,7 @@ pub fn run() -> anyhow::Result<()> {
             instance_id,
             disable_network,
             export,
-        } => {
+        }) => {
             let ds = crate::cli::plan::cloud_init::Datasource::parse(&target).ok_or_else(|| {
                 anyhow::anyhow!("unknown datasource '{target}' (aws|azure|gcp|openstack|nocloud)")
             })?;
@@ -4630,15 +4699,15 @@ pub fn run() -> anyhow::Result<()> {
             );
         }
 
-        Commands::SelinuxRelabel { image, export } => {
+        Commands::Group12(CommandGroup12::SelinuxRelabel { image, export }) => {
             crate::cli::cutover_cmd::selinux_relabel(&image, export.as_deref())?;
         }
-        Commands::Sysprep {
+        Commands::Group12(CommandGroup12::Sysprep {
             image,
             hostname,
             no_firstboot,
             export,
-        } => {
+        }) => {
             crate::cli::cutover_cmd::sysprep(
                 &image,
                 hostname.as_deref(),
@@ -4646,7 +4715,7 @@ pub fn run() -> anyhow::Result<()> {
                 export.as_deref(),
             )?;
         }
-        Commands::Bitlocker { action } => match action {
+        Commands::Group12(CommandGroup12::Bitlocker { action }) => match action {
             BitlockerAction::Status { image } => {
                 crate::cli::cutover_cmd::bitlocker_status(&image, cli.verbose)?;
             }
@@ -4666,7 +4735,7 @@ pub fn run() -> anyhow::Result<()> {
                 )?;
             }
         },
-        Commands::Gate {
+        Commands::Group12(CommandGroup12::Gate {
             passport,
             image,
             target,
@@ -4676,7 +4745,7 @@ pub fn run() -> anyhow::Result<()> {
             rego,
             fail,
             output,
-        } => {
+        }) => {
             let report = crate::cli::gate::run(crate::cli::gate::GateArgs {
                 passport,
                 image,
@@ -4696,7 +4765,7 @@ pub fn run() -> anyhow::Result<()> {
                 anyhow::bail!("gate denied");
             }
         }
-        Commands::AgentSign { action } => match action {
+        Commands::Group12(CommandGroup12::AgentSign { action }) => match action {
             AgentSignAction::Keygen { seed, public } => {
                 crate::cli::agent_sign::keygen(&seed, &public)?;
             }
@@ -4710,11 +4779,11 @@ pub fn run() -> anyhow::Result<()> {
                 crate::cli::agent_sign::verify(&manifest, &signature)?;
             }
         },
-        Commands::VirtioInitramfs {
+        Commands::Group12(CommandGroup12::VirtioInitramfs {
             image,
             dracut,
             export,
-        } => {
+        }) => {
             let plan = crate::cli::plan::linux_boot::virtio_initramfs_plan(
                 &image.display().to_string(),
                 dracut,
@@ -4724,13 +4793,13 @@ pub fn run() -> anyhow::Result<()> {
             println!("wrote {}", dest.display());
         }
 
-        Commands::ForensicDiff {
+        Commands::Group12(CommandGroup12::ForensicDiff {
             old,
             new,
             output,
             sbom_old,
             sbom_new,
-        } => {
+        }) => {
             forensic_diff_command(
                 &old,
                 &new,
@@ -4741,12 +4810,12 @@ pub fn run() -> anyhow::Result<()> {
             )?;
         }
 
-        Commands::SbomDiff {
+        Commands::Group13(CommandGroup13::SbomDiff {
             old,
             new,
             output,
             fail_on_drift,
-        } => {
+        }) => {
             let report = crate::cli::sbom_diff::diff_files(&old, &new)?;
             if output == "json" {
                 println!("{}", serde_json::to_string_pretty(&report)?);
@@ -4763,12 +4832,12 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::Agent {
+        Commands::Group13(CommandGroup13::Agent {
             channel,
             device,
             socket,
             user,
-        } => {
+        }) => {
             #[cfg(feature = "agent")]
             {
                 use crate::agent::cli::{run_agent, AgentArgs, AgentChannel};
@@ -4793,11 +4862,11 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::AgentProxy {
+        Commands::Group13(CommandGroup13::AgentProxy {
             socket,
             listen,
             vsock_port,
-        } => {
+        }) => {
             #[cfg(feature = "agent")]
             {
                 use crate::agent::cli::{run_agent_proxy, AgentProxyArgs};
@@ -4816,12 +4885,12 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::Qga {
+        Commands::Group13(CommandGroup13::Qga {
             socket,
             execute,
             arguments,
             raw,
-        } => {
+        }) => {
             #[cfg(all(feature = "agent", unix))]
             {
                 use crate::agent::cli::{run_qga, QgaArgs};
@@ -4841,13 +4910,15 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::Vm { action } => crate::vm::run_cli(action, cli.verbose)?,
+        Commands::Group13(CommandGroup13::Vm { action }) => {
+            crate::vm::run_cli(action, cli.verbose)?
+        }
 
-        Commands::AgentCall {
+        Commands::Group13(CommandGroup13::AgentCall {
             socket,
             method,
             params,
-        } => {
+        }) => {
             #[cfg(feature = "agent")]
             {
                 use crate::agent::cli::{run_agent_call, AgentCallArgs};
@@ -4866,14 +4937,14 @@ pub fn run() -> anyhow::Result<()> {
             }
         }
 
-        Commands::AgentInject {
+        Commands::Group13(CommandGroup13::AgentInject {
             image,
             agent_binary,
             windows,
             virtio_serial_driver,
             agent_unit,
             dry_run,
-        } => {
+        }) => {
             #[cfg(feature = "agent")]
             {
                 use crate::agent::inject;

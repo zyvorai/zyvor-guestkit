@@ -537,10 +537,10 @@ mod tests {
             .authorize(&RpcMethod::SetHostname, "guestkit.system.setHostname")
             .is_err());
         let cats = p.enabled_categories();
-        assert!(cats.contains(&"packages".to_string()));
-        assert!(cats.contains(&"certificates".to_string()));
-        assert!(!cats.contains(&"packages_install".to_string()));
-        assert!(!cats.contains(&"customization".to_string()));
+        assert!(cats.iter().any(|i: &String| i == "packages"));
+        assert!(cats.iter().any(|i: &String| i == "certificates"));
+        assert!(!cats.iter().any(|i: &String| i == "packages_install"));
+        assert!(!cats.iter().any(|i: &String| i == "customization"));
     }
 
     #[test]
@@ -557,12 +557,12 @@ mod tests {
                 "{wire} must be off by default"
             );
         }
-        assert!(!p.enabled_categories().contains(&"ebpf".to_string()));
+        assert!(!p.enabled_categories().iter().any(|i: &String| i == "ebpf"));
         let p: AgentPolicy = serde_yaml::from_str("capabilities:\n  ebpf: true\n").unwrap();
         assert!(p
             .authorize(&RpcMethod::NetpolicyApply, "guestkit.netpolicy.apply")
             .is_ok());
-        assert!(p.enabled_categories().contains(&"ebpf".to_string()));
+        assert!(p.enabled_categories().iter().any(|i| i == "ebpf"));
         assert!(
             p.capabilities.telemetry,
             "other toggles keep their defaults"

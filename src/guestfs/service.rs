@@ -78,7 +78,7 @@ impl Guestfs {
                 if entry.starts_with('S') {
                     // Extract service name from S??servicename
                     if let Some(name) = entry.get(3..) {
-                        if !services.contains(&name.to_string()) {
+                        if !services.iter().any(|i: &String| i == name) {
                             services.push(name.to_string());
                         }
                     }

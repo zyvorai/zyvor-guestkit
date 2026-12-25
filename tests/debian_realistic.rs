@@ -905,7 +905,7 @@ fn test_debian_lvm_layout() -> Result<(), Box<dyn std::error::Error>> {
     let vgs = g.vgs()?;
     assert!(!vgs.is_empty(), "No volume groups found");
     assert!(
-        vgs.contains(&"debian".to_string()),
+        vgs.iter().any(|i: &String| i == "debian"),
         "Volume group 'debian' not found"
     );
     println!("    ✓ Volume groups: {:?}", vgs);

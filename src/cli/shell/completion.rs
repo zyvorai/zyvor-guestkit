@@ -87,30 +87,30 @@ mod tests {
     #[test]
     fn test_completer_has_common_commands() {
         let completer = ShellCompleter::new();
-        assert!(completer.commands.contains(&"ls".to_string()));
-        assert!(completer.commands.contains(&"cat".to_string()));
-        assert!(completer.commands.contains(&"cd".to_string()));
-        assert!(completer.commands.contains(&"pwd".to_string()));
+        assert!(completer.commands.iter().any(|i| i == "ls"));
+        assert!(completer.commands.iter().any(|i| i == "cat"));
+        assert!(completer.commands.iter().any(|i| i == "cd"));
+        assert!(completer.commands.iter().any(|i| i == "pwd"));
     }
 
     #[test]
     fn test_completer_has_guestkit_commands() {
         let completer = ShellCompleter::new();
-        assert!(completer.commands.contains(&"packages".to_string()));
-        assert!(completer.commands.contains(&"services".to_string()));
-        assert!(completer.commands.contains(&"users".to_string()));
-        assert!(completer.commands.contains(&"network".to_string()));
-        assert!(completer.commands.contains(&"security".to_string()));
+        assert!(completer.commands.iter().any(|i| i == "packages"));
+        assert!(completer.commands.iter().any(|i| i == "services"));
+        assert!(completer.commands.iter().any(|i| i == "users"));
+        assert!(completer.commands.iter().any(|i| i == "network"));
+        assert!(completer.commands.iter().any(|i| i == "security"));
     }
 
     #[test]
     fn test_completer_has_control_commands() {
         let completer = ShellCompleter::new();
-        assert!(completer.commands.contains(&"help".to_string()));
-        assert!(completer.commands.contains(&"clear".to_string()));
-        assert!(completer.commands.contains(&"history".to_string()));
-        assert!(completer.commands.contains(&"exit".to_string()));
-        assert!(completer.commands.contains(&"quit".to_string()));
+        assert!(completer.commands.iter().any(|i| i == "help"));
+        assert!(completer.commands.iter().any(|i| i == "clear"));
+        assert!(completer.commands.iter().any(|i| i == "history"));
+        assert!(completer.commands.iter().any(|i| i == "exit"));
+        assert!(completer.commands.iter().any(|i| i == "quit"));
     }
 
     #[test]

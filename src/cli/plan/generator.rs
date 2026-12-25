@@ -1966,8 +1966,8 @@ mod tests {
         let plan = generator.from_security_profile(&report).unwrap();
 
         assert!(plan.metadata.description.is_some());
-        assert!(plan.metadata.tags.contains(&"security".to_string()));
-        assert!(plan.metadata.tags.contains(&"automated".to_string()));
+        assert!(plan.metadata.tags.iter().any(|i| i == "security"));
+        assert!(plan.metadata.tags.iter().any(|i| i == "automated"));
     }
 
     #[test]
@@ -1995,7 +1995,7 @@ mod tests {
 
         match op_type {
             OperationType::PackageInstall(pi) => {
-                assert!(pi.packages.contains(&"firewalld".to_string()));
+                assert!(pi.packages.iter().any(|i: &String| i == "firewalld"));
             }
             _ => panic!("Expected PackageInstall operation"),
         }
@@ -2073,7 +2073,7 @@ mod tests {
 
         match op_type {
             OperationType::PackageInstall(pi) => {
-                assert!(pi.packages.contains(&"fail2ban".to_string()));
+                assert!(pi.packages.iter().any(|i: &String| i == "fail2ban"));
             }
             _ => panic!("Expected PackageInstall operation"),
         }
@@ -2154,7 +2154,7 @@ mod tests {
 
         match op_type {
             OperationType::PackageInstall(pi) => {
-                assert!(pi.packages.contains(&"aide".to_string()));
+                assert!(pi.packages.iter().any(|i: &String| i == "aide"));
             }
             _ => panic!("Expected PackageInstall operation"),
         }
@@ -2252,7 +2252,7 @@ mod tests {
 
         assert!(!plan.post_apply.is_empty());
         let has_ssh_restart = plan.post_apply.iter().any(|action| {
-            matches!(action, PostApplyAction::ServiceRestart { services } if services.contains(&"sshd".to_string()))
+            matches!(action, PostApplyAction::ServiceRestart { services } if services.iter().any(|i: &String| i == "sshd"))
         });
         assert!(has_ssh_restart);
     }
@@ -2398,7 +2398,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(plan.profile, "migration");
-        assert!(plan.metadata.tags.contains(&"proxmox".to_string()));
+        assert!(plan.metadata.tags.iter().any(|i| i == "proxmox"));
         assert!(plan.operations.iter().any(|op| op.id.starts_with("mig-")));
         assert!(plan
             .operations

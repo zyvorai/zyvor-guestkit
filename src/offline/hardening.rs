@@ -1404,7 +1404,7 @@ mod tests {
         t.link("/etc/ssh/sshd_config", "/etc/shadow-host-escape");
         t.link("/etc/passwd", "../../../../../../../etc/passwd");
         let r = run(&t);
-        assert!(!ids(&r).contains(&"ACCT-001".to_string()));
+        assert!(!ids(&r).iter().any(|i| i == "ACCT-001"));
     }
 
     #[test]

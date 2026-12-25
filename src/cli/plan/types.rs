@@ -659,7 +659,7 @@ mod tests {
         };
 
         assert_eq!(pkg_install.packages.len(), 2);
-        assert!(pkg_install.packages.contains(&"fail2ban".to_string()));
+        assert!(pkg_install.packages.iter().any(|i| i == "fail2ban"));
         assert_eq!(pkg_install.estimated_size, Some("10MB".to_string()));
     }
 
