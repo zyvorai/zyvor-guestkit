@@ -116,7 +116,6 @@ const config: Config = {
           title: 'Zyvor Enterprise',
           items: [
             {label: '30-day Enterprise trial', href: 'https://github.com/zyvorai/zyvor-guestkit/blob/main/docs/enterprise-trial-install.md'},
-            {label: 'Book a demo', href: 'https://zyvor.dev/contact?utm_source=github&utm_medium=guestkit&intent=demo'},
           ],
         },
       ],

@@ -82,7 +82,6 @@ Console: `cd console && python3 -m http.server 8081` → http://HOST:8081
 
 ---
 
-## Buy / demo
+## Buy
 
-- [Book a demo](https://zyvor.dev/contact?intent=demo)
 - [Product](https://zyvor.dev/guestkit) · [Pricing](https://zyvor.dev/pricing)

@@ -167,9 +167,6 @@ function Closer() {
     <section className={styles.closer}>
       <Heading as="h2" className={styles.closerTitle}>Know every disk will boot before cutover weekend.</Heading>
       <div className={styles.cta}>
-        <Link className={styles.primary} to="https://zyvor.dev/schedule?utm_source=github&utm_medium=guestkit&utm_campaign=pages">
-          Book a demo
-        </Link>
         <Link className={styles.link} to="/docs/enterprise-trial-install">30-day Enterprise trial ›</Link>
       </div>
       <p className={styles.fine}>
