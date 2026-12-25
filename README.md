@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/social/guestkit-banner-dark.png">
-  <img src="docs/social/guestkit-banner-light.png" width="840" alt="GuestKit: know it will boot before power-on. Offline inspection and repair of VM disks.">
-</picture>
+<img src="docs/assets/hero.svg" width="100%" alt="GuestKit: know it will boot before power-on. Offline inspection and repair of VM disks.">
 
 [![CI](https://github.com/zyvorai/zyvor-guestkit/actions/workflows/ci.yml/badge.svg)](https://github.com/zyvorai/zyvor-guestkit/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/zyvorai/zyvor-guestkit?label=release&color=0071e3)](https://github.com/zyvorai/zyvor-guestkit/releases)
