@@ -254,7 +254,7 @@ The complete map, with the changelog and roadmap, is in [docs/documentation-map.
 
 ## Source-available, Enterprise
 
-**Source-available under the Zyvor Production Licence v2.0.** This repo. A 30-day trial is available on request from sales@zyvor.dev (a paid evaluation Order at no charge); production and any other use needs a paid Order under the Zyvor Production Licence v2.0. See [pricing](https://zyvor.dev/pricing). Full offline **doctor**, migrate-plan, repair, fleet, policy · CLI · TUI · Python · self-hosted web/workers.
+**Source-available under the Zyvor Production Licence v2.0.** This repo. Under the [Free Use Addendum](https://github.com/zyvorai/zyvor-guestkit/blob/main/FREE-USE-ADDENDUM.md), evaluation is free for 60 days on any number of nodes (no production use), and use on up to 3 nodes for your own internal operations, production included, is free; beyond that a paid Order is needed. See [pricing](https://zyvor.dev/pricing). Full offline **doctor**, migrate-plan, repair, fleet, policy · CLI · TUI · Python · self-hosted web/workers.
 
 **Enterprise — buy for programs.** Same engine — **not** a locked doctor. Command Center · Portfolio · Assurance · Migration Factory · Passport Authority · OIDC / RBAC / audit · SLA · air-gap · hypervisor exit workshops.
 

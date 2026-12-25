@@ -614,12 +614,12 @@ sudo guestkit inspect vm.qcow2
 **Copyright owner:** ZyvorAI Labs Private Limited
 
 **What this means:**
-- ⚠️ A 30-day trial is available on request from sales@zyvor.dev (a paid evaluation Order at no charge); production and any other use needs a paid Order under the Zyvor Production Licence v2.0.
+- ⚠️ Under the [Free Use Addendum](https://github.com/zyvorai/zyvor-guestkit/blob/main/FREE-USE-ADDENDUM.md), evaluation is free for 60 days on any number of nodes (no production use), and use on up to 3 nodes for your own internal operations, production included, is free; beyond that a paid Order is needed.
 - ⚠️ Must preserve license notices and NOTICE file in redistributions
 
 ### Can I use guestkit in commercial products?
 
-**Yes, with a commercial license.** Production use under the Zyvor Production Licence v2.0 requires a commercial license from Zyvor AI Labs.
+**Yes, with a commercial license.** Production use under the Zyvor Production Licence v2.0 requires a commercial license beyond the free grants of the [Free Use Addendum](https://github.com/zyvorai/zyvor-guestkit/blob/main/FREE-USE-ADDENDUM.md) from Zyvor AI Labs.
 
 **Requirements:**
 - Include the license text and NOTICE (if provided)
