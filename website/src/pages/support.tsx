@@ -17,9 +17,9 @@ export default function Support(): ReactNode {
       </header>
       <main className={styles.body}>
         <p>
-          A 30-day trial is available on request from sales@zyvor.dev (a paid evaluation Order at no
-          charge); production and any other use needs a paid Order under the Zyvor Production Licence
-          v2.0. If it helps you, you can donate any amount you like. A donation is voluntary and
+          Under the Free Use Addendum, evaluation is free for 60 days on any number of nodes (no production
+          use), and use on up to 3 nodes for your own internal operations, production included, is free; beyond that a
+          paid Order is needed. If it helps you, you can donate any amount you like. A donation is voluntary and
           supports development and maintenance. It is not a purchase: it buys no support, SLA,
           features, priority or license, and it is not tax-deductible (Zyvor AI Labs Private Limited
           is a company, not a charity).
@@ -41,7 +41,7 @@ export default function Support(): ReactNode {
           separate: <a href="mailto:sales@zyvor.dev">sales@zyvor.dev</a>.
         </p>
         <p>
-          Use needs a paid Order under the Zyvor Production Licence v2.0. Paid support is the one
+          Use needs a paid Order beyond the free grants of the Free Use Addendum under the Zyvor Production Licence v2.0. Paid support is the one
           Zyvor Support meter, per node per year and never stacked per product: Supported INR 59,999
           incl. 18% GST in India / USD 600 excl. tax elsewhere (minimum 5 nodes: INR 299,995 / USD
           3,000); Supported Plus INR 119,999 / USD 1,200 (minimum INR 599,995 / USD 6,000). Prices:
