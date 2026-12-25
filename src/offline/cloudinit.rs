@@ -888,7 +888,7 @@ mod tests {
         assert_eq!(f.severity, Severity::High);
         assert_eq!(f.confidence, Confidence::Confirmed);
         // No lockout verdict is guessed on content cloud-init will not parse.
-        assert!(!ids(&r).contains(&"CI-030".to_string()));
+        assert!(!ids(&r).iter().any(|i| i == "CI-030"));
     }
 
     #[test]
@@ -1134,6 +1134,6 @@ mod tests {
         installed(&t);
         t.link("/etc/cloud/cloud.cfg.d/10.cfg", "/../../../../etc/passwd");
         let r = run(&t);
-        assert!(!ids(&r).contains(&"CI-001".to_string()), "{:?}", r.findings);
+        assert!(!ids(&r).iter().any(|i| i == "CI-001"), "{:?}", r.findings);
     }
 }

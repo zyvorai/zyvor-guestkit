@@ -35,7 +35,7 @@ pub fn timeline_command(
     let mut timeline: BTreeMap<i64, Vec<(String, String, String)>> = BTreeMap::new();
 
     // Source 1: File modifications (if 'files' in sources)
-    if sources.is_empty() || sources.contains(&"files".to_string()) {
+    if sources.is_empty() || sources.iter().any(|i| i == "files") {
         if let Ok(files) = g.find("/etc") {
             for file in files.iter().take(100) {
                 if g.is_file(file).unwrap_or(false) {
@@ -57,7 +57,7 @@ pub fn timeline_command(
     // adding packages with epoch 0 would produce misleading forensic timeline data.
 
     // Source 3: Log entries (if 'logs' in sources)
-    if sources.is_empty() || sources.contains(&"logs".to_string()) {
+    if sources.is_empty() || sources.iter().any(|i| i == "logs") {
         let log_files = vec!["/var/log/messages", "/var/log/syslog", "/var/log/auth.log"];
         for log_file in log_files {
             if g.is_file(log_file).unwrap_or(false) {
@@ -504,7 +504,7 @@ pub fn analyze_command(
     let mut risk_score = 0u32;
 
     // Analysis 1: Security posture
-    if focus.is_empty() || focus.contains(&"security".to_string()) {
+    if focus.is_empty() || focus.iter().any(|i| i == "security") {
         // Check for world-writable files
         if let Ok(files) = g.find("/etc") {
             let mut writable_count = 0;
@@ -548,7 +548,7 @@ pub fn analyze_command(
     }
 
     // Analysis 2: Performance
-    if focus.is_empty() || focus.contains(&"performance".to_string()) {
+    if focus.is_empty() || focus.iter().any(|i| i == "performance") {
         // Check for large log files
         if let Ok(logs) = g.find("/var/log") {
             let mut large_logs = 0;
@@ -573,7 +573,7 @@ pub fn analyze_command(
     }
 
     // Analysis 3: Compliance
-    if focus.is_empty() || focus.contains(&"compliance".to_string()) {
+    if focus.is_empty() || focus.iter().any(|i| i == "compliance") {
         // Check for user accounts by parsing /etc/passwd
         if g.is_file("/etc/passwd").unwrap_or(false) {
             if let Ok(content) = g.read_file("/etc/passwd") {
@@ -604,7 +604,7 @@ pub fn analyze_command(
     }
 
     // Analysis 4: Maintainability
-    if focus.is_empty() || focus.contains(&"maintainability".to_string()) {
+    if focus.is_empty() || focus.iter().any(|i| i == "maintainability") {
         if let Some(ref root_dev) = root {
             if let Ok(apps) = g.inspect_list_applications(root_dev) {
                 insights.push(format!("📦 Total packages installed: {}", apps.len()));

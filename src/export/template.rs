@@ -360,8 +360,8 @@ mod tests {
         let rendered = "Hello {{name}}, OS: linux, Version: {{version}}";
         let unresolved = engine.find_unresolved_variables(rendered);
         assert_eq!(unresolved.len(), 2);
-        assert!(unresolved.contains(&"name".to_string()));
-        assert!(unresolved.contains(&"version".to_string()));
+        assert!(unresolved.iter().any(|i| i == "name"));
+        assert!(unresolved.iter().any(|i| i == "version"));
     }
 
     #[test]
@@ -369,8 +369,8 @@ mod tests {
         let engine = TemplateEngine::new();
         let templates = engine.list_templates();
         assert!(!templates.is_empty());
-        assert!(templates.contains(&"html_minimal".to_string()));
-        assert!(templates.contains(&"markdown_standard".to_string()));
+        assert!(templates.iter().any(|i| i == "html_minimal"));
+        assert!(templates.iter().any(|i| i == "markdown_standard"));
     }
 
     #[test]

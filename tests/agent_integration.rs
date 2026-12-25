@@ -147,8 +147,8 @@ fn capabilities_report_categories_and_events() {
     assert_eq!(caps["events"], true);
     let cats: Vec<String> =
         serde_json::from_value(caps["categories"].clone()).expect("categories array");
-    assert!(cats.contains(&"telemetry".to_string()));
-    assert!(!cats.contains(&"file_ops".to_string()));
+    assert!(cats.iter().any(|i| i == "telemetry"));
+    assert!(!cats.iter().any(|i| i == "file_ops"));
 }
 
 #[test]

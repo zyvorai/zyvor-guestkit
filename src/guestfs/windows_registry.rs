@@ -380,7 +380,9 @@ pub fn parse_network_adapters(hive_path: &Path) -> Result<Vec<WindowsNetAdapter>
                     if let RegistryValue::RegSZ(servers) = kv.value() {
                         for server in servers.split(',') {
                             let trimmed = server.trim();
-                            if !trimmed.is_empty() && !dns_servers.contains(&trimmed.to_string()) {
+                            if !trimmed.is_empty()
+                                && !dns_servers.iter().any(|i: &String| i == trimmed)
+                            {
                                 dns_servers.push(trimmed.to_string());
                             }
                         }

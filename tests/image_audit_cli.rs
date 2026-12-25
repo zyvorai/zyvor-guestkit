@@ -69,8 +69,8 @@ fn identity_scope_finds_baked_in_state_without_leaking_it() {
     assert!(!text.contains("0123456789abcdef0123456789abcdef"));
     let v: Value = serde_json::from_str(&text).unwrap();
     let got = ids(&v);
-    assert!(got.contains(&"IDENT-001".to_string()), "{got:?}");
-    assert!(got.contains(&"IDENT-003".to_string()), "{got:?}");
+    assert!(got.iter().any(|i| i == "IDENT-001"), "{got:?}");
+    assert!(got.iter().any(|i| i == "IDENT-003"), "{got:?}");
     // Identity scope must not run the hardening rules.
     assert!(!got.iter().any(|i| i.starts_with("SSH-")));
 }
@@ -101,7 +101,7 @@ fn telecom_scope_is_opt_in_and_stays_low_severity() {
 
     let v = audit_json(&["--scope", "telecom", "-o", "json", p]);
     let got = ids(&v);
-    assert!(got.contains(&"TEL-002".to_string()), "{got:?}");
+    assert!(got.iter().any(|i| i == "TEL-002"), "{got:?}");
     assert!(got.iter().all(|i| i.starts_with("TEL-")), "{got:?}");
     assert_eq!(v["counts"]["high"], 0);
     assert_eq!(v["counts"]["critical"], 0);
@@ -158,7 +158,7 @@ fn telecom_findings_work_with_sarif_and_waivers() {
         "json",
         p,
     ]);
-    assert!(!ids(&v).contains(&"TEL-002".to_string()));
+    assert!(!ids(&v).iter().any(|i| i == "TEL-002"));
     assert!(v["waived"]
         .as_array()
         .unwrap()
@@ -232,8 +232,8 @@ fn custom_rules_run_and_bad_rule_files_fail_before_scanning() {
         d.path().to_str().unwrap(),
     ]);
     let got = ids(&v);
-    assert!(got.contains(&"ORG-001".to_string()), "{got:?}");
-    assert!(got.contains(&"ORG-002".to_string()));
+    assert!(got.iter().any(|i| i == "ORG-001"), "{got:?}");
+    assert!(got.iter().any(|i| i == "ORG-002"));
 
     let bad = rf.path().join("bad.yaml");
     fs::write(
@@ -441,7 +441,7 @@ fn network_scope_reports_multi_nic_problems_and_honours_waivers() {
     ]);
     let got = ids(&v);
     for id in ["NET-002", "NET-007", "NET-009"] {
-        assert!(got.contains(&id.to_string()), "{id} in {got:?}");
+        assert!(got.iter().any(|i| i == id), "{id} in {got:?}");
     }
     // Nothing from the other scopes, and no MAC address copied into the report.
     assert!(got.iter().all(|i| i.starts_with("NET-")), "{got:?}");
@@ -511,14 +511,14 @@ fn cloudinit_scope_reports_findings_sarif_and_waivers_without_leaking() {
     let v = audit_json(&["--scope", "cloudinit", "-o", "json", p]);
     let got = ids(&v);
     for want in ["CI-001", "CI-020", "CI-021", "CI-032", "CI-040"] {
-        assert!(got.contains(&want.to_string()), "{want} in {got:?}");
+        assert!(got.iter().any(|i| i == want), "{want} in {got:?}");
     }
     // Scope isolation: no hardening or identity ids.
     assert!(got.iter().all(|i| i.starts_with("CI-")), "{got:?}");
 
     // Also part of `all`; the `cloud-init` spelling is accepted.
     let all = audit_json(&["--scope", "all", "-o", "json", p]);
-    assert!(ids(&all).contains(&"CI-020".to_string()));
+    assert!(ids(&all).iter().any(|i| i == "CI-020"));
     audit_json(&["--scope", "cloud-init", "-o", "json", p]);
 
     let out = guestkit()
@@ -553,7 +553,7 @@ fn cloudinit_scope_reports_findings_sarif_and_waivers_without_leaking() {
         w.to_str().unwrap(),
         p,
     ]);
-    assert!(!ids(&v).contains(&"CI-020".to_string()));
+    assert!(!ids(&v).iter().any(|i| i == "CI-020"));
     assert_eq!(v["waived"][0]["finding"]["id"], "CI-020");
 }
 

@@ -129,7 +129,7 @@ impl Guestfs {
         // Try dpkg
         if self.exists("/var/lib/dpkg/status")? {
             let dpkg_list = self.dpkg_list()?;
-            if dpkg_list.contains(&package.to_string()) {
+            if dpkg_list.iter().any(|i: &String| i == package) {
                 return Ok(true);
             }
         }

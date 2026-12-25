@@ -110,7 +110,7 @@ mod tests {
             .filter_map(|e| e.ok())
             .filter_map(|e| e.path().ok().map(|p| p.to_string_lossy().into_owned()))
             .collect();
-        assert!(names.contains(&"manifest.json".to_string()));
-        assert!(names.contains(&"guest_health.json".to_string()));
+        assert!(names.iter().any(|i| i == "manifest.json"));
+        assert!(names.iter().any(|i| i == "guest_health.json"));
     }
 }

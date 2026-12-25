@@ -1214,7 +1214,7 @@ PRETTY_NAME="Fedora Linux 39 (Server Edition)"
 "#;
         let os_release = OsRelease::parse(content).unwrap();
         assert_eq!(os_release.id, "fedora");
-        assert!(os_release.id_like.contains(&"rhel".to_string()));
+        assert!(os_release.id_like.iter().any(|i| i == "rhel"));
         assert_eq!(os_release.version_major, 39);
         assert_eq!(os_release.version_minor, 0);
     }
