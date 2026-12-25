@@ -16,7 +16,7 @@ This repository ships the source-available **GuestKit** toolkit — the offline 
 | **Platform** | **[zyvor.dev](https://zyvor.dev/)** |
 | **▶ Product & pricing** | **[zyvor.dev/guestkit](https://zyvor.dev/guestkit?utm_source=github&utm_medium=guestkit)** · **[pricing](https://zyvor.dev/pricing?utm_source=github&utm_medium=guestkit)** |
 | **▶ Migration demo** | **[zyvor.dev/demo](https://zyvor.dev/demo?utm_source=github&utm_medium=guestkit)** — video + live dashboard |
-| **Sales & guided demos** | [sales@zyvor.dev](mailto:sales@zyvor.dev) · [contact form](https://zyvor.dev/contact?intent=demo) |
+| **Sales** | [sales@zyvor.dev](mailto:sales@zyvor.dev) · [contact form](https://zyvor.dev/contact) |
 | **General inquiries** | [info@zyvor.dev](mailto:info@zyvor.dev) |
 
 ## Why buy GuestKit Enterprise
