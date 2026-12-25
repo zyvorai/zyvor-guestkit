@@ -21,7 +21,7 @@ jobs:
       with: {node-version: "24", cache: npm, cache-dependency-path: website/package-lock.json}
     - run: npm --prefix website ci
     - run: npm --prefix website run build
-    - uses: actions/upload-pages-artifact@v3
+    - uses: actions/upload-pages-artifact@v5
       with: {path: website/build}
   deploy:
     needs: build
@@ -30,4 +30,4 @@ jobs:
     permissions: {pages: write, id-token: write}
     steps:
     - id: deployment
-      uses: actions/deploy-pages@v4
+      uses: actions/deploy-pages@v5

@@ -90,7 +90,7 @@ jobs:
           ls -l /dev/kvm
 
       - name: Cache test images
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: test-images/
           key: test-images-${{ matrix.os }}-v2
@@ -119,19 +119,19 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache cargo registry
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/registry
           key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Cache cargo index
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/git
           key: ${{ runner.os }}-cargo-index-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Cache cargo build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: target
           key: ${{ runner.os }}-cargo-build-${{ hashFiles('**/Cargo.lock') }}
@@ -284,7 +284,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache test images
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: test-images/
           key: test-images-ubuntu-22.04-v1
