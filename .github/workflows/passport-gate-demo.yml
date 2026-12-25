@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Cache test image
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: test-images/
           key: passport-gate-demo-cirros-v1

@@ -45,7 +45,7 @@ jobs:
           fi
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: v${{ steps.get_version.outputs.version }}
           body_path: release_notes.md
@@ -255,7 +255,7 @@ jobs:
           ./scripts/package-binary-release.sh --build --target "${CARGO_TARGET}" --out-dir dist
 
       - name: Upload release assets
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/guestkit-${{ needs.create-release.outputs.version }}-${{ matrix.arch_suffix }}.tar.gz
@@ -272,7 +272,7 @@ jobs:
 
       - name: Upload the plain agent asset
         if: matrix.target == 'x86_64-unknown-linux-musl'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           fail_on_unmatched_files: true
           files: |
