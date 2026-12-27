@@ -24,11 +24,11 @@ echo $?   # must be 0
 
 ---
 
-## 1. GitHub Actions — `zyvorai/guestkit` composite Action
+## 1. GitHub Actions — `zyvorai/zyvor-guestkit` composite Action
 
-The real implementation of this runbook lives at [`action.yml`](../../action.yml)
+The real implementation of this runbook lives at [`action.yml`](https://github.com/zyvorai/zyvor-guestkit/blob/main/action.yml)
 in this repo, and is dogfooded on every change by
-[`.github/workflows/passport-gate-demo.yml`](../../.github/workflows/passport-gate-demo.yml) —
+[`.github/workflows/passport-gate-demo.yml`](https://github.com/zyvorai/zyvor-guestkit/blob/main/.github/workflows/passport-gate-demo.yml) —
 open that workflow for a working, copy-pasteable example.
 
 ```yaml
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: zyvorai/guestkit@v1
+      - uses: zyvorai/zyvor-guestkit@v1
         id: gate
         with:
           disk: vm.qcow2

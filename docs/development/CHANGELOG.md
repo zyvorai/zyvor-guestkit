@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Unreleased entries are kept in the repository-root [CHANGELOG.md](../../CHANGELOG.md).
+Unreleased entries are kept in the repository-root [CHANGELOG.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/CHANGELOG.md).
 
 ## [1.3.5] - 2026-12-27
 
@@ -61,7 +61,7 @@ Unreleased entries are kept in the repository-root [CHANGELOG.md](../../CHANGELO
 - `shrink` gave the shrunk GPT partition a new PARTUUID and dropped its name, so Debian cloud images (`root=PARTUUID=`) no longer booted. Both are now kept.
 - LVM scans no longer leave a directory in `/run` per invocation.
 
-See the repository-root [CHANGELOG.md](../../CHANGELOG.md) for the 1.3.3 entries added after this mirror was last synced.
+See the repository-root [CHANGELOG.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/CHANGELOG.md) for the 1.3.3 entries added after this mirror was last synced.
 
 ## [1.3.2] - 2026-12-03
 

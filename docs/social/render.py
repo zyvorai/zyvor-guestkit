@@ -13,6 +13,7 @@ Needs `pip install playwright` and Google Chrome installed (uses channel="chrome
 so no Playwright browser download). The cards use system fonts only (Helvetica Neue,
 Menlo), so no network access is needed.
 """
+import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -24,7 +25,7 @@ cards = [
 ]
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome")
+    browser = p.chromium.launch(channel=os.environ.get("GK_BROWSER_CHANNEL", "chrome") or None)
     page = browser.new_page(viewport={"width": 1200, "height": 630}, device_scale_factor=1)
     for html, png in cards:
         out = here / png

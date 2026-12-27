@@ -4,6 +4,7 @@ High-level direction for GuestKit / GuestCtl. Full release notes are in [CHANGEL
 
 ## Shipped (recent)
 
+- **v1.3.5** (on `main`, not tagged at the time of writing) — `guestkit mcp-agent` for running VMs, promise check across migration, `guestkit.packages.upgrade`/`status`, `guestkit.users.create`/`delete`, security fixes to the agent's root helper.
 - **v1.3.4** — Fixes: `command_with_mounts` binds `/dev`, `/proc` and `/sys` into the chroot; no in-place read-write remount over a `noload` ext* mount; the published `guestkitd` is built with the agent feature and checked against QGA.
 - **v1.3.3** — New web console (`console/`), Kairon machines in the cluster list, the QGA commands FluxVM needs (SSH keys, password, vCPUs, memory blocks), and the static agent published as `guestkitd`.
 - **v1.3.2** — Offline `image-audit` and `image-audit-diff`: hardening, boot, identity, network and cloudinit scopes, opt-in telecom scope, SARIF, waivers, baselines, custom rules. See [offline-audit.md](../features/offline-audit.md).
@@ -50,7 +51,7 @@ Phases 0–4 of the optional AI layer are complete — richer systemd/Windows ev
 
 ## In progress / next
 
-The previously tracked Unreleased slices (Passport signing, day-0/rescue, GCF telemetry, Helm, Windows depth, fleet parallel, cloud pulls, AES SAM, PackageInstall fetch, GRUB repair) are **shipped in Unreleased**. Next work is issue-driven — pick from [GitHub Issues](https://github.com/zyvorai/guestkit/issues) or propose a small PR.
+Next work is issue-driven — pick from [GitHub Issues](https://github.com/zyvorai/zyvor-guestkit/issues) or propose a small PR.
 
 ## Parked (later)
 
@@ -63,7 +64,7 @@ None currently.
 
 ## How to contribute
 
-Pick an item from [GitHub Issues](https://github.com/zyvorai/guestkit/issues) or propose a small PR with tests. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Pick an item from [GitHub Issues](https://github.com/zyvorai/zyvor-guestkit/issues) or propose a small PR with tests. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Docs
 

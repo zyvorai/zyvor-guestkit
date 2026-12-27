@@ -31,7 +31,7 @@ The tarball does not contain `guestkit-qemu` or `virtctl-guestkit`.
 - `zyvor-vm-tools-linux-amd64.tar.gz`, optional `.iso` (Zeus VM Tools agent)
 - Docker images on GHCR: `ghcr.io/zyvorai/guestkit-worker`, `zyvor-api`, `zyvor-ui` tagged `v<version>`
 
-See [deploy/README.md](../deploy/README.md) for k3s deploy and CI E2E.
+See [deploy/README.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/deploy/README.md) for k3s deploy and CI E2E.
 
 **Remote Linux host:**
 

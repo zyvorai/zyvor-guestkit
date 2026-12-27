@@ -2,7 +2,7 @@
 
 GuestKit is the offline + live *guest* tool. It inspects disks, scores
 boot readiness, repairs guests, and speaks the QEMU guest-agent socket.
-For **host-local run + network**, use **[FluxVM](https://github.com/zyvorai/fluxvm)**
+For **host-local run + network**, use **[FluxVM](https://github.com/zyvorai/zyvor-fluxvm)**
 as the libvirt/virsh replacement (`create` / `get` / `delete`, TAP/netns/DHCP).
 `guestkit vm` remains a lab-only smoke path (user-mode). KubeVirt / cluster
 domains stay with `virtctl` / Machina.
@@ -45,7 +45,7 @@ KubeVirt virt-launcher (inside the `compute` container):
 
 | Old virsh | Replacement |
 |---|---|
-| `virsh list --all` (local QEMU) | **FluxVM** `fluxvm list` ([zyvorai/fluxvm](https://github.com/zyvorai/fluxvm)); lab-only: `guestkit vm list` |
+| `virsh list --all` (local QEMU) | **FluxVM** `fluxvm list` ([zyvorai/fluxvm](https://github.com/zyvorai/zyvor-fluxvm)); lab-only: `guestkit vm list` |
 | `virsh define` / `start` / `shutdown` / `destroy` (local QEMU) | **FluxVM** `create` / `delete` (TTL); lab-only: `guestkit vm …` |
 | Guest IP / libvirt NAT (`virbr0`) | FluxVM `user` / `tap`+bridge / `netns` (`fluxvm get` → `guest_ip`) |
 | `virsh list --all` (KubeVirt) | `virtctl get vmi -A` / `kubectl get vmi -A` or Machina |

@@ -31,7 +31,7 @@ Programmatic access to GuestKit offline disk intelligence — assurance scoring 
 
 Host needs Linux + `qemu-img` / `losetup` / `qemu-nbd`; mount/repair often need root.
 
-See also: [examples/python/assurance_doctor.py](../../../../examples/python/assurance_doctor.py)
+See also: [examples/python/assurance_doctor.py](https://github.com/zyvorai/zyvor-guestkit/blob/main/examples/python/assurance_doctor.py)
 
 ## Related pages
 

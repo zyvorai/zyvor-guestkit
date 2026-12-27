@@ -28,7 +28,7 @@ The source-available web console in its offline demo mode (the JSON that ships i
 | **Dump virsh → GuestKit** | [virsh-to-guestkit.md](user-guides/virsh-to-guestkit.md) |
 | **h2kvm integration** | [hyper2kvm-integration.md](features/hyper2kvm-integration.md) |
 | Python bindings | [python-bindings.md](user-guides/python-bindings.md) |
-| Roadmap | [roadmap.md](development/roadmap.md) — shipped through v1.3.5 |
+| Roadmap | [roadmap.md](development/roadmap.md) |
 | Full index | [INDEX.md](INDEX.md) |
 | **User journeys & acceptance criteria** | [User Stories](USER_STORIES.md) |
 | **Industry use cases & Zyvor stack** | [INDUSTRY_USE_CASES.md](INDUSTRY_USE_CASES.md) |
@@ -45,23 +45,12 @@ Persona-based journeys with acceptance criteria: **[USER_STORIES.md](USER_STORIE
 
 ## Ecosystem
 
-Part of the [Zyvor / HyperSDK platform stack](https://zyvor.dev) — **15 products, one pipeline**. Full industry context: **[INDUSTRY_USE_CASES.md](INDUSTRY_USE_CASES.md)**.
-
 | Product | Role |
 |---------|------|
-| **HyperSDK Platform** | Multi-cloud VM export & APIs |
-| **h2kvm** | Hypervisor → KVM conversion + deploy |
-| **guestkit** | Offline VM migration assurance |
-| **Veyron** | KubeVirt VM command center |
-| **Aether** | Universal runtime portability |
-| **Zeus OS** | Cloud / KubeVirt control plane |
-| **Hermes** | Application layer for Kubernetes |
-| **Machina** | libvirt/KVM hypervisor OS |
-| **Zyvor Fabric** | systemd-native private cloud |
-| **Ragnarok** | AI ops automation on K8s |
-| **PacketWolf** | Kernel-native network intelligence |
-| **Forge** | GPU fabric on Kubernetes |
-| **IronWolf** | Bare-metal lifecycle (Metal3) |
-| **HyperCluster** | Bare-metal Kubernetes bootstrap |
+| [Transiva](https://github.com/zyvorai/zyvor-transiva) | Exports VMs out of the source hypervisor |
+| [h2kvm](https://github.com/zyvorai/zyvor-h2kvm) | Converts and deploys to KVM |
+| **GuestKit** | Offline VM assurance: boot score, repair, Cutover Passport |
+| [Zorvia](https://github.com/zyvorai/zyvor-zorvia) | KubeVirt VM platform to operate the migrated VMs |
+| [FluxVM](https://github.com/zyvorai/zyvor-fluxvm) | Runs and manages VMs |
 
-Pipeline: **Export → Convert → Inspect (GuestKit) → Build → Deploy → Manage → Operate** — [zyvor.dev](https://zyvor.dev)
+More at [zyvor.dev](https://zyvor.dev). Use cases: [INDUSTRY_USE_CASES.md](INDUSTRY_USE_CASES.md).

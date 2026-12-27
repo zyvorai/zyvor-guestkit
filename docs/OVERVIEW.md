@@ -2,15 +2,16 @@
 
 What GuestKit does, the console, installing and first checks, maturity by area and where it fits.
 
-[Back to the README](../README.md)
+[Back to the README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md)
 
 ## What's new
 
 | Release | What changed |
 |---|---|
+| **1.3.5** (on `main`; check the releases page) | Running VMs: `guestkit mcp-agent` (MCP server for a live VM, with opt-in service control), the [promise check](features/promise-check.md) across a migration, agent methods to upgrade packages and to create and delete users (both off by default), and security fixes to the agent's root helper. See the [changelog](https://github.com/zyvorai/zyvor-guestkit/blob/main/CHANGELOG.md) |
 | **1.3.4** | Fixes: `command_with_mounts` now bind-mounts `/dev`, `/proc` and `/sys` so `update-grub` works in the chroot; `mount` no longer remounts a `noload` ext* filesystem read-write in place, which left a journal that failed fsck at boot. The published `guestkitd` is built with the agent feature and checked against QGA before release |
 | **1.3.3** | New web console in `console/`: Overview, Machines (Inspect, Doctor, Plan, Repair preview and apply, Passport, Profiles, Files, Ask, History), Compare as a worker job, and a Cluster page that lists KubeVirt and Kairon VMs with a Platform column; sign-in matches the API (local operator or SSO). The in-guest agent answers the QGA commands FluxVM needs: `guest-ssh-{add,remove,get}-authorized-keys`, `guest-set-user-password` (behind `capabilities.accounts`), `guest-get-vcpus` and `guest-get-memory-blocks`; `guest-suspend-*` now returns an error instead of a fake success. The release workflow publishes the static agent as a plain `guestkitd` asset |
-| **1.3.2** | Offline `guestkit image-audit` and `image-audit-diff`: hardening, boot, identity, network (NET-001..012), cloudinit (CI-001..051), multidisk (MDISK, 2+ disks) and opt-in telecom (TEL-001..013) scopes, SARIF, waivers, baselines, custom rules. See [Offline image audit](features/offline-audit.md) and the [changelog](../CHANGELOG.md) |
+| **1.3.2** | Offline `guestkit image-audit` and `image-audit-diff`: hardening, boot, identity, network (NET-001..012), cloudinit (CI-001..051), multidisk (MDISK, 2+ disks) and opt-in telecom (TEL-001..013) scopes, SARIF, waivers, baselines, custom rules. See [Offline image audit](features/offline-audit.md) and the [changelog](https://github.com/zyvorai/zyvor-guestkit/blob/main/CHANGELOG.md) |
 | **1.3.1** | Licensing and docs only: Zyvor Production Licence terms and SPDX headers, docs and social cards refreshed; no new commands |
 | **1.3.0** | Supply chain and assurance: `guestkit cve` (OpenVEX/CSAF, EPSS/KEV, offline DB), `attest create|verify` (in-toto/DSSE), secrets scanner v2, `host-check`, `passport show` and `passport diff`, `migrate-assess --explain`, `-o yaml`, and a working `--cache-dir`; Python 3.10 minimum; releases ship tar.gz only |
 | **1.2.11** | Security hardening: guest paths resolve chroot-style, mount/archive/cpio traversal closed, guest filesystems mount `nodev,nosuid`, `read_file` refuses non-regular files and caps at 1 GiB, NBD lock moved to `/run/lock` or `XDG_RUNTIME_DIR`, job ids restricted to `[A-Za-z0-9._-]`, plus loop/NBD cleanup, GPT, mdstat and `grep` option-injection fixes |
@@ -22,7 +23,7 @@ What GuestKit does, the console, installing and first checks, maturity by area a
 | **1.2.2** | Web Image Vault reaches TUI parity: inventory tabs, Assurance (plan, passport, repair preview and gated apply), Profiles and Files |
 | **1.2.0** | `guestkit-qemu` assured QEMU/VirtIO runtime, `guestkit vm`, `virtctl-guestkit guestfs`, the cutover bundle and `guestkit shrink` for oversized disks |
 
-Full history: [CHANGELOG.md](../CHANGELOG.md).
+Full history: [CHANGELOG.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/CHANGELOG.md).
 
 ## Why GuestKit
 
@@ -46,34 +47,34 @@ Fixes are never implicit. Repairs go through a plan you can read, applied with b
 <td valign="top" width="33%">
 <b>Boot-readiness scoring</b><br/>
 First-boot probability 0–100, the blockers explained, and a reviewable fix plan.<br/>
-<a href="cutover-offline.md">The cutover problem</a>
+<a href="https://github.com/zyvorai/zyvor-guestkit/blob/main/docs/cutover-offline.md">The cutover problem</a>
 </td>
 <td valign="top" width="33%">
 <b>Offline repair</b><br/>
 Repairs go through a plan you can read, applied with backups and rollback.<br/>
-<a href="capabilities.md">What you can do</a>
+<a href="https://github.com/zyvorai/zyvor-guestkit/blob/main/docs/capabilities.md">What you can do</a>
 </td>
 <td valign="top" width="33%">
 <b>Migration assurance</b><br/>
 The same score drives the CI gate, the signed Cutover Passport and assured QEMU launch.<br/>
-<a href="quick-start.md">Quick start</a>
+<a href="https://github.com/zyvorai/zyvor-guestkit/blob/main/docs/quick-start.md">Quick start</a>
 </td>
 </tr>
 <tr>
 <td valign="top" width="33%">
 <b>Engine and formats</b><br/>
 A pure-Rust engine over qcow2, VMDK, VHDX, VHD, VDI and raw, through NBD or loop mount.<br/>
-<a href="platform-layout.md">Platform layout</a>
+<a href="https://github.com/zyvorai/zyvor-guestkit/blob/main/docs/platform-layout.md">Platform layout</a>
 </td>
 <td valign="top" width="33%">
 <b>Suite hand-offs</b><br/>
 Export with Transiva, convert and deploy with h2kvm, assure with GuestKit, operate on Zorvia or Zeus OS.<br/>
-<a href="who-does-what.md">Who does what</a>
+<a href="https://github.com/zyvorai/zyvor-guestkit/blob/main/docs/who-does-what.md">Who does what</a>
 </td>
 <td valign="top" width="33%">
 <b>CLI, TUI, web, CI</b><br/>
 CLI, TUI, QEMU, Python, web console, in-guest agent and a GitHub Action.<br/>
-<a href="web-stack-ghcr.md">Run the web stack</a>
+<a href="https://github.com/zyvorai/zyvor-guestkit/blob/main/docs/web-stack-ghcr.md">Run the web stack</a>
 </td>
 </tr>
 </table>
@@ -104,7 +105,7 @@ CLI, TUI, QEMU, Python, web console, in-guest agent and a GitHub Action.<br/>
 
 <sub>Cluster: KubeVirt and Kairon VMs side by side, with node, address and guest-agent state.</sub>
 
-<sub>The web console in `console/`, in its dark theme, rendering sample data from `console/dev/mock-api.mjs`, not a live deployment. More screens and demo videos are in the <a href="gallery.md">gallery</a>.</sub>
+<sub>The web console in `console/`, in its dark theme, rendering sample data from `console/dev/mock-api.mjs`, not a live deployment. More screens and demo videos are in the <a href="https://github.com/zyvorai/zyvor-guestkit/blob/main/docs/gallery.md">gallery</a>.</sub>
 
 </div>
 
@@ -171,10 +172,10 @@ sudo target/release/guestkit passport emit vm.qcow2 --target kvm -o passport.jso
 sudo target/release/guestkit image-audit root.qcow2 data.qcow2     # one VM, several disks: adds the multidisk scope
 ```
 
-With the v1.3.4 release tarball:
+With a release tarball. If v1.3.5 is not on the [releases page](https://github.com/zyvorai/zyvor-guestkit/releases) yet, use the newest release listed there (v1.3.4) and replace the version in the commands.
 
 ```bash
-# v1.3.4 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
+# v1.3.5 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
 curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.5/guestkit-1.3.5-linux-amd64.tar.gz
 tar xzf guestkit-1.3.5-linux-amd64.tar.gz && cd guestkit-1.3.5-linux-amd64
 ./install.sh                    # host deps (qemu-utils, nbd); run ./guestkit in place or add it to PATH
@@ -200,8 +201,6 @@ sudo apt-get install -y python3-venv qemu-utils
 python3 -m venv gk && gk/bin/pip install zyvor-guestkit
 sudo gk/bin/python -c 'import guestkit; print(guestkit.run_doctor("vm.qcow2", target="kvm", explain=True))'
 ```
-
-**Install check:** the tarball commands name the v1.3.4 release assets and have not been run against the published files; if a URL answers 404, use PyPI (`zyvor-guestkit`) or build from source (`cargo build --release`, see [Prerequisites](prerequisites-and-build.md)). `image-audit` is in 1.3.2 and later.
 
 ### Uninstall
 
@@ -258,13 +257,13 @@ The complete map, with the changelog and roadmap, is in [docs/documentation-map.
 
 **Enterprise — buy for programs.** Same engine — **not** a locked doctor. Command Center · Portfolio · Assurance · Migration Factory · Passport Authority · OIDC / RBAC / audit · SLA · air-gap · hypervisor exit workshops.
 
-[30-day Enterprise trial](enterprise-trial-install.md) · [Pricing](https://zyvor.dev/pricing?utm_source=github&utm_medium=guestkit&utm_campaign=readme_edition)
+[Pricing](https://zyvor.dev/pricing?utm_source=github&utm_medium=guestkit&utm_campaign=readme_edition)
 
 ---
 
 ## Maturity
 
-GuestKit is at **v1.3.4** (crates.io `guestkit` is still 0.3.2). The architecture overview states the engine's scope plainly:
+The latest published release is **v1.3.4** and `main` is at 1.3.5 (crates.io `guestkit` is still 0.3.2). The architecture overview states the engine's scope plainly:
 
 | Area | Status |
 |---|---|

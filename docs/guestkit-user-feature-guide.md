@@ -28,7 +28,7 @@ This is the user-facing onboarding guide — how to access the product, your fir
 **How to access it**
 
 - **Web:** Self-hosted web console at http://localhost:8088 (nginx front-end proxies `/api/` to the zyvor-api backend). Start it with `docker compose -f deploy/docker-compose.ghcr.yml up -d`.
-- **CLI:** Host binaries: `guestkit` (scriptable CLI) and `guestctl` (the same binary under another name; `guestctl tui` opens the TUI) come in the [v1.3.5 GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/tag/v1.3.5) tarball. `guestkit-qemu` (assured QEMU plan/run/QMP) is not in the tarball; build it with `cargo build --release`. Do not use `cargo install guestkit` — crates.io is still 0.3.2. Run `guestkit --help` or `guestkit commands` to list subcommands. Launch the TUI with `guestctl tui vm.qcow2`.
+- **CLI:** Host binaries: `guestkit` (scriptable CLI) and `guestctl` (the same binary under another name; `guestctl tui` opens the TUI) come in the [v1.3.5 GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/tag/v1.3.5) tarball (v1.3.4 until v1.3.5 is listed). `guestkit-qemu` (assured QEMU plan/run/QMP) is not in the tarball; build it with `cargo build --release`. Do not use `cargo install guestkit` — crates.io is still 0.3.2. Run `guestkit --help` or `guestkit commands` to list subcommands. Launch the TUI with `guestctl tui vm.qcow2`.
 - **API:** REST API served by zyvor-api behind the console's `/api/` path (e.g. `http://localhost:8088/api/`); it enqueues inspect/boot-inspect jobs onto the Redis-backed worker. Live guests are reachable host-side via `guestkit agent-proxy --listen 127.0.0.1:8765` (e.g. `curl http://127.0.0.1:8765/doctor`). Python bindings expose the engine in-process via `from guestkit import Guestfs`.
 - **Login:** Packaged/web installs seed a default administrator: username `admin`, password `Admin@321` (also the default API key where applicable). Change the password, API key and `JWT_SECRET` immediately after first login and enable SSO/SAML from Settings before any network exposure.
 - **Needs:** A Linux host with qemu-img, losetup and qemu-nbd installed; mount and in-cluster boot-inspect need root or a privileged pod. `guestkit-qemu run` also needs a QEMU system binary on `PATH`.
@@ -276,7 +276,7 @@ _Install in one command; run the full source-available stack; scale with Enterpr
 - **Helm & remote deploy** — A Helm chart for clusters plus scripted remote deploy for Docker hosts. — _Ship it where your fleet already lives._
   - **How:** Cluster: `helm install` the chart (provisions Postgres/Redis/MinIO); for Docker hosts use the scripted remote deploy under `scripts/`.
 - **Full source-available stack** — CLI, TUI, Python bindings, assurance APIs, web console, and KubeVirt hooks are all in the repo under the Zyvor Production Licence v2.0 - Enterprise adds support, not features. — _Nothing core is withheld from the source-available repo._
-  - **How:** Clone the repo (`git clone https://github.com/zyvorai/guestkit`) — CLI, TUI, Python bindings, assurance APIs, web console and KubeVirt hooks are all under the Zyvor Production Licence v2.0 (production use beyond 3 nodes (see the [Free Use Addendum](https://github.com/zyvorai/zyvor-guestkit/blob/main/FREE-USE-ADDENDUM.md)) needs a commercial license).
+  - **How:** Clone the repo (`git clone https://github.com/zyvorai/zyvor-guestkit`) — CLI, TUI, Python bindings, assurance APIs, web console and KubeVirt hooks are all under the Zyvor Production Licence v2.0 (production use beyond 3 nodes (see the [Free Use Addendum](https://github.com/zyvorai/zyvor-guestkit/blob/main/FREE-USE-ADDENDUM.md)) needs a commercial license).
 - **Enterprise programs** — SLA, air-gapped deployment packages, guided playbooks, and fleet automation for 100+ VM and regulated migrations. — _Backed help for VMware-exit programs at scale._
   - **How:** Contact the account team at info@zyvor.dev for SLA, air-gapped packages, guided playbooks and fleet automation.
 
@@ -284,7 +284,7 @@ _Install in one command; run the full source-available stack; scale with Enterpr
 
 ## Getting started
 
-1. **Install** — Download the v1.3.0 GitHub Release to get the guestkit CLI and guestctl TUI, or pull the web stack from ghcr.io/zyvorai (`:v1.3.0`).
+1. **Install** — Download the latest GitHub Release to get the guestkit CLI and guestctl TUI, or pull the web stack from ghcr.io/zyvorai (`:v1.3.4` or newer).
 2. **Score boot readiness** — guestkit doctor vm.qcow2 --target proxmox --explain returns a 0-100 boot assurance score with ranked blockers and root-cause chains.
 3. **Export a fix plan** — guestkit migrate-plan vm.vmdk --target proxmox --export plan.yaml writes an executable, reviewable migration fix plan.
 4. **Explore interactively** — guestctl tui vm.qcow2 opens the carbon TUI with the Assurance workspace and fix-plan preview.

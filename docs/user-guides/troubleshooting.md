@@ -639,7 +639,7 @@ Gather this information:
 
 ### Where to Get Help
 
-1. **GitHub Issues:** https://github.com/zyvorai/guestkit/issues
+1. **GitHub Issues:** https://github.com/zyvorai/zyvor-guestkit/issues
    - Search existing issues first
    - Include environment info and error messages
    - Provide minimal reproduction case
@@ -648,7 +648,7 @@ Gather this information:
 
 3. **Documentation:**
    - [Contributing Guide](../development/CONTRIBUTING.md)
-   - [Examples](../../examples/)
+   - [Examples](https://github.com/zyvorai/zyvor-guestkit/tree/main/examples)
 
 ### Reporting Bugs
 
@@ -722,6 +722,6 @@ for disk in disks.chunks(10) {
 
 ## Additional Resources
 
-- [Security Policy](../../SECURITY.md)
+- [Security Policy](https://github.com/zyvorai/zyvor-guestkit/blob/main/SECURITY.md)
 - [Roadmap](../development/roadmap.md)
 - [Changelog](../development/CHANGELOG.md)

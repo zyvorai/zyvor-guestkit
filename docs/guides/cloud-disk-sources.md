@@ -68,4 +68,4 @@ cargo test -p guestkit --lib storage::cloud_cache
 cargo test -p guestkit --features cloud-azure --lib storage::azure::tests
 ```
 
-See also [scripts/ci-cloud-disk-sources.sh](../../scripts/ci-cloud-disk-sources.sh).
+See also [scripts/ci-cloud-disk-sources.sh](https://github.com/zyvorai/zyvor-guestkit/blob/main/scripts/ci-cloud-disk-sources.sh).

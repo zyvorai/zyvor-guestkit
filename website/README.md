@@ -23,7 +23,8 @@ npm run serve   # preview the production build locally
 Screenshots and the social card are **not** duplicated into `website/static/` — `docusaurus.config.ts`'s `staticDirectories` serves `../docs/social` and `../docs/img` in place, so the root README, the docs and this site all reference the same physical files. Add new screenshots to `docs/img/`, not here.
 
 - `docs/social/guestkit-share-card.html` is the source of the 1200×630 share card (also the site's `og:image`); regenerate the PNG with `python3 docs/social/render.py`.
-- `docs/img/ui-*.png` come from the bundled web console's offline demo; regenerate with `python3 scripts/capture-ui-demo.py`. Both scripts need `pip install playwright` and Google Chrome.
+- `docs/img/console-*.jpg` are the web console on sample data; regenerate with `python3 scripts/capture-console.py` (see its header).
+- `docs/img/ui-*.png` come from the bundled web console's offline demo; regenerate with `python3 scripts/capture-ui-demo.py`. These scripts need `pip install playwright` and Google Chrome (or set `GK_BROWSER_CHANNEL=` to use Playwright's own Chromium).
 
 ## Deployment
 

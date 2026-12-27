@@ -228,8 +228,8 @@ Full integration guide: [hyper2kvm-integration.md](../features/hyper2kvm-integra
 ## Build from Source
 
 ```bash
-git clone https://github.com/zyvorai/guestkit
-cd guestkit
+git clone https://github.com/zyvorai/zyvor-guestkit
+cd zyvor-guestkit
 pip install maturin
 
 # Editable install (development)
@@ -260,4 +260,4 @@ for note in result.get("notes", []):
 - [hyper2kvm-integration.md](../features/hyper2kvm-integration.md)
 - [migration-assurance.md](../features/migration-assurance.md)
 - [getting-started.md](getting-started.md)
-- [h2kvm GuestKit docs](https://github.com/zyvorai/h2kvm/blob/main/docs/architecture/GUESTKIT.md)
+- [h2kvm GuestKit docs](https://github.com/zyvorai/zyvor-h2kvm/blob/main/docs/architecture/GUESTKIT.md)

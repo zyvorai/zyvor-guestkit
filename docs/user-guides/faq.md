@@ -19,8 +19,8 @@ guestkit is a pure Rust toolkit for VM disk inspection and manipulation without 
 
 | Role | Tool |
 |------|------|
-| Discover / export | **HyperSDK** (`hyperctl`) |
-| Convert / deploy to KVM | **[h2kvm](https://github.com/zyvorai/h2kvm)** (`h2kvmctl`) |
+| Discover / export | **[Transiva](https://github.com/zyvorai/zyvor-transiva)** |
+| Convert / deploy to KVM | **[h2kvm](https://github.com/zyvorai/zyvor-h2kvm)** (`h2kvmctl`) |
 | Certify cutover (score → fix → re-score) | **GuestKit Cutover Passport** |
 
 GuestKit is **assurance-first**: emit a reviewable Passport, gate CI with `passport verify --fail-below 80`, then hand off to h2kvm.
@@ -28,7 +28,7 @@ GuestKit is **assurance-first**: emit a reviewable Passport, gate CI with `passp
 ```bash
 guestkit passport emit vm.qcow2 --target kvm -o passport.json
 guestkit passport verify passport.json --fail-below 80
-# then: h2kvmctl migrate … / HyperSDK job pipeline
+# then: h2kvmctl migrate … / your export pipeline
 ```
 
 ### Why does guestkit require sudo?
@@ -53,7 +53,7 @@ guestkit inspect vm.qcow2
 **Yes.** GuestKit v1.3.0 is production-ready with:
 - Python assurance bindings (`run_doctor`, `run_migrate_repair`, optional `inject_json`) for h2kvm integration
 - Comprehensive test suite with CI/CD
-- Used in [h2kvm](https://github.com/zyvorai/h2kvm) for production VM migrations
+- Used in [h2kvm](https://github.com/zyvorai/zyvor-h2kvm) for production VM migrations
 - Pure Rust for memory safety
 - Extensive documentation and examples
 
@@ -77,7 +77,9 @@ Never modify a disk image while the VM is running. This will cause:
 
 ### How do I install guestkit?
 
-**Current CLI (v1.3.0)** — GitHub Release. `cargo install guestkit` still installs crates.io **0.3.2**, which is not this release.
+**Current CLI** — the latest GitHub Release. `cargo install guestkit` still installs crates.io **0.3.2**, which is not this release.
+
+If v1.3.5 is not on the [releases page](https://github.com/zyvorai/zyvor-guestkit/releases) yet, use the newest release listed there (v1.3.4) and replace the version in the commands.
 
 ```bash
 curl -fsSL -o guestkit-1.3.5-linux-amd64.tar.gz \
@@ -90,8 +92,8 @@ Releases ship tar.gz only. There are no RPM or DEB packages, no COPR repository 
 
 **From source:**
 ```bash
-git clone https://github.com/zyvorai/guestkit
-cd guestkit
+git clone https://github.com/zyvorai/zyvor-guestkit
+cd zyvor-guestkit
 cargo build --release
 sudo cp target/release/guestkit target/release/guestctl \
   target/release/guestkit-qemu /usr/local/bin/
@@ -152,8 +154,8 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source $HOME/.cargo/env
 
 # Then build the current release from source (crates.io is still 0.3.2)
-git clone https://github.com/zyvorai/guestkit
-cd guestkit && cargo build --release
+git clone https://github.com/zyvorai/zyvor-guestkit
+cd zyvor-guestkit && cargo build --release
 ```
 
 ## Usage Questions
@@ -504,11 +506,11 @@ See [Python Bindings Guide](python-bindings.md).
 
 ```bash
 # 1. Fork repository
-gh repo fork zyvorai/guestkit
+gh repo fork zyvorai/zyvor-guestkit
 
 # 2. Clone your fork
 git clone https://github.com/YOUR_USERNAME/guestkit
-cd guestkit
+cd zyvor-guestkit
 
 # 3. Create feature branch
 git checkout -b feature/my-enhancement
@@ -629,10 +631,9 @@ sudo guestkit inspect vm.qcow2
 ### Is there commercial support?
 
 **Issue tracking:**
-- GitHub Issues: https://github.com/zyvorai/guestkit/issues
-- GitHub Discussions: https://github.com/zyvorai/guestkit/discussions
+- GitHub Issues: https://github.com/zyvorai/zyvor-guestkit/issues
 
-**Commercial support:** Contact ssahani@vmware.com for enterprise support options.
+**Commercial support:** Contact sales@zyvor.dev for enterprise support options.
 
 ## Feature Requests
 
@@ -682,9 +683,8 @@ with ThreadPoolExecutor(max_workers=4) as executor:
 
 1. **Documentation:** Start with [Getting Started Guide](getting-started.md)
 2. **FAQ:** This document
-3. **GitHub Discussions:** https://github.com/zyvorai/guestkit/discussions
-4. **GitHub Issues:** https://github.com/zyvorai/guestkit/issues (for bugs)
-5. **Email:** ssahani@vmware.com (for private inquiries)
+3. **GitHub Issues:** https://github.com/zyvorai/zyvor-guestkit/issues (for bugs)
+4. **Security reports:** see [SECURITY.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/SECURITY.md)
 
 ### How do I report a bug?
 
@@ -717,8 +717,8 @@ Documentation contributions welcome!
 
 ```bash
 # Clone repo
-git clone https://github.com/zyvorai/guestkit
-cd guestkit/docs
+git clone https://github.com/zyvorai/zyvor-guestkit
+cd zyvor-guestkit/docs
 
 # Edit documentation
 vim docs/user-guides/my-guide.md
@@ -733,15 +733,13 @@ gh pr create --title "Docs: Improve my-guide"
 - [CLI Guide](cli-guide.md) - Command reference
 - [VM Migration Guide](vm-migration.md) - Migration workflows
 - [Troubleshooting](troubleshooting.md) - Problem resolution
-- [GitHub Repository](https://github.com/zyvorai/guestkit)
-- [Issue Tracker](https://github.com/zyvorai/guestkit/issues)
+- [GitHub Repository](https://github.com/zyvorai/zyvor-guestkit)
+- [Issue Tracker](https://github.com/zyvorai/zyvor-guestkit/issues)
 
 ## Still Have Questions?
 
 If your question isn't answered here:
-1. Search [GitHub Discussions](https://github.com/zyvorai/guestkit/discussions)
-2. Search [GitHub Issues](https://github.com/zyvorai/guestkit/issues)
-3. Ask in [new Discussion](https://github.com/zyvorai/guestkit/discussions/new)
-4. For bugs, [create Issue](https://github.com/zyvorai/guestkit/issues/new)
+1. Search [GitHub Issues](https://github.com/zyvorai/zyvor-guestkit/issues)
+2. For bugs, [create Issue](https://github.com/zyvorai/zyvor-guestkit/issues/new)
 
 We're here to help! 🚀

@@ -1,6 +1,6 @@
 # Run the web stack (GHCR)
 
-> Part of the [GuestKit README](../README.md). Back to the [documentation map](documentation-map.md).
+> Part of the [GuestKit README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md). Back to the [documentation map](documentation-map.md).
 
 Public images under **`ghcr.io/zyvorai`** — no `docker login` required.
 
@@ -17,4 +17,4 @@ open http://localhost:8088
 ```
 
 > **Eval only** — unauthenticated stack. Do not expose beyond localhost.  
-> Production: `deploy/docker-compose.prod.example.yml` · [Docker guide](guides/DOCKER.md) · [Helm](../deploy/helm/zyvor)
+> Production: `deploy/docker-compose.prod.example.yml` · [Docker guide](guides/DOCKER.md) · [Helm](https://github.com/zyvorai/zyvor-guestkit/tree/main/deploy/helm/zyvor)

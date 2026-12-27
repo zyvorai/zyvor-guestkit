@@ -84,4 +84,4 @@ Zeus OS proxies these endpoints when `guestkitUrl` is set in migration engines c
 - RBAC: `get/list` on `virtualmachines`, `virtualmachineinstances`, `persistentvolumeclaims`, `persistentvolumes`
 - **Not required:** legacy appliance tooling, or virt-inspector
 
-See [deploy/README.md](../../deploy/README.md) and [openapi/zyvor-vm-services.yaml](../../deploy/openapi/zyvor-vm-services.yaml).
+See [deploy/README.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/deploy/README.md) and [openapi/zyvor-vm-services.yaml](https://github.com/zyvorai/zyvor-guestkit/blob/main/deploy/openapi/zyvor-vm-services.yaml).

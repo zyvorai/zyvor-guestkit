@@ -1,6 +1,6 @@
 # The cutover problem — solved offline
 
-> Part of the [GuestKit README](../README.md). Back to the [documentation map](documentation-map.md).
+> Part of the [GuestKit README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md). Back to the [documentation map](documentation-map.md).
 
 # The cutover problem — solved offline
 
@@ -26,4 +26,4 @@ GuestKit reads the disk **while the guest is off**, scores first-boot probabilit
 | **0** appliance daemons | **8** migration targets |
 | **Zyvor Production Licence** | Used in CI, labs, and hypervisor-exit programs |
 
-**Certify with [GuestKit](https://github.com/zyvorai/guestkit) → run & manage with [FluxVM](https://github.com/zyvorai/fluxvm) → convert & deploy with [h2kvm](https://github.com/zyvorai/h2kvm) → operate on [Zeus OS](https://zyvor.dev/zeus-os).**
+**Certify with [GuestKit](https://github.com/zyvorai/zyvor-guestkit) → run & manage with [FluxVM](https://github.com/zyvorai/zyvor-fluxvm) → convert & deploy with [h2kvm](https://github.com/zyvorai/zyvor-h2kvm) → operate on [Zeus OS](https://zyvor.dev/zeus-os).**
