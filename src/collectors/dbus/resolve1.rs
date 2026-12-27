@@ -3,13 +3,13 @@
 
 //! org.freedesktop.resolve1 D-Bus collector.
 
+use super::blocking::{Connection, Proxy};
 use anyhow::{Context, Result};
 use guestkit_agent_protocol::DnsHealth;
-use zbus::blocking::Connection;
 
 pub fn collect_dns_health() -> Result<DnsHealth> {
     let conn = Connection::system().context("connect to system dbus")?;
-    let proxy = zbus::blocking::Proxy::new(
+    let proxy = Proxy::new(
         &conn,
         "org.freedesktop.resolve1",
         "/org/freedesktop/resolve1",

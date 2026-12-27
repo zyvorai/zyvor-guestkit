@@ -104,7 +104,7 @@ pub fn spawn_subscriber() {}
 async fn run_subscriber_async() -> anyhow::Result<()> {
     use futures_util::StreamExt;
     use zbus::proxy;
-    use zbus::zvariant::OwnedObjectPath;
+    use zbus::OwnedObjectPath;
 
     #[proxy(
         interface = "org.freedesktop.systemd1.Manager",

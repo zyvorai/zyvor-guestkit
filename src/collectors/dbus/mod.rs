@@ -4,6 +4,8 @@
 //! D-Bus collectors for systemd and related services.
 
 #[cfg(target_os = "linux")]
+mod blocking;
+#[cfg(target_os = "linux")]
 pub mod login1;
 #[cfg(target_os = "linux")]
 pub mod resolve1;

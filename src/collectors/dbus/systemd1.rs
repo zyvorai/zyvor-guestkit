@@ -3,13 +3,13 @@
 
 //! org.freedesktop.systemd1 D-Bus collector.
 
+use super::blocking::{Connection, Proxy};
 use crate::evidence::snapshot::{
     SystemdBootTimestamps, SystemdJob, SystemdManagerInfo, SystemdRuntimeInfo, SystemdRuntimeUnit,
 };
 use anyhow::{Context, Result};
 use std::collections::HashMap;
-use zbus::blocking::Connection;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 /// `ListUnits` row, `a(ssssssouso)`: name, description, load, active and sub state,
 /// following, unit path, job id, job type, job path.
@@ -94,7 +94,7 @@ pub fn get_unit_by_pid(pid: u32) -> Option<String> {
         .and_then(|path: OwnedObjectPath| unit_name_from_path(&conn, path.as_str()))
 }
 
-fn collect_manager_info(proxy: &zbus::blocking::Proxy<'_>) -> Result<SystemdManagerInfo> {
+fn collect_manager_info(proxy: &Proxy<'_>) -> Result<SystemdManagerInfo> {
     let system_state = get_prop_string(proxy, "SystemState");
     let n_failed_units = get_prop_u32(proxy, "NFailedUnits");
     let n_jobs = get_prop_u32(proxy, "NJobs");
@@ -228,20 +228,16 @@ fn enrich_service_unit(conn: &Connection, unit_path: &str, unit: &mut SystemdRun
 
 /// A proxy without a property cache: caching fetches every property and adds a
 /// signal match per object, which over hundreds of units takes many seconds.
-fn systemd_proxy<'a>(
-    conn: &Connection,
-    path: &'a str,
-    interface: &'a str,
-) -> Result<zbus::blocking::Proxy<'a>> {
-    Ok(zbus::blocking::proxy::Builder::new(conn)
-        .destination("org.freedesktop.systemd1")?
-        .path(path)?
-        .interface(interface)?
-        .cache_properties(zbus::proxy::CacheProperties::No)
-        .build()?)
+fn systemd_proxy<'a>(conn: &Connection, path: &'a str, interface: &'a str) -> Result<Proxy<'a>> {
+    Ok(Proxy::uncached(
+        conn,
+        "org.freedesktop.systemd1",
+        path,
+        interface,
+    )?)
 }
 
-fn manager_proxy(conn: &Connection) -> Result<zbus::blocking::Proxy<'_>> {
+fn manager_proxy(conn: &Connection) -> Result<Proxy<'_>> {
     systemd_proxy(
         conn,
         "/org/freedesktop/systemd1",
@@ -255,31 +251,31 @@ fn all_properties(
     conn: &Connection,
     path: &str,
     interface: &str,
-) -> Option<HashMap<String, OwnedValue>> {
+) -> Option<HashMap<String, OwnedVariant>> {
     systemd_proxy(conn, path, "org.freedesktop.DBus.Properties")
         .ok()?
         .call("GetAll", &(interface,))
         .ok()
 }
 
-fn prop<T: TryFrom<OwnedValue>>(props: &HashMap<String, OwnedValue>, name: &str) -> Option<T> {
+fn prop<T: TryFrom<OwnedVariant>>(props: &HashMap<String, OwnedVariant>, name: &str) -> Option<T> {
     T::try_from(props.get(name)?.try_clone().ok()?).ok()
 }
 
-fn get_prop_string(proxy: &zbus::blocking::Proxy<'_>, name: &str) -> String {
+fn get_prop_string(proxy: &Proxy<'_>, name: &str) -> String {
     proxy.get_property::<String>(name).unwrap_or_default()
 }
 
-fn get_prop_u32(proxy: &zbus::blocking::Proxy<'_>, name: &str) -> u32 {
+fn get_prop_u32(proxy: &Proxy<'_>, name: &str) -> u32 {
     proxy.get_property::<u32>(name).unwrap_or(0)
 }
 
-fn get_timestamp_us(proxy: &zbus::blocking::Proxy<'_>, name: &str) -> Option<u64> {
-    let raw: OwnedValue = proxy.get_property(name).ok()?;
+fn get_timestamp_us(proxy: &Proxy<'_>, name: &str) -> Option<u64> {
+    let raw: OwnedVariant = proxy.get_property(name).ok()?;
     if let Ok(ts) = raw.downcast_ref::<u64>() {
         return Some(ts);
     }
-    if let Ok(row) = raw.downcast_ref::<zbus::zvariant::Structure>() {
+    if let Ok(row) = raw.downcast_ref::<zbus::Structure>() {
         let fields = row.fields();
         if fields.len() >= 2 {
             let secs = fields[0].downcast_ref::<u64>().unwrap_or(0);
@@ -291,7 +287,7 @@ fn get_timestamp_us(proxy: &zbus::blocking::Proxy<'_>, name: &str) -> Option<u64
 }
 
 fn unit_name_from_path(conn: &Connection, path: &str) -> Option<String> {
-    let unit_proxy = zbus::blocking::Proxy::new(
+    let unit_proxy = Proxy::new(
         conn,
         "org.freedesktop.systemd1",
         path,

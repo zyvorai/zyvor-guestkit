@@ -3,10 +3,10 @@
 
 //! org.freedesktop.login1 D-Bus collector.
 
+use super::blocking::{Connection, Proxy};
 use anyhow::{Context, Result};
 use guestkit_agent_protocol::{LoggedInUser, LoginState, ShutdownInhibitor};
-use zbus::blocking::Connection;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 /// `ListSessions` row, `a(susso)`: id, uid, user, seat, path.
 type SessionRow = (String, u32, String, String, OwnedObjectPath);
@@ -16,7 +16,7 @@ type InhibitorRow = (String, String, String, String, u32, u32);
 
 pub fn collect_login_state() -> Result<LoginState> {
     let conn = Connection::system().context("connect to system dbus")?;
-    let manager = zbus::blocking::Proxy::new(
+    let manager = Proxy::new(
         &conn,
         "org.freedesktop.login1",
         "/org/freedesktop/login1",
