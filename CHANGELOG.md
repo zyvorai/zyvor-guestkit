@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-27
+
 ### Fixed
 - Agent package install and upgrade reject names ending in `-`, and on apt accept only exact package names.
 - Agent reads of user-controlled files require a regular file, and SSH key handling has a time limit.
