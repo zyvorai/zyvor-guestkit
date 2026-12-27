@@ -14,18 +14,13 @@ Offline VM intelligence — inspect disks without booting, score boot readiness,
 
 ## Printable PDFs
 
+The PDFs are not kept in the repository. Build current ones with:
+
 ```bash
 node scripts/user-docs/build-user-pdfs.mjs
 ```
 
-Output lands in [`pdf/`](pdf/):
-
-| PDF | Contents |
-|-----|----------|
-| `GuestKit-User-README.pdf` | This overview |
-| `GuestKit-Getting-Started.pdf` | Access, basics, workflows |
-| `GuestKit-Page-by-Page.pdf` | Complete page manual |
-| `GuestKit-Admin-Basics.pdf` | Deploy, auth, ports |
+They are written to `pdf/`.
 
 ## Product at a glance
 

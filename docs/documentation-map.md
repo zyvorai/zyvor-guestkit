@@ -15,6 +15,8 @@
 | **Offline image audit** | [offline-audit.md](features/offline-audit.md) · [research notes](RESEARCH.md) |
 | **QEMU / VirtIO runtime** | [qemu-runtime.md](features/qemu-runtime.md) |
 | **Dump virsh → GuestKit** | [virsh-to-guestkit.md](user-guides/virsh-to-guestkit.md) |
+| Guest agent | [guest-agent.md](features/guest-agent.md) |
+| Promise check after migration | [promise-check.md](features/promise-check.md) |
 | Architecture | [overview](architecture/overview.md) |
 | Changelog / roadmap | [CHANGELOG](development/CHANGELOG.md) · [roadmap](development/roadmap.md) |
 

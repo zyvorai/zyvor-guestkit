@@ -59,7 +59,7 @@ Fix plans you can read, applied with backups and rollback; never implicit.
 
 **Migration assurance**
 
-`migrate-plan`, day-0 packs, dependency-aware fleet waves, a CI gate and a signed Cutover Passport.
+`migrate-plan`, day-0 packs, dependency-aware fleet waves, a CI gate and a signed Cutover Passport. After the move, the [promise check](docs/features/promise-check.md) shows which services, ports and mounts were lost.
 
 </td>
 </tr>
@@ -82,7 +82,7 @@ CLI, TUI, Python, web console, in-guest agent and a GitHub Action.
 
 **MCP server**
 
-Read-only evidence tools for one disk image. [MCP](docs/guides/MCP.md)
+AI agents read a disk image, or a running VM through its guest agent with no guest network. Starting and stopping services is off unless the guest's policy allows it. [MCP](docs/guides/MCP.md)
 
 </td>
 </tr>
@@ -100,6 +100,7 @@ Opening disks is Linux only, and `image-audit` does not read LVM or LUKS inner f
 |---|---|
 | Start | [Overview](docs/OVERVIEW.md) · [Quick start](docs/quick-start.md) · [All pages](docs/documentation-map.md) |
 | Reference | [CLI](docs/user-guides/cli-guide.md) · [QEMU runtime](docs/features/qemu-runtime.md) |
+| Running VMs | [Guest agent](docs/features/guest-agent.md) · [MCP](docs/guides/MCP.md#a-running-vm) · [Promise check](docs/features/promise-check.md) |
 | <a id="who-does-what-users"></a>Fit | <a id="h2kvm-integration"></a>[Who does what](docs/who-does-what.md) · [h2kvm](docs/h2kvm-at-a-glance.md) |
 | <a id="run-the-web-stack-ghcr"></a>Run it | [Web stack](docs/web-stack-ghcr.md) · [Prerequisites and build](docs/prerequisites-and-build.md) · [Enterprise trial](docs/enterprise-trial-install.md) |
 | Project | [Changelog](CHANGELOG.md) · [Security](SECURITY.md) |
