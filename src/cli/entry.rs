@@ -1990,6 +1990,20 @@ enum CommandGroup11 {
         target: String,
     },
 
+    /// MCP server over stdio for a running VM, through its guest agent —
+    /// read-only (requires --features mcp,agent)
+    #[cfg(all(feature = "mcp", feature = "agent", unix))]
+    #[command(name = "mcp-agent")]
+    McpAgent {
+        /// On the host: the VM's agent channel socket
+        #[arg(long, conflicts_with = "socket")]
+        channel: Option<PathBuf>,
+
+        /// Inside the guest: the agent's local socket, if not at a usual path
+        #[arg(long)]
+        socket: Option<PathBuf>,
+    },
+
     /// Policy-as-code compliance check
     Policy {
         #[command(subcommand)]
@@ -4241,6 +4255,11 @@ pub fn run() -> anyhow::Result<()> {
         #[cfg(feature = "mcp")]
         Commands::Group11(CommandGroup11::McpServe { image, target }) => {
             mcp_serve_command(&image, &target, cli.verbose)?;
+        }
+
+        #[cfg(all(feature = "mcp", feature = "agent", unix))]
+        Commands::Group11(CommandGroup11::McpAgent { channel, socket }) => {
+            mcp_agent_command(channel.as_deref(), socket.as_deref())?;
         }
 
         Commands::Group11(CommandGroup11::CloudProfile {
