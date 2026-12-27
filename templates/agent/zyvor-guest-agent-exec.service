@@ -1,14 +1,20 @@
 [Unit]
 Description=Zyvor Guest Agent Executor (privileged remediation)
-After=zyvor-guest-agent.service
-Requires=zyvor-guest-agent.service
+After=guestkit-agent.service
+Wants=guestkit-agent.service
 
 [Service]
 Type=simple
+# Stopping or restarting the helper must not kill a package transaction midway.
+KillMode=process
 ExecStart=/usr/bin/guestkitd-exec
 Restart=on-failure
 RestartSec=5
 User=root
+# Root-owned, and separate from the agent's RuntimeDirectory: systemd hands that
+# one to zyvor-agent and removes it whenever the agent stops.
+RuntimeDirectory=guestkit-exec
+RuntimeDirectoryMode=0755
 StandardOutput=journal
 StandardError=journal
 Environment=RUST_LOG=info

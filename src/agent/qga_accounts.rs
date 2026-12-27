@@ -94,7 +94,7 @@ fn parse_keys(text: &str) -> Vec<String> {
 #[cfg(unix)]
 mod sys {
     use std::io::Write;
-    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    use std::os::unix::process::CommandExt;
     use std::path::PathBuf;
     use std::process::{Command, Stdio};
 
@@ -119,36 +119,56 @@ mod sys {
         Err(format!("user '{name}' does not exist"))
     }
 
-    pub fn keys_path(a: &Account) -> PathBuf {
-        a.home.join(".ssh").join("authorized_keys")
-    }
-
-    pub fn read(a: &Account) -> Vec<String> {
-        std::fs::read_to_string(keys_path(a))
-            .map(|t| super::parse_keys(&t))
-            .unwrap_or_default()
-    }
-
-    /// Atomic replace, owned by the user, 0600 in a 0700 .ssh.
-    pub fn write(a: &Account, keys: &[String]) -> Result<(), String> {
-        let dir = a.home.join(".ssh");
-        if !dir.exists() {
-            std::fs::create_dir_all(&dir).map_err(|e| format!("create .ssh: {e}"))?;
-            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))
-                .map_err(|e| format!(".ssh mode: {e}"))?;
-            let _ = std::os::unix::fs::chown(&dir, Some(a.uid), Some(a.gid));
+    /// Run a fixed shell script as the account, in its home. The helper is root, so
+    /// touching files there directly would let a symlink in the home redirect the write.
+    fn as_user(a: &Account, script: &str, input: &str) -> Result<String, String> {
+        let mut child = Command::new("/bin/sh")
+            .arg("-c")
+            .arg(script)
+            .uid(a.uid)
+            .gid(a.gid)
+            .current_dir(&a.home)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("run as user: {e}"))?;
+        child
+            .stdin
+            .take()
+            .ok_or("stdin")?
+            .write_all(input.as_bytes())
+            .map_err(|e| format!("write: {e}"))?;
+        let out = child.wait_with_output().map_err(|e| format!("wait: {e}"))?;
+        if !out.status.success() {
+            return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
         }
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    }
+
+    pub fn read(a: &Account) -> Result<Vec<String>, String> {
+        let text = as_user(
+            a,
+            "if [ -e .ssh/authorized_keys ]; then cat .ssh/authorized_keys; fi",
+            "",
+        )
+        .map_err(|e| format!("read keys: {e}"))?;
+        Ok(super::parse_keys(&text))
+    }
+
+    /// Atomic replace, 0600 in a 0700 .ssh, all as the user.
+    pub fn write(a: &Account, keys: &[String]) -> Result<(), String> {
         let mut body = keys.join("\n");
         if !body.is_empty() {
             body.push('\n');
         }
-        let tmp = dir.join(".authorized_keys.tmp");
-        std::fs::write(&tmp, body).map_err(|e| format!("write keys: {e}"))?;
-        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600))
-            .map_err(|e| format!("keys mode: {e}"))?;
-        let _ = std::os::unix::fs::chown(&tmp, Some(a.uid), Some(a.gid));
-        std::fs::rename(&tmp, keys_path(a)).map_err(|e| format!("install keys: {e}"))?;
-        let _ = std::fs::metadata(&dir).map(|m| m.uid());
+        as_user(
+            a,
+            "set -e; umask 077; mkdir -p .ssh; t=$(mktemp .ssh/.authorized_keys.XXXXXX); \
+             cat > \"$t\"; mv -f \"$t\" .ssh/authorized_keys",
+            &body,
+        )
+        .map_err(|e| format!("install keys: {e}"))?;
         Ok(())
     }
 
@@ -183,42 +203,64 @@ mod sys {
     }
 }
 
+/// The agent is unprivileged, so account changes run in the root helper, which
+/// calls the same function and so applies the same policy check again.
+#[cfg(unix)]
+fn through_helper(op: &str, args: &Value) -> Option<Result<Value, String>> {
+    use crate::agent::executor_ipc::{call_executor, executor_available};
+    executor_available().then(|| {
+        call_executor("account", json!({ "op": op, "args": args })).map_err(|e| e.to_string())
+    })
+}
+
 #[cfg(unix)]
 pub fn ssh_add(args: &Value) -> Result<Value, String> {
     require_accounts_allowed()?;
+    if let Some(done) = through_helper("ssh_add", args) {
+        return done;
+    }
     let user = str_arg(args, "username")?;
     validate_username(user)?;
     let add = keys_arg(args)?;
     let reset = args.get("reset").and_then(|v| v.as_bool()).unwrap_or(false);
     let acct = sys::lookup(user)?;
-    sys::write(&acct, &merge_keys(&sys::read(&acct), &add, reset))?;
+    sys::write(&acct, &merge_keys(&sys::read(&acct)?, &add, reset))?;
     Ok(json!({}))
 }
 
 #[cfg(unix)]
 pub fn ssh_remove(args: &Value) -> Result<Value, String> {
     require_accounts_allowed()?;
+    if let Some(done) = through_helper("ssh_remove", args) {
+        return done;
+    }
     let user = str_arg(args, "username")?;
     validate_username(user)?;
     let remove = keys_arg(args)?;
     let acct = sys::lookup(user)?;
-    sys::write(&acct, &without_keys(&sys::read(&acct), &remove))?;
+    sys::write(&acct, &without_keys(&sys::read(&acct)?, &remove))?;
     Ok(json!({}))
 }
 
 #[cfg(unix)]
 pub fn ssh_get(args: &Value) -> Result<Value, String> {
     require_accounts_allowed()?;
+    if let Some(done) = through_helper("ssh_get", args) {
+        return done;
+    }
     let user = str_arg(args, "username")?;
     validate_username(user)?;
     let acct = sys::lookup(user)?;
-    Ok(json!({ "keys": sys::read(&acct) }))
+    Ok(json!({ "keys": sys::read(&acct)? }))
 }
 
 #[cfg(unix)]
 pub fn set_user_password(args: &Value) -> Result<Value, String> {
     use base64::Engine;
     require_accounts_allowed()?;
+    if let Some(done) = through_helper("set_user_password", args) {
+        return done;
+    }
     let user = str_arg(args, "username")?;
     validate_username(user)?;
     let b64 = str_arg(args, "password")?;

@@ -84,6 +84,10 @@ pub enum RpcMethod {
     PackagesInstall,
     CertificatesInventory,
     UsersInventory,
+    PackagesUpgrade,
+    PackagesStatus,
+    UsersCreate,
+    UsersDelete,
     SetHostname,
     SetTimezone,
     SetDns,
@@ -177,6 +181,10 @@ impl RpcMethod {
             METHOD_PACKAGES_INSTALL => Self::PackagesInstall,
             METHOD_CERTIFICATES_INVENTORY => Self::CertificatesInventory,
             METHOD_USERS_INVENTORY => Self::UsersInventory,
+            METHOD_PACKAGES_UPGRADE => Self::PackagesUpgrade,
+            METHOD_PACKAGES_STATUS => Self::PackagesStatus,
+            METHOD_USERS_CREATE => Self::UsersCreate,
+            METHOD_USERS_DELETE => Self::UsersDelete,
             METHOD_SET_HOSTNAME => Self::SetHostname,
             METHOD_SET_TIMEZONE => Self::SetTimezone,
             METHOD_SET_DNS => Self::SetDns,
@@ -230,6 +238,10 @@ impl RpcMethod {
             "packages.install" => Self::PackagesInstall,
             "certificates.inventory" | "certificates.list" => Self::CertificatesInventory,
             "users.inventory" | "users.list" => Self::UsersInventory,
+            "packages.upgrade" => Self::PackagesUpgrade,
+            "packages.status" => Self::PackagesStatus,
+            "users.create" => Self::UsersCreate,
+            "users.delete" => Self::UsersDelete,
             "customization.hostname" => Self::SetHostname,
             "customization.timezone" => Self::SetTimezone,
             "customization.dns" => Self::SetDns,
@@ -290,6 +302,9 @@ impl RpcMethod {
                 | Self::SnapshotPrepare
                 | Self::SnapshotComplete
                 | Self::PackagesInstall
+                | Self::PackagesUpgrade
+                | Self::UsersCreate
+                | Self::UsersDelete
                 | Self::SetHostname
                 | Self::SetTimezone
                 | Self::SetDns

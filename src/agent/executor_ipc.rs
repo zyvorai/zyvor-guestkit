@@ -13,7 +13,8 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 use std::thread;
 
-pub const EXEC_SOCKET_PATH: &str = "/var/run/zyvor/guest-agent-exec.sock";
+pub const EXEC_SOCKET_PATH: &str = "/var/run/guestkit-exec/exec.sock";
+const LEGACY_EXEC_SOCKET_PATH: &str = "/var/run/zyvor/guest-agent-exec.sock";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ExecRequest {
@@ -40,7 +41,7 @@ pub fn spawn_executor_server() -> Result<()> {
     }
     let parent = Path::new(&path)
         .parent()
-        .unwrap_or(Path::new("/var/run/zyvor"));
+        .unwrap_or(Path::new("/var/run/guestkit-exec"));
     fs::create_dir_all(parent).ok();
 
     let listener =
@@ -79,8 +80,65 @@ fn secure_executor_socket(path: &str) {
 #[cfg(not(unix))]
 fn secure_executor_socket(_path: &str) {}
 
+/// Everything running as `zyvor-agent` can open the socket, guest-exec commands
+/// included. Only the agent daemon itself (systemd's MainPID) or root gets an answer.
+/// A socket path overridden in the helper's own environment (tests) is not checked.
+#[cfg(target_os = "linux")]
+fn peer_allowed(stream: &UnixStream) -> bool {
+    use std::os::unix::io::AsRawFd;
+    if std::env::var_os("ZYVOR_EXEC_SOCKET").is_some() {
+        return true;
+    }
+    let mut cred = libc::ucred {
+        pid: 0,
+        uid: u32::MAX,
+        gid: u32::MAX,
+    };
+    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: `cred` and `len` are valid for writes of the size passed.
+    let rc = unsafe {
+        libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            std::ptr::addr_of_mut!(cred).cast(),
+            &mut len,
+        )
+    };
+    if rc != 0 {
+        return false;
+    }
+    cred.uid == 0 || agent_main_pid() == Some(cred.pid)
+}
+
+#[cfg(all(unix, not(target_os = "linux")))]
+fn peer_allowed(_stream: &UnixStream) -> bool {
+    true
+}
+
+#[cfg(target_os = "linux")]
+fn agent_main_pid() -> Option<i32> {
+    let out = std::process::Command::new("systemctl")
+        .args([
+            "show",
+            "--property=MainPID",
+            "--value",
+            "guestkit-agent.service",
+        ])
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .parse()
+        .ok()
+        .filter(|pid| *pid > 0)
+}
+
 #[cfg(unix)]
 fn serve_connection(stream: UnixStream) -> Result<()> {
+    if !peer_allowed(&stream) {
+        anyhow::bail!("refused: only root or the agent service may use the helper");
+    }
     let mut reader = stream.try_clone()?;
     let mut writer = stream;
     let frame = read_frame(&mut reader).map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -201,40 +259,60 @@ fn dispatch(executor: &crate::agent::executor::Executor, req: &ExecRequest) -> E
                 .get("command")
                 .and_then(|v| v.as_str())
                 .unwrap_or("");
-            // Only the specific expansion commands the agent generates.
-            let allowed = command.starts_with("xfs_growfs ")
-                || command.starts_with("resize2fs ")
-                || command.starts_with("btrfs filesystem resize ")
-                || command.starts_with("lvextend ");
-            if !allowed || command.contains(';') || command.contains('|') || command.contains('&') {
-                ExecResponse {
-                    ok: false,
-                    result: None,
-                    error: Some(format!("refused expansion command: {command}")),
-                }
+            let allowed = crate::agent::policy::AgentPolicy::load()
+                .capabilities
+                .storage_ops
+                .expand;
+            reply(if !allowed {
+                Err("storage expand disabled by local policy".into())
             } else {
-                match std::process::Command::new("sh")
-                    .arg("-c")
-                    .arg(command)
-                    .status()
-                {
-                    Ok(s) if s.success() => ExecResponse {
-                        ok: true,
-                        result: Some(Value::String(format!("expanded via {command}"))),
-                        error: None,
-                    },
-                    Ok(s) => ExecResponse {
-                        ok: false,
-                        result: None,
-                        error: Some(format!("{command}: {s}")),
-                    },
-                    Err(e) => ExecResponse {
-                        ok: false,
-                        result: None,
-                        error: Some(e.to_string()),
-                    },
-                }
-            }
+                run_expansion(command)
+            })
+        }
+        // The socket is reachable by anything running as zyvor-agent (guest-exec
+        // included), so each of these checks policy here, not only in the agent.
+        "account" => {
+            use crate::agent::qga_accounts as accounts;
+            let op = req.params.get("op").and_then(|v| v.as_str()).unwrap_or("");
+            let args = req.params.get("args").cloned().unwrap_or(Value::Null);
+            reply(match op {
+                "ssh_add" => accounts::ssh_add(&args),
+                "ssh_remove" => accounts::ssh_remove(&args),
+                "ssh_get" => accounts::ssh_get(&args),
+                "set_user_password" => accounts::set_user_password(&args),
+                other => Err(format!("unsupported account op: {other}")),
+            })
+        }
+        "install_packages" | "upgrade_packages" => {
+            let allowed = crate::agent::policy::AgentPolicy::load()
+                .capabilities
+                .packages
+                .install;
+            reply(if !allowed {
+                Err("package install disabled by local policy".into())
+            } else {
+                use crate::agent::packages;
+                let (name, run): (_, fn(&Value) -> Result<Value>) =
+                    if req.action == "install_packages" {
+                        ("install", packages::install)
+                    } else {
+                        ("upgrade", packages::upgrade)
+                    };
+                packages::start_job(name, req.params.clone(), run, packages::JOB_WAIT)
+            })
+        }
+        "package_status" => reply(Ok(crate::agent::packages::job_status())),
+        "create_user" | "delete_user" => {
+            let allowed = crate::agent::policy::AgentPolicy::load()
+                .capabilities
+                .user_management;
+            reply(if !allowed {
+                Err("user management disabled by local policy".into())
+            } else if req.action == "create_user" {
+                crate::agent::account_admin::create(&req.params).map_err(|e| e.to_string())
+            } else {
+                crate::agent::account_admin::delete(&req.params).map_err(|e| e.to_string())
+            })
         }
         "fsfreeze" => {
             let op = req.params.get("op").and_then(|v| v.as_str()).unwrap_or("");
@@ -274,6 +352,14 @@ fn dispatch(executor: &crate::agent::executor::Executor, req: &ExecRequest) -> E
                 error: Some(e.to_string()),
             },
         },
+        "apply_staged_update"
+            if !crate::agent::policy::AgentPolicy::load()
+                .actions
+                .self_update
+                .enabled =>
+        {
+            reply(Err("self update disabled by local policy".into()))
+        }
         "apply_staged_update" => match crate::agent::updater::apply_staged_update_privileged() {
             Ok(msg) => ExecResponse {
                 ok: true,
@@ -291,6 +377,54 @@ fn dispatch(executor: &crate::agent::executor::Executor, req: &ExecRequest) -> E
             result: None,
             error: Some(format!("unsupported executor action: {other}")),
         },
+    }
+}
+
+#[cfg(unix)]
+fn reply(result: Result<Value, String>) -> ExecResponse {
+    match result {
+        Ok(value) => ExecResponse {
+            ok: true,
+            result: Some(value),
+            error: None,
+        },
+        Err(e) => ExecResponse {
+            ok: false,
+            result: None,
+            error: Some(e),
+        },
+    }
+}
+
+/// The argv for an expansion command, if it is exactly one the agent generates.
+/// No shell is involved: the text comes from a socket any zyvor-agent process can use.
+pub fn expansion_argv(command: &str) -> Option<Vec<&str>> {
+    let path = |p: &str| {
+        p.starts_with('/')
+            && p.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "/_.-".contains(c))
+    };
+    let argv: Vec<&str> = command.split(' ').collect();
+    let ok = match argv.as_slice() {
+        ["xfs_growfs" | "resize2fs", target] => path(target),
+        ["btrfs", "filesystem", "resize", "max", target] => path(target),
+        ["lvextend", "-l", "+100%FREE", "-r", target] => path(target),
+        _ => false,
+    };
+    ok.then_some(argv)
+}
+
+#[cfg(unix)]
+fn run_expansion(command: &str) -> Result<Value, String> {
+    let argv =
+        expansion_argv(command).ok_or_else(|| format!("refused expansion command: {command}"))?;
+    match std::process::Command::new(argv[0])
+        .args(&argv[1..])
+        .status()
+    {
+        Ok(s) if s.success() => Ok(Value::String(format!("expanded via {command}"))),
+        Ok(s) => Err(format!("{command}: {s}")),
+        Err(e) => Err(e.to_string()),
     }
 }
 
@@ -390,7 +524,7 @@ pub fn spawn_executor_server() -> Result<()> {
 
 #[cfg(unix)]
 pub fn call_executor(action: &str, params: Value) -> Result<Value> {
-    let path = std::env::var("ZYVOR_EXEC_SOCKET").unwrap_or_else(|_| EXEC_SOCKET_PATH.to_string());
+    let path = client_socket_path();
     if !Path::new(&path).exists() {
         return Err(anyhow::anyhow!("executor socket not available at {path}"));
     }
@@ -414,6 +548,19 @@ pub fn call_executor(action: &str, params: Value) -> Result<Value> {
     }
 }
 
+/// Where to reach the helper. Self-update replaces only `guestkitd`, so a new agent
+/// can be running beside an older helper that still listens on the old path.
+#[cfg_attr(not(unix), allow(dead_code))]
+fn client_socket_path() -> String {
+    if let Ok(path) = std::env::var("ZYVOR_EXEC_SOCKET") {
+        return path;
+    }
+    if !Path::new(EXEC_SOCKET_PATH).exists() && Path::new(LEGACY_EXEC_SOCKET_PATH).exists() {
+        return LEGACY_EXEC_SOCKET_PATH.to_string();
+    }
+    EXEC_SOCKET_PATH.to_string()
+}
+
 /// Set inside the privileged helper process so executor methods invoked by
 /// `dispatch` run their local fallback instead of connecting back to the
 /// helper's own socket (which would recurse indefinitely).
@@ -426,7 +573,7 @@ pub fn executor_available() -> bool {
     if IN_HELPER.load(std::sync::atomic::Ordering::Relaxed) {
         return false;
     }
-    let path = std::env::var("ZYVOR_EXEC_SOCKET").unwrap_or_else(|_| EXEC_SOCKET_PATH.to_string());
+    let path = client_socket_path();
     Path::new(&path).exists()
 }
 
@@ -481,5 +628,32 @@ mod fsfreeze_tests {
 
         std::env::remove_var("FAKE_FSFREEZE_FAIL");
         std::env::set_var("PATH", old);
+    }
+}
+
+#[cfg(test)]
+mod expansion_tests {
+    use super::expansion_argv;
+
+    #[test]
+    fn only_the_generated_commands_are_accepted() {
+        for good in [
+            "xfs_growfs /",
+            "resize2fs /dev/vda1",
+            "btrfs filesystem resize max /data",
+            "lvextend -l +100%FREE -r /dev/mapper/rl-root",
+        ] {
+            assert!(expansion_argv(good).is_some(), "{good}");
+        }
+        for bad in [
+            "resize2fs $(id)",
+            "xfs_growfs `id`",
+            "xfs_growfs /\nid",
+            "resize2fs /dev/vda1; id",
+            "lvextend --config x /dev/a",
+            "sh -c id",
+        ] {
+            assert!(expansion_argv(bad).is_none(), "{bad:?}");
+        }
     }
 }
