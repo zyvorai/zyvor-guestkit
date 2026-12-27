@@ -76,13 +76,14 @@ if $DO_BUILD; then
         else
             # glibc build: enable offline registry writes when libhivex headers
             # are present (adds a runtime dependency on libhivex0).
-            EXTRA_FEATURES=""
+            # mcp,agent: the MCP servers, including `mcp-agent` for a running VM.
+            FEATURES="mcp,agent"
             if pkg-config --exists hivex 2>/dev/null \
                 || ls /usr/include/hivex.h /usr/local/include/hivex.h &>/dev/null; then
-                EXTRA_FEATURES="--features registry-write"
+                FEATURES="${FEATURES},registry-write"
                 echo "  libhivex found — enabling registry-write"
             fi
-            cargo build --release --target "${TARGET}" --bin guestkit ${EXTRA_FEATURES}
+            cargo build --release --target "${TARGET}" --bin guestkit --features "${FEATURES}"
         fi
     else
         bash scripts/build-linux-release.sh

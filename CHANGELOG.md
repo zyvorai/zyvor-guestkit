@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `guestkit mcp-agent`: a read-only MCP server for a **running** VM, forwarding eleven tools to its guest agent, over the VM's agent channel on the host or the agent's local socket inside the guest. See the [MCP guide](docs/guides/MCP.md#a-running-vm).
+- The glibc release bundle is built with the `mcp` and `agent` features.
+
 ## [1.3.4] - 2026-12-24
 
 ### Fixed
