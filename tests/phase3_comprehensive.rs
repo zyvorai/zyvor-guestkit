@@ -6,6 +6,8 @@
 //! This test creates a minimal Fedora-like disk image and exercises all
 //! Phase 3 APIs to ensure they work correctly in a realistic scenario.
 
+mod support;
+
 use guestkit::Guestfs;
 use std::fs;
 use std::path::Path;
@@ -285,6 +287,9 @@ fn create_fake_fedora_image() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_phase3_comprehensive() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     // Run the comprehensive test
     let result = create_fake_fedora_image();
 
@@ -297,6 +302,9 @@ fn test_phase3_comprehensive() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_stat_vs_lstat_behavior() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n=== Testing stat() vs lstat() behavior ===");
 
     let disk = "/tmp/stat-test.img";
@@ -335,6 +343,9 @@ fn test_stat_vs_lstat_behavior() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_rm_rm_rf_edge_cases() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n=== Testing rm() and rm_rf() edge cases ===");
 
     let disk = "/tmp/rm-test.img";
@@ -405,6 +416,9 @@ fn test_create_vs_new() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_add_drive_vs_add_drive_ro() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n=== Testing add_drive() vs add_drive_ro() ===");
 
     let disk = "/tmp/drive-test.img";

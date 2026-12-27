@@ -12,6 +12,8 @@
 //! - Realistic directory structure
 //! - EFI boot configuration with systemd-boot
 
+mod support;
+
 use guestkit::Guestfs;
 use std::fs;
 
@@ -641,6 +643,9 @@ fn create_realistic_arch_image() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_arch_realistic() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Arch Linux - Rolling Release with BTRFS");
     println!("══════════════════════════════════════════════════════════════");
@@ -649,6 +654,9 @@ fn test_arch_realistic() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_arch_inspection() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Arch Linux OS Inspection APIs");
     println!("══════════════════════════════════════════════════════════════\n");
@@ -699,6 +707,9 @@ fn test_arch_inspection() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_arch_btrfs_subvolumes() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Arch Linux BTRFS Subvolume Validation");
     println!("══════════════════════════════════════════════════════════════\n");

@@ -13,6 +13,8 @@
 //! - Realistic directory structure
 //! - Boot configuration for both BIOS and EFI
 
+mod support;
+
 use guestkit::Guestfs;
 use std::collections::HashMap;
 use std::fs;
@@ -806,6 +808,9 @@ fn create_realistic_debian_image(
 
 #[test]
 fn test_debian_11_mbr() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Debian 11 (Bullseye) - MBR/BIOS Layout");
     println!("══════════════════════════════════════════════════════════════");
@@ -814,6 +819,9 @@ fn test_debian_11_mbr() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_debian_12_efi() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Debian 12 (Bookworm) - EFI/GPT Layout");
     println!("══════════════════════════════════════════════════════════════");
@@ -822,6 +830,9 @@ fn test_debian_12_efi() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_debian_13_efi() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Debian 13 (Trixie) - EFI/GPT Layout");
     println!("══════════════════════════════════════════════════════════════");
@@ -830,6 +841,9 @@ fn test_debian_13_efi() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_debian_inspection() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Debian OS Inspection APIs");
     println!("══════════════════════════════════════════════════════════════\n");
@@ -886,6 +900,9 @@ fn test_debian_inspection() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_debian_lvm_layout() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Debian LVM Layout Validation");
     println!("══════════════════════════════════════════════════════════════\n");
