@@ -59,6 +59,9 @@ pub struct CapabilityToggles {
     /// On by default, as with QEMU's own agent; an administrator can turn them off.
     #[serde(default = "default_true")]
     pub accounts: bool,
+    /// Creating and deleting local users (`guestkit.users.create`/`delete`). Ships disabled.
+    #[serde(default)]
+    pub user_management: bool,
     /// Per-container eBPF network policy and LSM MAC (`guestkit.netpolicy.*`,
     /// `guestkit.lsm.*`). Loads kernel programs, so it ships disabled.
     #[serde(default)]
@@ -79,6 +82,7 @@ impl Default for CapabilityToggles {
             users: true,
             integrity: true,
             accounts: true,
+            user_management: false,
             ebpf: false,
         }
     }
@@ -424,7 +428,14 @@ impl AgentPolicy {
                 denied("package inventory")
             }
             PackagesUpdates if !self.capabilities.packages.updates => denied("package updates"),
-            PackagesInstall if !self.capabilities.packages.install => denied("package install"),
+            PackagesInstall | PackagesUpgrade | PackagesStatus
+                if !self.capabilities.packages.install =>
+            {
+                denied("package install")
+            }
+            UsersCreate | UsersDelete if !self.capabilities.user_management => {
+                denied("user management")
+            }
             CertificatesInventory if !self.capabilities.certificates => {
                 denied("certificate inventory")
             }
@@ -471,6 +482,7 @@ impl AgentPolicy {
             (caps.packages.install, "packages_install"),
             (caps.certificates, "certificates"),
             (caps.users, "users"),
+            (caps.user_management, "user_management"),
             (caps.integrity, "integrity"),
             (self.actions.customization.enabled, "customization"),
             (caps.ebpf, "ebpf"),

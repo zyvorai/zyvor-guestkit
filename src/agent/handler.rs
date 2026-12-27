@@ -334,6 +334,18 @@ impl RequestHandler {
             RpcMethod::PackagesInstall => {
                 Self::json_result(req.id, crate::agent::packages::install(&req.params))
             }
+            RpcMethod::PackagesUpgrade => {
+                Self::json_result(req.id, crate::agent::packages::upgrade(&req.params))
+            }
+            RpcMethod::PackagesStatus => {
+                Self::json_result(req.id, crate::agent::packages::status())
+            }
+            RpcMethod::UsersCreate => {
+                Self::json_result(req.id, crate::agent::account_admin::create(&req.params))
+            }
+            RpcMethod::UsersDelete => {
+                Self::json_result(req.id, crate::agent::account_admin::delete(&req.params))
+            }
             RpcMethod::CertificatesInventory => {
                 JsonRpcResponse::success(req.id, crate::agent::certificates::inventory())
             }

@@ -107,6 +107,10 @@ pub const METHOD_PACKAGES_UPDATES: &str = "guestkit.packages.updates";
 pub const METHOD_PACKAGES_INSTALL: &str = "guestkit.packages.install";
 pub const METHOD_CERTIFICATES_INVENTORY: &str = "guestkit.certificates.inventory";
 pub const METHOD_USERS_INVENTORY: &str = "guestkit.users.inventory";
+pub const METHOD_PACKAGES_UPGRADE: &str = "guestkit.packages.upgrade";
+pub const METHOD_PACKAGES_STATUS: &str = "guestkit.packages.status";
+pub const METHOD_USERS_CREATE: &str = "guestkit.users.create";
+pub const METHOD_USERS_DELETE: &str = "guestkit.users.delete";
 pub const METHOD_SET_HOSTNAME: &str = "guestkit.system.setHostname";
 pub const METHOD_SET_TIMEZONE: &str = "guestkit.system.setTimezone";
 pub const METHOD_SET_DNS: &str = "guestkit.system.setDns";
@@ -217,6 +221,10 @@ impl AgentCapabilities {
                 METHOD_PACKAGES_INSTALL.to_string(),
                 METHOD_CERTIFICATES_INVENTORY.to_string(),
                 METHOD_USERS_INVENTORY.to_string(),
+                METHOD_PACKAGES_UPGRADE.to_string(),
+                METHOD_PACKAGES_STATUS.to_string(),
+                METHOD_USERS_CREATE.to_string(),
+                METHOD_USERS_DELETE.to_string(),
                 METHOD_SET_HOSTNAME.to_string(),
                 METHOD_SET_TIMEZONE.to_string(),
                 METHOD_SET_DNS.to_string(),

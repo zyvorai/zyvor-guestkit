@@ -12,7 +12,8 @@ use anyhow::{bail, Result};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::process::Command;
-use std::time::Duration;
+use std::sync::{mpsc, Mutex};
+use std::time::{Duration, Instant};
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(120);
 
@@ -236,56 +237,178 @@ fn windows_updates() -> (Vec<String>, usize, bool) {
     (available, security, reboot)
 }
 
-/// Install specific packages. Policy-gated (off by default) and validated:
-/// only package names, no shell metacharacters.
-pub fn install(params: &Value) -> Result<Value> {
+fn package_names(params: &Value) -> Result<Vec<String>> {
     let packages: Vec<String> = params
         .get("packages")
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default();
-    if packages.is_empty() {
-        bail!("missing required param: packages (non-empty array)");
-    }
     for pkg in &packages {
-        if !pkg
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '+' | ':'))
+        // A leading '-' would be read by the package manager as an option.
+        if pkg.is_empty()
+            || pkg.starts_with('-')
+            || !pkg
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '+' | ':'))
         {
             bail!("invalid package name: {pkg}");
         }
     }
-    let m = detect_manager();
-    let refs: Vec<&str> = packages.iter().map(String::as_str).collect();
-    let status = match m {
-        Manager::Apt => {
-            let mut args = vec!["install", "-y"];
-            args.extend_from_slice(&refs);
-            Command::new("apt-get")
-                .args(&args)
-                .env("DEBIAN_FRONTEND", "noninteractive")
-                .status()
-        }
-        Manager::Dnf => Command::new("dnf")
-            .arg("install")
-            .arg("-y")
-            .args(&refs)
-            .status(),
-        Manager::Yum => Command::new("yum")
-            .arg("install")
-            .arg("-y")
-            .args(&refs)
-            .status(),
-        Manager::Zypper => Command::new("zypper")
-            .args(["install", "-y"])
-            .args(&refs)
-            .status(),
-        _ => bail!("package installation not supported on {}", manager_name(m)),
-    }?;
-    if !status.success() {
-        bail!("package install failed: {status}");
+    Ok(packages)
+}
+
+/// Run the package manager and keep the end of its error output for the caller.
+fn run_manager(what: &str, program: &str, args: &[&str]) -> Result<()> {
+    let out = Command::new(program)
+        .args(args)
+        .env("DEBIAN_FRONTEND", "noninteractive")
+        .output()?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        let lines: Vec<&str> = err.lines().filter(|l| !l.trim().is_empty()).collect();
+        let tail = lines[lines.len().saturating_sub(3)..].join("; ");
+        bail!("package {what} failed: {}: {tail}", out.status);
     }
+    Ok(())
+}
+
+/// How long a request waits before the operation carries on in the background.
+/// The agent serves one request at a time, so this must stay short.
+pub const JOB_WAIT: Duration = Duration::from_secs(3);
+
+struct Job {
+    operation: &'static str,
+    started: Instant,
+    outcome: Option<std::result::Result<Value, String>>,
+}
+
+/// The one package operation this process is running, or the last one it ran.
+static JOB: Mutex<Option<Job>> = Mutex::new(None);
+
+fn job_slot() -> std::sync::MutexGuard<'static, Option<Job>> {
+    JOB.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Run `run` on its own thread. Returns its result if it finishes within `wait`,
+/// and `{"running": true}` otherwise. One operation at a time.
+pub fn start_job(
+    operation: &'static str,
+    params: Value,
+    run: fn(&Value) -> Result<Value>,
+    wait: Duration,
+) -> std::result::Result<Value, String> {
+    {
+        let mut slot = job_slot();
+        if slot.as_ref().is_some_and(|j| j.outcome.is_none()) {
+            return Err("a package operation is already running".into());
+        }
+        *slot = Some(Job {
+            operation,
+            started: Instant::now(),
+            outcome: None,
+        });
+    }
+    let (done, finished) = mpsc::channel();
+    std::thread::spawn(move || {
+        // A panic must not leave the slot "running" for ever.
+        let outcome = std::panic::catch_unwind(|| run(&params).map_err(|e| e.to_string()))
+            .unwrap_or_else(|_| Err(format!("package {operation} crashed")));
+        if let Some(job) = job_slot().as_mut() {
+            job.outcome = Some(outcome.clone());
+        }
+        let _ = done.send(outcome);
+    });
+    finished
+        .recv_timeout(wait)
+        .unwrap_or_else(|_| Ok(json!({ "running": true, "operation": operation })))
+}
+
+/// `idle`, `running`, `succeeded` or `failed`.
+pub fn job_status() -> Value {
+    match job_slot().as_ref() {
+        None => json!({ "state": "idle" }),
+        Some(job) => {
+            let base = json!({
+                "operation": job.operation,
+                "started_secs_ago": job.started.elapsed().as_secs(),
+            });
+            let mut out = base;
+            match &job.outcome {
+                None => out["state"] = json!("running"),
+                Some(Ok(result)) => {
+                    out["state"] = json!("succeeded");
+                    out["result"] = result.clone();
+                }
+                Some(Err(error)) => {
+                    out["state"] = json!("failed");
+                    out["error"] = json!(error);
+                }
+            }
+            out
+        }
+    }
+}
+
+/// State of the background install or upgrade, which the privileged helper holds.
+pub fn status() -> Result<Value> {
+    if crate::agent::executor_ipc::executor_available() {
+        return crate::agent::executor_ipc::call_executor("package_status", json!({}));
+    }
+    Ok(job_status())
+}
+
+/// Install specific packages. Policy-gated (off by default) and validated:
+/// only package names, no shell metacharacters. Runs in the privileged helper.
+pub fn install(params: &Value) -> Result<Value> {
+    let packages = package_names(params)?;
+    if packages.is_empty() {
+        bail!("missing required param: packages (non-empty array)");
+    }
+    if crate::agent::executor_ipc::executor_available() {
+        return crate::agent::executor_ipc::call_executor("install_packages", params.clone());
+    }
+    let m = detect_manager();
+    let (program, mut args) = match m {
+        Manager::Apt => ("apt-get", vec!["install", "-y"]),
+        Manager::Dnf => ("dnf", vec!["install", "-y"]),
+        Manager::Yum => ("yum", vec!["install", "-y"]),
+        Manager::Zypper => ("zypper", vec!["--non-interactive", "install"]),
+        _ => bail!("package installation not supported on {}", manager_name(m)),
+    };
+    args.extend(packages.iter().map(String::as_str));
+    run_manager("install", program, &args)?;
     crate::agent::audit::audit("packages.install", "ok", &packages.join(","));
     Ok(json!({ "installed": packages, "manager": manager_name(m) }))
+}
+
+/// Upgrade the named packages, or everything with `{"all": true}`. Never installs
+/// a package that is not already there. Same policy switch as [`install`].
+pub fn upgrade(params: &Value) -> Result<Value> {
+    let packages = package_names(params)?;
+    let all = params.get("all").and_then(Value::as_bool).unwrap_or(false);
+    if packages.is_empty() != all {
+        bail!("pass either packages (non-empty array) or all: true");
+    }
+    if crate::agent::executor_ipc::executor_available() {
+        return crate::agent::executor_ipc::call_executor("upgrade_packages", params.clone());
+    }
+    let m = detect_manager();
+    let (program, mut args) = match m {
+        Manager::Apt if all => ("apt-get", vec!["upgrade", "-y"]),
+        Manager::Apt => ("apt-get", vec!["install", "--only-upgrade", "-y"]),
+        Manager::Dnf => ("dnf", vec!["upgrade", "-y"]),
+        Manager::Yum => ("yum", vec!["update", "-y"]),
+        Manager::Zypper => ("zypper", vec!["--non-interactive", "update"]),
+        _ => bail!("package upgrade not supported on {}", manager_name(m)),
+    };
+    args.extend(packages.iter().map(String::as_str));
+    run_manager("upgrade", program, &args)?;
+    let what = if all {
+        "all".into()
+    } else {
+        packages.join(",")
+    };
+    crate::agent::audit::audit("packages.upgrade", "ok", &what);
+    Ok(json!({ "upgraded": packages, "all": all, "manager": manager_name(m) }))
 }
 
 #[cfg(test)]
@@ -304,6 +427,34 @@ mod tests {
             .unwrap_err()
             .to_string()
             .contains("packages"));
+    }
+
+    #[test]
+    fn a_slow_operation_is_reported_and_blocks_a_second_one() {
+        fn slow(_: &Value) -> Result<Value> {
+            std::thread::sleep(Duration::from_millis(300));
+            bail!("boom")
+        }
+        let started = start_job("upgrade", json!({}), slow, Duration::from_millis(10)).unwrap();
+        assert_eq!(started["running"], true);
+        assert_eq!(job_status()["state"], "running");
+        assert!(start_job("install", json!({}), slow, Duration::ZERO).is_err());
+        std::thread::sleep(Duration::from_millis(600));
+        assert_eq!(job_status()["state"], "failed");
+        assert_eq!(job_status()["error"], "boom");
+    }
+
+    #[test]
+    fn names_cannot_be_options() {
+        for bad in ["--nogpgcheck", "-y", ""] {
+            assert!(install(&json!({ "packages": [bad] })).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn upgrade_needs_names_or_all_but_not_both() {
+        assert!(upgrade(&json!({})).is_err());
+        assert!(upgrade(&json!({ "packages": ["vim"], "all": true })).is_err());
     }
 
     #[test]
