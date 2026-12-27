@@ -97,6 +97,26 @@ impl RequestHandler {
                 crate::agent::audit::audit(&req.method, "policy_denied", "");
                 return JsonRpcResponse::from_agent_error(req.id, e);
             }
+            // Changes asked for through MCP need their own switch. `via` marks
+            // them; it restrains the AI agent, not a caller with channel access.
+            if method.is_mutating() && is_from_mcp(&req) {
+                let unit = req.params.get("unit").and_then(Value::as_str);
+                let unit_control = matches!(
+                    method,
+                    RpcMethod::StartUnit | RpcMethod::StopUnit | RpcMethod::RestartUnit
+                );
+                let allowed = unit_control
+                    && unit.is_some_and(|u| policy.actions.mcp.allows_unit(u, chrono::Utc::now()));
+                if !allowed {
+                    crate::agent::audit::audit(&req.method, "mcp_denied", &audit_detail(&req));
+                    return JsonRpcResponse::from_agent_error(
+                        req.id,
+                        AgentError::PolicyDenied(
+                            "not allowed through MCP by this VM's policy (actions.mcp)".into(),
+                        ),
+                    );
+                }
+            }
         }
         if method.is_mutating() {
             match self.enforce_security(&req, &method) {
@@ -113,7 +133,7 @@ impl RequestHandler {
             crate::agent::audit::audit(
                 &req.method,
                 if resp.error.is_none() { "ok" } else { "error" },
-                req.idempotency_key.as_deref().unwrap_or(""),
+                &audit_detail(&req),
             );
             return resp;
         }
@@ -1391,9 +1411,33 @@ impl RequestHandler {
     }
 }
 
+fn is_from_mcp(req: &JsonRpcRequest) -> bool {
+    req.params.get("via").and_then(Value::as_str) == Some("mcp")
+}
+
+/// The idempotency key, plus who asked and for which unit for MCP requests.
+fn audit_detail(req: &JsonRpcRequest) -> String {
+    let key = req.idempotency_key.as_deref().unwrap_or("");
+    if is_from_mcp(req) {
+        let unit = req.params.get("unit").and_then(Value::as_str).unwrap_or("");
+        format!("via=mcp unit={unit} {key}")
+    } else {
+        key.to_string()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_change_through_mcp_is_refused_unless_the_policy_names_it() {
+        let request = br#"{"jsonrpc":"2.0","id":1,"method":"guestkit.restartUnit",
+            "params":{"unit":"gk-not-listed.service","via":"mcp"}}"#;
+        let resp = RequestHandler::new().handle(request);
+        let message = resp.error.expect("refused").message;
+        assert!(message.contains("actions.mcp"), "{message}");
+    }
 
     #[test]
     fn ping_round_trip() {

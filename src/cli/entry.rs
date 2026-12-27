@@ -2002,6 +2002,11 @@ enum CommandGroup11 {
         /// Inside the guest: the agent's local socket, if not at a usual path
         #[arg(long)]
         socket: Option<PathBuf>,
+
+        /// Also offer start, stop and restart of services. The guest's policy
+        /// (actions.mcp) still has to allow each one
+        #[arg(long)]
+        allow_actions: bool,
     },
 
     /// Policy-as-code compliance check
@@ -4258,8 +4263,12 @@ pub fn run() -> anyhow::Result<()> {
         }
 
         #[cfg(all(feature = "mcp", feature = "agent", unix))]
-        Commands::Group11(CommandGroup11::McpAgent { channel, socket }) => {
-            mcp_agent_command(channel.as_deref(), socket.as_deref())?;
+        Commands::Group11(CommandGroup11::McpAgent {
+            channel,
+            socket,
+            allow_actions,
+        }) => {
+            mcp_agent_command(channel.as_deref(), socket.as_deref(), allow_actions)?;
         }
 
         Commands::Group11(CommandGroup11::CloudProfile {

@@ -201,6 +201,37 @@ pub struct PolicyActions {
     /// off by default.
     #[serde(default)]
     pub customization: CustomizationPolicy,
+    /// Changes asked for by an AI agent through `guestkit mcp-agent`.
+    #[serde(default)]
+    pub mcp: McpPolicy,
+}
+
+/// Off by default, limited to named units, and able to expire. It adds to the
+/// other switches: `restart_unit` must allow the change as well.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct McpPolicy {
+    #[serde(default)]
+    pub enabled: bool,
+    /// RFC 3339 time after which changes are refused again.
+    #[serde(default)]
+    pub until: Option<String>,
+    /// Units that may be started, stopped or restarted. Empty means none.
+    #[serde(default)]
+    pub allowed_units: Vec<String>,
+}
+
+impl McpPolicy {
+    /// Switched on and not expired. An `until` that cannot be read counts as expired.
+    pub fn is_active(&self, now: chrono::DateTime<chrono::Utc>) -> bool {
+        self.enabled
+            && self.until.as_deref().is_none_or(|until| {
+                chrono::DateTime::parse_from_rfc3339(until).is_ok_and(|t| now < t)
+            })
+    }
+
+    pub fn allows_unit(&self, unit: &str, now: chrono::DateTime<chrono::Utc>) -> bool {
+        self.is_active(now) && self.allowed_units.iter().any(|u| u == unit)
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -300,6 +331,7 @@ impl AgentPolicy {
                 },
                 migration: MigrationPolicy::default(),
                 customization: CustomizationPolicy::default(),
+                mcp: McpPolicy::default(),
             },
             capabilities: CapabilityToggles::default(),
             methods: MethodPolicy::default(),
@@ -418,6 +450,10 @@ impl AgentPolicy {
         let mut cats = Vec::new();
         let caps = &self.capabilities;
         for (on, name) in [
+            (
+                self.actions.mcp.is_active(chrono::Utc::now()),
+                "mcp_actions",
+            ),
             (caps.inventory, "inventory"),
             (caps.telemetry, "telemetry"),
             (caps.events, "events"),
@@ -582,5 +618,28 @@ actions:
         assert!(!p.can_restart_unit("sshd.service"));
         assert!(p.capabilities.telemetry); // new sections default sanely
         assert_eq!(p.security.max_ttl_ms, 300_000);
+    }
+}
+
+#[cfg(test)]
+mod mcp_policy_tests {
+    use super::McpPolicy;
+
+    #[test]
+    fn mcp_changes_need_the_switch_a_listed_unit_and_time_left() {
+        let now = chrono::Utc::now();
+        let mut policy = McpPolicy::default();
+        assert!(!policy.allows_unit("web.service", now));
+        policy.enabled = true;
+        assert!(!policy.allows_unit("web.service", now), "no unit listed");
+        policy.allowed_units = vec!["web.service".into()];
+        assert!(policy.allows_unit("web.service", now));
+        assert!(!policy.allows_unit("sshd.service", now));
+        policy.until = Some((now + chrono::Duration::minutes(5)).to_rfc3339());
+        assert!(policy.allows_unit("web.service", now));
+        policy.until = Some((now - chrono::Duration::minutes(5)).to_rfc3339());
+        assert!(!policy.allows_unit("web.service", now), "expired");
+        policy.until = Some("tomorrow".into());
+        assert!(!policy.allows_unit("web.service", now), "unreadable");
     }
 }

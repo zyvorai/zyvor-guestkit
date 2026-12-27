@@ -133,21 +133,24 @@ impl Executor {
         }
         let mut results = Vec::new();
         for action in actions {
-            let result = match action.action.as_str() {
-                "restart_unit" => self
-                    .restart_unit(&action.target)
-                    .unwrap_or_else(|e| e.to_string()),
-                "fix_dns" => self
-                    .run_systemctl("restart", "systemd-resolved.service")
-                    .unwrap_or_else(|e| e.to_string()),
+            let outcome: Result<String> = match action.action.as_str() {
+                "restart_unit" => self.restart_unit(&action.target),
+                "fix_dns" => self.run_systemctl("restart", "systemd-resolved.service"),
                 "rotate_journal" => Command::new("journalctl")
                     .args(["--vacuum-size=500M"])
                     .output()
-                    .map(|_| "journal vacuumed".into())
-                    .unwrap_or_else(|e| e.to_string()),
-                other => format!("unsupported action: {other}"),
+                    .map_err(|e| anyhow::anyhow!("{e}"))
+                    .and_then(|o| {
+                        if o.status.success() {
+                            Ok("journal vacuumed".into())
+                        } else {
+                            bail!("{}", String::from_utf8_lossy(&o.stderr).trim())
+                        }
+                    }),
+                other => Err(anyhow::anyhow!("unsupported action: {other}")),
             };
-            let success = !result.starts_with("denied") && !result.contains("unsupported");
+            let success = outcome.is_ok();
+            let result = outcome.unwrap_or_else(|e| e.to_string());
             self.audit(&action.action, &action.target, success, &result);
             results.push(RemediationActionResult {
                 action: action.action.clone(),
@@ -182,20 +185,16 @@ impl Executor {
             .arg(op)
             .arg(unit)
             .output()
-            .map(|o| {
-                if o.status.success() {
-                    format!("{op} {unit} ok")
-                } else {
-                    String::from_utf8_lossy(&o.stderr).to_string()
-                }
-            })
-            .map_err(|e| anyhow::anyhow!("{e}"));
-        let success = result.as_ref().map(|r| r.ends_with(" ok")).unwrap_or(false);
+            .map_err(|e| anyhow::anyhow!("{e}"))
+            .and_then(|o| systemctl_outcome(op, unit, o.status.success(), &o.stderr));
         self.audit(
             &format!("systemctl_{op}"),
             unit,
-            success,
-            result.as_ref().map(String::as_str).unwrap_or(""),
+            result.is_ok(),
+            &match &result {
+                Ok(msg) => msg.clone(),
+                Err(e) => e.to_string(),
+            },
         );
         result
     }
@@ -219,4 +218,31 @@ impl Executor {
 pub struct RemediationActionSpec {
     pub action: String,
     pub target: String,
+}
+
+/// A `systemctl` that exits non-zero is a failure, not a reply to pass on.
+fn systemctl_outcome(op: &str, unit: &str, succeeded: bool, stderr: &[u8]) -> Result<String> {
+    if succeeded {
+        Ok(format!("{op} {unit} ok"))
+    } else {
+        bail!(
+            "systemctl {op} {unit}: {}",
+            String::from_utf8_lossy(stderr).trim()
+        )
+    }
+}
+
+#[cfg(test)]
+mod systemctl_tests {
+    use super::systemctl_outcome;
+
+    #[test]
+    fn a_refused_systemctl_call_is_an_error() {
+        assert_eq!(
+            systemctl_outcome("restart", "a.service", true, b"").unwrap(),
+            "restart a.service ok"
+        );
+        let err = systemctl_outcome("restart", "a.service", false, b"Access denied\n").unwrap_err();
+        assert!(err.to_string().contains("Access denied"));
+    }
 }
