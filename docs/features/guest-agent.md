@@ -215,8 +215,38 @@ GuestKit implements common QGA commands including `guest-ping`, `guest-exec`, `g
 - `guestkit.collectSupportBundle`
 - `guestkit.runFixPlan`
 - `guestkit.runFixPlanRollback`
+- `guestkit.startUnit` / `guestkit.stopUnit` (same policy as `restartUnit`)
+- `guestkit.baseline.capture` / `guestkit.baseline.diff` and `guestkit.migration.*` (see [promise check](promise-check.md))
+- `guestkit.packages.install` / `packages.upgrade` / `packages.status`
+- `guestkit.users.create` / `users.delete`
 
 - QGA `execute` aliases include `guestkit-get-guest-health`, `guestkit-get-guest-info`, `guestkit-get-systemd-events`, `guestkit-get-processes`, and related commands.
+
+## Packages and users
+
+Both change the guest and are off until the agent policy allows them.
+
+| Method | Params | Policy switch |
+|---|---|---|
+| `guestkit.packages.install` | `{"packages": ["nginx"]}` | `capabilities.packages.install` |
+| `guestkit.packages.upgrade` | `{"packages": [...]}` or `{"all": true}` | `capabilities.packages.install` |
+| `guestkit.packages.status` | none | state of a long install or upgrade |
+| `guestkit.users.create` | `{"username": "dev", "shell": "/bin/bash"}` | `capabilities.user_management` |
+| `guestkit.users.delete` | `{"username": "dev", "remove_home": false}` | `capabilities.user_management` |
+
+A long package operation carries on in the background; poll `packages.status`.
+New users get no supplementary groups, so this cannot grant sudo, and only
+ordinary accounts (UID 1000 and up) can be deleted.
+
+## Root helper
+
+Methods that need root go to a separate service, `guestkitd-exec`, over
+`/var/run/guestkit-exec/exec.sock`. It accepts only root or the agent service,
+checks the policy itself and runs no shell.
+
+**Upgrade from 1.3.4 or earlier:** 1.3.5 fixes a flaw that let the agent's user
+run commands as root. Install the new binaries and unit files, then restart both
+services.
 
 ## Local API
 
@@ -290,7 +320,7 @@ zyvor-guest-agent --scheduled-update   # policy-gated auto-apply when enabled
 
 ## Security
 
-Same trust model as qemu-guest-agent: only the hypervisor host can connect to the virtio channel. Dangerous operations require `fix_apply` capability.
+Same trust model as qemu-guest-agent: only the hypervisor host can connect to the virtio channel. Fix plans require the `fix_apply` capability, and each method group can be switched off in the agent policy (`/etc/guestkit/agent-policy.yaml`).
 
 ## Guest Control Fabric
 
