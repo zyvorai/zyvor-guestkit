@@ -1,4 +1,4 @@
-# Enterprise & HyperSDK Platform
+# GuestKit Enterprise
 
 <p align="center">
   <a href="https://zyvor.dev/">
@@ -32,25 +32,15 @@ This repository ships the source-available **GuestKit** toolkit — the offline 
 
 **Enterprise builds on this repo** — it productizes program ops while calling `guestkit doctor` underneath.
 
-## HyperSDK Platform product suite
-
-One pipeline from export to operations — **one API, one operating model**:
+## The Zyvor stack
 
 | Product | Role |
 |---------|------|
-| [GuestKit](https://zyvor.dev/guestkit) | Offline guest disk inspect, repair, Cutover Passport (CI gate before convert) |
-| [GuestKit Enterprise](https://zyvor.dev/guestkit#enterprise) | Migration control plane: Command Center, waves, Passport Authority, OIDC |
-| [hyper2kvm](https://zyvor.dev/hyper2kvm) | Conversion, VirtIO/boot fixes, validation — consumes Passport-ready images |
-| [HyperSDK Platform](https://zyvor.dev/hypersdk) | Multi-cloud VM export (10+ providers), APIs, scheduling |
-| [Zeus OS](https://zyvor.dev/zeus-os) | Visual infrastructure OS — KubeVirt fleet & day-2 ops |
-| [PacketWolf](https://zyvor.dev/packetwolf) | eBPF network observability |
-| [VMRogue](https://zyvor.dev/vmrogue) | Image & disk build pipeline |
-| [Aether](https://zyvor.dev/aether) | Deploy & workload runtime |
-| [Machina](https://zyvor.dev/machina) | KVM / libvirt host control |
-| [Forge](https://zyvor.dev/forge) · [IronWolf](https://zyvor.dev/ironwolf) | GPU fabric & bare-metal lifecycle |
-| [HyperCluster](https://zyvor.dev/hypercluster) · [Ragnarok](https://zyvor.dev/ragnarok) | Clustering & coordination |
-
-→ [Full product comparison](https://zyvor.dev/docs/products) · [Suite guides](https://zyvor.dev/docs/intro#suite-product-guides)
+| [Transiva](https://github.com/zyvorai/zyvor-transiva) | Exports VMs out of the source hypervisor |
+| [h2kvm](https://github.com/zyvorai/zyvor-h2kvm) | Converts and deploys to KVM |
+| **GuestKit** | Offline VM assurance: boot score, repair, Cutover Passport |
+| [Zorvia](https://github.com/zyvorai/zyvor-zorvia) | KubeVirt VM platform to operate the migrated VMs |
+| [FluxVM](https://github.com/zyvorai/zyvor-fluxvm) | Runs and manages VMs |
 
 ## Enterprise features (via Zyvor)
 
@@ -72,4 +62,4 @@ Contact **sales@zyvor.dev** or [zyvor.dev/contact](https://zyvor.dev/contact?int
 
 **Start here:** [zyvor.dev/guestkit](https://zyvor.dev/guestkit)
 
-Bugs and feature requests go to [GitHub Issues](https://github.com/zyvorai/guestkit/issues).
+Bugs and feature requests go to [GitHub Issues](https://github.com/zyvorai/zyvor-guestkit/issues).

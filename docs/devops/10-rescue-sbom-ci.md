@@ -3,7 +3,7 @@
 ## Passport gate + rescue plan + SBOM
 
 ```yaml
-- uses: zyvorai/guestkit@main
+- uses: zyvorai/zyvor-guestkit@main
   with:
     disk: images/web.qcow2
     target: kvm
@@ -20,7 +20,7 @@ Apply later with `guestkit plan apply rescue.yaml --vm images/web.qcow2 --yes`.
 ## Rescue-only composite
 
 ```yaml
-- uses: zyvorai/guestkit/.github/actions/rescue-dry-run@main
+- uses: zyvorai/zyvor-guestkit/.github/actions/rescue-dry-run@main
   with:
     disk: images/web.qcow2
     operation: fix-fstab

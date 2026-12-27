@@ -1,6 +1,6 @@
 # h2kvm integration
 
-GuestKit provides **offline disk intelligence**; [h2kvm](https://github.com/zyvorai/h2kvm) provides **hypervisor-to-KVM conversion, deployment, and day-2 orchestration**. Together they form the inspect → plan → fix → convert → deploy pipeline.
+GuestKit provides **offline disk intelligence**; [h2kvm](https://github.com/zyvorai/zyvor-h2kvm) provides **hypervisor-to-KVM conversion, deployment, and day-2 orchestration**. Together they form the inspect → plan → fix → convert → deploy pipeline.
 
 ## Recommended stack (v1.1.0+)
 
@@ -68,14 +68,14 @@ guestkit_client.migrate_repair(path, target="kvm", apply=True)
 ```bash
 pip install zyvor-guestkit
 # h2kvm 1.1.0 — GitHub Release wheel (PyPI pending)
-pip install https://github.com/zyvorai/h2kvm/releases/download/v1.1.0/h2kvm-1.1.0-py3-none-any.whl
+pip install https://github.com/zyvorai/zyvor-h2kvm/releases/download/v1.1.0/h2kvm-1.1.0-py3-none-any.whl
 # or: cd h2kvm && pip install '.[full]'
 ```
 
 Development wheels from a GuestKit checkout:
 
 ```bash
-cd guestkit
+cd zyvor-guestkit
 pip install maturin
 PYO3_USE_ABI3_FORWARD_COMPATIBILITY=1 maturin build \
   --release --features python-bindings --out dist
@@ -128,7 +128,7 @@ cd /path/to/h2kvm
 ./scripts/deploy-remote.sh 175.110.122.71 sus --keep-sources
 ```
 
-See [DEPLOY-REMOTE.md](../guides/DEPLOY-REMOTE.md) (GuestKit) and [h2kvm deploy-remote](https://github.com/zyvorai/h2kvm/blob/main/docs/deployment/deploy-remote.md).
+See [DEPLOY-REMOTE.md](../guides/DEPLOY-REMOTE.md) (GuestKit) and [h2kvm deploy-remote](https://github.com/zyvorai/zyvor-h2kvm/blob/main/docs/deployment/deploy-remote.md).
 
 ## Assurance API reference
 
@@ -176,4 +176,4 @@ production networking. Details: [qemu-runtime.md](qemu-runtime.md).
 - [migration-assurance.md](migration-assurance.md)
 - [qemu-runtime.md](qemu-runtime.md)
 - [python-bindings.md](../user-guides/python-bindings.md)
-- [h2kvm GUESTKIT.md](https://github.com/zyvorai/h2kvm/blob/main/docs/architecture/GUESTKIT.md)
+- [h2kvm GUESTKIT.md](https://github.com/zyvorai/zyvor-h2kvm/blob/main/docs/architecture/GUESTKIT.md)

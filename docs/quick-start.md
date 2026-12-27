@@ -1,13 +1,11 @@
 # Quick start
 
-> Part of the [GuestKit README](../README.md). Back to the [documentation map](documentation-map.md).
+> Part of the [GuestKit README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md). Back to the [documentation map](documentation-map.md).
 
-> If the tarball URLs below answer 404, that release is not published yet: build from source
-> ([README quickstart](../README.md#quickstart)) and use `sudo target/release/guestkit`, or install the Python package.
+> If v1.3.5 is not on the [releases page](https://github.com/zyvorai/zyvor-guestkit/releases) yet, use the newest release listed there (v1.3.4) and replace the version in the commands.
 
 ```bash
 # v1.3.5 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
-# (if these asset URLs answer 404, use PyPI or build from source)
 curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.5/guestkit-1.3.5-linux-amd64.tar.gz
 tar xzf guestkit-1.3.5-linux-amd64.tar.gz && cd guestkit-1.3.5-linux-amd64
 ./install.sh                    # host deps (qemu-utils, nbd); run ./guestkit in place or add it to PATH
@@ -27,7 +25,7 @@ guestkit shrink disk.qcow2 --min-ratio 3 --headroom-pct 20
 **CI gate** — same score, no CLI install step:
 
 ```yaml
-- uses: zyvorai/guestkit@v1
+- uses: zyvorai/zyvor-guestkit@v1
   with:
     disk: vm.qcow2
     target: kvm
@@ -58,7 +56,7 @@ guestkit.run_migrate_repair("vm.qcow2", target="kvm", apply=True)   # apply fixe
 # Optional inject_json= (hostname, network, users, first-boot). CLI has no inject flag.
 ```
 
-See [python-bindings.md](user-guides/python-bindings.md) and [examples/python/assurance_doctor.py](../examples/python/assurance_doctor.py).
+See [python-bindings.md](user-guides/python-bindings.md) and [examples/python/assurance_doctor.py](https://github.com/zyvorai/zyvor-guestkit/blob/main/examples/python/assurance_doctor.py).
 
 | You want… | Go here |
 |-----------|---------|

@@ -1,10 +1,10 @@
 # Documentation
 
-> Part of the [GuestKit README](../README.md). Back to the [documentation map](documentation-map.md).
+> Part of the [GuestKit README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md). Back to the [documentation map](documentation-map.md).
 
 | Goal | Document |
 |------|----------|
-| Operator wiki | [zyvorai/guestkit/wiki](https://github.com/zyvorai/guestkit/wiki) |
+| Operator wiki | [zyvorai/zyvor-guestkit/wiki](https://github.com/zyvorai/zyvor-guestkit/wiki) |
 | Docs home | [docs/README.md](README.md) · [INDEX](INDEX.md) |
 | **DevOps runbooks** | [docs/devops](devops/README.md) |
 | Feature guide | [guestkit-user-feature-guide.md](guestkit-user-feature-guide.md) |

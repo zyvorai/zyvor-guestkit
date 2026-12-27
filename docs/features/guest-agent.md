@@ -45,7 +45,7 @@ guestkit agent --channel virtio
 guestkit agent --channel stdio
 ```
 
-Systemd unit template: [`templates/agent/guestkit-agent.service`](../../templates/agent/guestkit-agent.service)
+Systemd unit template: [`templates/agent/guestkit-agent.service`](https://github.com/zyvorai/zyvor-guestkit/blob/main/templates/agent/guestkit-agent.service)
 
 ## Host-side proxy
 
@@ -234,25 +234,27 @@ Both change the guest and are off until the agent policy allows them.
 | `guestkit.users.create` | `{"username": "dev", "shell": "/bin/bash"}` | `capabilities.user_management` |
 | `guestkit.users.delete` | `{"username": "dev", "remove_home": false}` | `capabilities.user_management` |
 
-A long package operation carries on in the background; poll `packages.status`.
-New users get no supplementary groups, so this cannot grant sudo, and only
-ordinary accounts (UID 1000 and up) can be deleted.
+These methods need 1.3.5. A long package operation carries on in the background,
+one at a time; `packages.status` answers `idle`, `running`, `succeeded` or
+`failed`. `upgrade` never installs a package that is not already there. New users
+get no supplementary groups, so this cannot grant sudo, and only ordinary accounts
+(UID 1000 and up) can be deleted. User management is Linux only.
 
 ## Root helper
 
-Methods that need root go to a separate service, `guestkitd-exec`, over
-`/var/run/guestkit-exec/exec.sock`. It accepts only root or the agent service,
-checks the policy itself and runs no shell.
+Methods that need root (packages, users, SSH keys, freeze/thaw, unit control and
+the like) are carried out by a separate root service, `guestkitd-exec`
+(`zyvor-guest-agent-exec.service`), which the agent reaches over
+`/var/run/guestkit-exec/exec.sock`. Both services have to be running.
 
-**Upgrade from 1.3.4 or earlier:** 1.3.5 fixes a flaw that let the agent's user
-run commands as root. Install the new binaries and unit files, then restart both
-services.
+**Upgrading to 1.3.5:** it includes security fixes, and the helper's socket moved.
+Install both binaries and the unit files, then restart both services. Self-update
+replaces only `guestkitd`.
 
 ## Local API
 
-Read-only and policy-gated methods are available on `/var/run/zyvor/guest-agent.sock` (JSON-RPC framing).
-
-Privileged remediation runs on `/var/run/zyvor/guest-agent-exec.sock` when `zyvor-guest-agent-exec.service` is enabled.
+Local clients use the agent socket, `/run/guestkit/agent.sock`
+(`/var/run/zyvor/guest-agent.sock` is also bound), with JSON-RPC framing.
 
 ## Outbound Zeus push
 

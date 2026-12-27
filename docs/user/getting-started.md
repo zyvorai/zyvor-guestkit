@@ -12,6 +12,8 @@ Offline VM intelligence — inspect disks without booting, score boot readiness,
 
 ## 1. Install
 
+If v1.3.5 is not on the [releases page](https://github.com/zyvorai/zyvor-guestkit/releases) yet, use the newest release listed there (v1.3.4) and replace the version in the commands.
+
 ```bash
 curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.5/guestkit-1.3.5-linux-amd64.tar.gz
 # crates.io `guestkit` is still 0.3.2; releases ship tar.gz only (no RPM or COPR)

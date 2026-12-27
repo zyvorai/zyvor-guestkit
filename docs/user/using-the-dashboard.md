@@ -62,4 +62,4 @@ Inspect / doctor / export / explore / profile are safe reads. **Repair apply**, 
 - [Getting Started](getting-started.md)
 - [TUI](pages/interfaces/tui.md)
 - [Common workflows](workflows.md)
-- [OpenAPI](../../deploy/openapi/zyvor-vm-services.yaml)
+- [OpenAPI](https://github.com/zyvorai/zyvor-guestkit/blob/main/deploy/openapi/zyvor-vm-services.yaml)

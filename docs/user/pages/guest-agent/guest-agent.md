@@ -32,6 +32,9 @@ Host needs Linux + `qemu-img` / losetup / qemu-nbd; mount/repair often need root
 
 ## Related pages
 
+- [Guest agent reference: methods, packages and users, policy](../../../features/guest-agent.md)
+- [Promise check after a migration](../../../features/promise-check.md)
+- [MCP server for a running VM](../../../guides/MCP.md#a-running-vm)
 - [Guest Control Fabric](../guest-files/guest-control-fabric.md)
 - [KubeVirt Integration](../integration/kubevirt-integration.md)
 - [Repair](../fix-plans/repair.md)

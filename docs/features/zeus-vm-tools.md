@@ -146,7 +146,7 @@ $env:ZYVOR_AGENT_URL = "https://…/zyvor-guest-agent.exe"
 .\install.ps1
 ```
 
-See [packaging/vmtools/windows/README.md](../../packaging/vmtools/windows/README.md).
+See [packaging/vmtools/windows/README.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/packaging/vmtools/windows/README.md).
 
 ## Auto-reconcile
 

@@ -75,6 +75,7 @@ Dotted spec-style aliases are accepted (`service.restart`, `agent.health`,
 | Snapshots | `snapshot.prepare/complete` (app-consistent: PostgreSQL/MySQL/Redis/hooks + fsfreeze/VSS, watchdog auto-thaw) |
 | Observability | `network.connections` (process→unit→socket + egress map), `security.posture` (scored Linux/Windows findings) |
 | Enterprise (Phase 6) | `packages.inventory/updates/install`, `certificates.inventory` (+SSH host keys), `users.inventory`, `system.setHostname/setTimezone/setDns` |
+| Packages and users (1.3.5) | `packages.upgrade`, `packages.status`, `users.create`, `users.delete` (see [Packages and users](guest-agent.md#packages-and-users)) |
 | Containers (§10) | `containers.inventory` (Docker/Podman/CRI + k8s node identity + migration risks) |
 | Offline correlation (§31) | `inventory.cacheSnapshot` — integrity-hashed running-state cache read back by offline disk inspection |
 | Integrity (§19) | `integrity.baseline` / `integrity.check` — SUID/module/authorized-key/sudoers/cron tamper diff |
@@ -131,11 +132,13 @@ See `templates/agent/agent-policy.yaml` for the full annotated file:
 capabilities:
   file_ops: { enabled: false, allowed_paths: [], max_bytes: 1048576 }
   storage_ops: { rescan: true, trim: true, expand: false }
+  packages: { inventory: true, updates: true, install: false }  # install also covers upgrade
+  certificates: true
+  users: true              # read-only inventory
+  accounts: true           # passwords and SSH keys of existing users
+  user_management: false   # create and delete users
 methods:
   deny: ["guestkit.exec"]
-  packages: { inventory: true, updates: true, install: false }
-  certificates: true
-  users: true
 actions:
   migration: { assess: true, repair: false, repair_destructive: false }
   customization: { enabled: false }   # hostname/timezone/DNS

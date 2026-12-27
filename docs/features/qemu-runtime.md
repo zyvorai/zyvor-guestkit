@@ -61,7 +61,7 @@ guestkit-qemu run app01.qcow2 --bridge br0
 
 GuestKit does not create TAP devices, bridges, firewall rules, or host routes in
 this module. Those remain orchestration responsibilities — for production run +
-network + TTL, use **[FluxVM](https://github.com/zyvorai/fluxvm)** (see
+network + TTL, use **[FluxVM](https://github.com/zyvorai/zyvor-fluxvm)** (see
 [vm-runtime.md](vm-runtime.md) suite goal).
 
 ## QMP day-2 control

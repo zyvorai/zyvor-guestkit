@@ -2,7 +2,7 @@
 
 **Product:** Offline VM intelligence and migration assurance
 
-Cross-reference: [User stories](USER_STORIES.md) · [Migration assurance](features/migration-assurance.md) · [README](../README.md)
+Cross-reference: [User stories](USER_STORIES.md) · [Migration assurance](features/migration-assurance.md) · [README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md)
 
 ---
 
@@ -123,70 +123,20 @@ Boot assurance score + migration score + blockers
         ↓
 Fix plan / policy report / JSON output
         ↓
-Migration platform: hyper2kvm · Proxmox · KubeVirt · cloud import
+Migration platform: h2kvm · Proxmox · KubeVirt · cloud import
 ```
 
 GuestKit sits **above** the migration executor — assurance in, validated images out.
 
-### Where GuestKit fits in the Zyvor / HyperSDK suite
+### Where GuestKit fits in the Zyvor stack
 
-From [zyvor.dev](https://zyvor.dev) — **15 products, one API fabric**, one operating model for export → convert → inspect → deploy → operate:
-
-```text
-Export          HyperSDK Platform
-    ↓
-Convert         hyper2kvm
-    ↓
-Inspect         GuestKit          ← you are here
-    ↓
-Build           Veyron
-    ↓
-Deploy          Aether
-    ↓
-Manage          Zeus OS
-    ↓
-Automate        Ragnarok
-    ↓
-Monitor         PacketWolf
-    ↓
-Compute         Forge
-    ↓
-Provision       IronWolf
-    ↓
-Cluster         HyperCluster
-```
-
-Supporting host and fabric layers: **Machina** (libvirt/KVM hypervisor OS), **Zyvor Fabric** (systemd-native private cloud), **Hermes** (application layer on Kubernetes).
-
----
-
-## Zyvor product stack (from [zyvor.dev](https://zyvor.dev))
-
-| Product | Role | Link |
-|---------|------|------|
-| **HyperSDK Platform** | Multi-cloud VM export (11+ providers), APIs, scheduling | [zyvor.dev/hypersdk](https://zyvor.dev/hypersdk) |
-| **hyper2kvm** | Hypervisor → KVM conversion, VirtIO/boot fixes, validation | [zyvor.dev/hyper2kvm](https://zyvor.dev/hyper2kvm) |
-| **GuestKit** | Offline guest disk inspect, repair, migration assurance | [zyvor.dev/guestkit](https://zyvor.dev/guestkit) |
-| **Veyron** | KubeVirt VM command center, declarative templates | [zyvor.dev/veyron](https://zyvor.dev/veyron) |
-| **Aether** | Universal runtime — Podman, K8s, bare metal; confidential computing | [zyvor.dev/aether](https://zyvor.dev/aether) |
-| **Zeus OS** | Cloud / KubeVirt control plane, VM fleet day-2 | [zyvor.dev/zeus-os](https://zyvor.dev/zeus-os) |
-| **Hermes** | Application layer for Kubernetes | [zyvor.dev/hermes](https://zyvor.dev/hermes) |
-| **Machina** | Physical hypervisor OS (libvirt/KVM), OpenStack day-2 | [zyvor.dev/machina](https://zyvor.dev/machina) |
-| **Zyvor Fabric** | systemd-native private cloud | [zyvor.dev/zyvor-fabric](https://zyvor.dev/zyvor-fabric) |
-| **Ragnarok** | AI infrastructure automation on Kubernetes | [zyvor.dev/ragnarok](https://zyvor.dev/ragnarok) |
-| **PacketWolf** | Kernel-native network intelligence (eBPF) | [zyvor.dev/packetwolf](https://zyvor.dev/packetwolf) |
-| **Forge** | GPU fabric on Kubernetes | [zyvor.dev/forge](https://zyvor.dev/forge) |
-| **IronWolf** | Bare-metal lifecycle (Metal3) | [zyvor.dev/ironwolf](https://zyvor.dev/ironwolf) |
-| **HyperCluster** | Bare-metal Kubernetes bootstrap | [zyvor.dev/hypercluster](https://zyvor.dev/hypercluster) |
-
-### Suite categories (zyvor.dev)
-
-| Category | Products |
-|----------|----------|
-| **Migration & export** | HyperSDK Platform, hyper2kvm, **GuestKit** |
-| **Kubernetes & VM management** | Zeus OS, Veyron, Ragnarok, Machina, Zyvor Fabric |
-| **Networking & observability** | Aether, PacketWolf |
-| **Compute & bare metal** | Forge, IronWolf, HyperCluster |
+| Product | Role |
+|---------|------|
+| [Transiva](https://github.com/zyvorai/zyvor-transiva) | Exports VMs out of the source hypervisor |
+| [h2kvm](https://github.com/zyvorai/zyvor-h2kvm) | Converts and deploys to KVM |
+| **GuestKit** | Offline VM assurance: boot score, repair, Cutover Passport |
+| [Zorvia](https://github.com/zyvorai/zyvor-zorvia) | KubeVirt VM platform to operate the migrated VMs |
+| [FluxVM](https://github.com/zyvorai/zyvor-fluxvm) | Runs and manages VMs |
 
 ### Supported migration sources & targets
 
@@ -214,7 +164,7 @@ See [zyvor-enterprise.md](zyvor-enterprise.md).
 | Fleet readiness | `fleet analyze ./exports --recursive -o json` |
 | Interactive review | `guestctl tui vm.qcow2` |
 | KubeVirt / Zeus (stopped VM) | Zyvor API boot-inspect — [kubevirt-integration.md](features/kubevirt-integration.md) |
-| Full VMware exit pipeline | HyperSDK export → hyper2kvm → **GuestKit** → Zeus OS import |
+| Full VMware exit pipeline | Transiva export → **GuestKit** → h2kvm → Zorvia or Zeus OS |
 
 ---
 

@@ -11,7 +11,7 @@ There is no libvirt XML and no virsh dependency on this path.
 | Product | Owns |
 |---------|------|
 | **GuestKit** | Certify + repair the disk: doctor, passport, gate, offline plans (SELinux, cloud-init, virtio, sysprep, …) |
-| **[FluxVM](https://github.com/zyvorai/fluxvm)** | Run + manage the VM: QEMU/CH/Firecracker, TAP/netns/DHCP, cloud-init seed, TTL, pause/resume, fleets/CRD |
+| **[FluxVM](https://github.com/zyvorai/zyvor-fluxvm)** | Run + manage the VM: QEMU/CH/Firecracker, TAP/netns/DHCP, cloud-init seed, TTL, pause/resume, fleets/CRD |
 
 **Do not** grow GuestKit into a second disposable-compute plane. Host networking
 (create TAP/bridge, netns+dnsmasq, known guest IP) and production lifecycle
@@ -97,4 +97,4 @@ replacement: create/list/get/delete + network/IP). Prefer `guestkit vm` /
 - [QEMU / VirtIO runtime](qemu-runtime.md)
 - [Dump virsh](../user-guides/virsh-to-guestkit.md)
 - [Handoff / quarantine](../user-guides/handoff-quarantine.md)
-- [FluxVM](https://github.com/zyvorai/fluxvm) — create/run/network/TTL
+- [FluxVM](https://github.com/zyvorai/zyvor-fluxvm) — create/run/network/TTL

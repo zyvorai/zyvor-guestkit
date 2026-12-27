@@ -1,6 +1,6 @@
 # What you can do
 
-> Part of the [GuestKit README](../README.md). Back to the [documentation map](documentation-map.md).
+> Part of the [GuestKit README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md). Back to the [documentation map](documentation-map.md).
 
 ## Assure · plan · certify · launch
 
@@ -45,6 +45,9 @@ virtctl-guestkit guestfs -n ns pvc
 ## Live control · platform · AI
 
 - **In-guest agent** (Linux + Windows) over virtio-serial / QGA — inject offline, then `agent-proxy` / `agent-call`
+- **`guestkit mcp-agent`** — MCP server for a running VM through its agent; service control is off unless the guest's policy allows it — [guides/MCP.md](guides/MCP.md#a-running-vm)
+- **Promise check** — what the VM did before a migration and no longer does — [features/promise-check.md](features/promise-check.md)
+- **Packages and users** — install, upgrade, create and delete through the agent; off by default — [features/guest-agent.md](features/guest-agent.md#packages-and-users)
 - **`guestkit qga`** — drop-in for `virsh qemu-agent-command` (direct unix socket; no virsh by default) — [virsh-to-guestkit.md](user-guides/virsh-to-guestkit.md)
 - **Optional AI** (`--features ai`) — read-only tool-calling over the offline evidence snapshot; MCP server via `--features mcp`
 - **KubeVirt** boot-inspect hooks and Guest Control Fabric

@@ -15,7 +15,7 @@ guestkit v0.3.1+ provides powerful VM migration capabilities through:
 
 | From | To | Status | Notes |
 |------|-----|--------|-------|
-| Hyper-V | KVM | ✅ Full | Primary use case with [hyper2kvm](https://github.com/zyvorai/h2kvm) |
+| Hyper-V | KVM | ✅ Full | Primary use case with [hyper2kvm](https://github.com/zyvorai/zyvor-h2kvm) |
 | VMware | KVM | ✅ Full | VMDK to QCOW2 conversion supported |
 | VirtualBox | KVM | ✅ Full | VDI to QCOW2 conversion supported |
 | Physical | KVM (P2V) | ✅ Full | Raw disk imaging supported |
@@ -688,7 +688,7 @@ pub fn has_luks(&mut self, root: &str) -> Result<bool>
 - [Dump virsh → GuestKit](virsh-to-guestkit.md) — replace `virsh qemu-agent-command`
 - [QEMU / VirtIO runtime](../features/qemu-runtime.md) — assurance-gated local launch
 - [h2kvm integration](../features/hyper2kvm-integration.md)
-- [hyper2kvm Project](https://github.com/zyvorai/h2kvm) - Production Hyper-V to KVM migration
+- [hyper2kvm Project](https://github.com/zyvorai/zyvor-h2kvm) - Production Hyper-V to KVM migration
 - [VirtIO Driver Installation](https://docs.fedoraproject.org/en-US/quick-docs/creating-windows-virtual-machines-using-virtio-drivers/)
 - [KVM Networking Guide](https://wiki.libvirt.org/page/Networking)
 - [QEMU Image Formats](https://qemu.readthedocs.io/en/latest/system/images.html)
@@ -696,6 +696,6 @@ pub fn has_luks(&mut self, root: &str) -> Result<bool>
 ## Support
 
 For migration issues:
-- GitHub Issues: https://github.com/zyvorai/guestkit/issues
+- GitHub Issues: https://github.com/zyvorai/zyvor-guestkit/issues
 - Tag with: `migration`, `hyper-v`, `vmware`, etc.
 - Include: OS type, source platform, target platform, error messages

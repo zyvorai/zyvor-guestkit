@@ -14,6 +14,8 @@
 | Disk / I/O | Local SSD for working copies; don’t repair the only golden on NFS without backup |
 | Optional | `guestkit` from the GitHub Release tarball (not crates.io, not an RPM); or the GHCR worker image |
 
+If v1.3.5 is not on the [releases page](https://github.com/zyvorai/zyvor-guestkit/releases) yet, use the newest release listed there (v1.3.4) and replace the version in the commands.
+
 ```bash
 curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.3.5/guestkit-1.3.5-linux-amd64.tar.gz  # not crates.io 0.3.2
 tar xzf guestkit-1.3.5-linux-amd64.tar.gz && cd guestkit-1.3.5-linux-amd64 && ./install.sh   # then run ./guestkit, or add this folder to PATH

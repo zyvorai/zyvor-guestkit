@@ -1,6 +1,6 @@
 # ZyvorAI Labs — GuestKit corporate reference
 
-GuestKit **source code** is licensed under the **Zyvor Production Licence v2.0** — see [LICENSE](../../LICENSE).  
+GuestKit **source code** is licensed under the **Zyvor Production Licence v2.0** — see [LICENSE](https://github.com/zyvorai/zyvor-guestkit/blob/main/LICENSE).  
 **Copyright owner:** ZyvorAI Labs Private Limited.
 
 ## Legal entity
@@ -25,8 +25,8 @@ Software and licensing agreements may be executed by a **Director** of ZyvorAI L
 
 | Document | Purpose |
 |----------|---------|
-| [LICENSE](../../LICENSE) | Zyvor Production Licence v2.0 — GuestKit source distribution |
-| [NOTICE](../../NOTICE) | Copyright and attribution |
+| [LICENSE](https://github.com/zyvorai/zyvor-guestkit/blob/main/LICENSE) | Zyvor Production Licence v2.0 — GuestKit source distribution |
+| [NOTICE](https://github.com/zyvorai/zyvor-guestkit/blob/main/NOTICE) | Copyright and attribution |
 | [zyvor-enterprise.md](../zyvor-enterprise.md) | Enterprise / commercial |
 
 Internal MCA references: see ZyvorAI Labs corporate records (not required on user-facing license text).

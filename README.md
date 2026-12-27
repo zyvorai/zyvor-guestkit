@@ -102,7 +102,7 @@ Opening disks is Linux only, and `image-audit` does not read LVM or LUKS inner f
 | Reference | [CLI](docs/user-guides/cli-guide.md) · [QEMU runtime](docs/features/qemu-runtime.md) |
 | Running VMs | [Guest agent](docs/features/guest-agent.md) · [MCP](docs/guides/MCP.md#a-running-vm) · [Promise check](docs/features/promise-check.md) |
 | <a id="who-does-what-users"></a>Fit | <a id="h2kvm-integration"></a>[Who does what](docs/who-does-what.md) · [h2kvm](docs/h2kvm-at-a-glance.md) |
-| <a id="run-the-web-stack-ghcr"></a>Run it | [Web stack](docs/web-stack-ghcr.md) · [Prerequisites and build](docs/prerequisites-and-build.md) · [Enterprise trial](docs/enterprise-trial-install.md) |
+| <a id="run-the-web-stack-ghcr"></a>Run it | [Web stack](docs/web-stack-ghcr.md) · [Prerequisites and build](docs/prerequisites-and-build.md) |
 | Project | [Changelog](CHANGELOG.md) · [Security](SECURITY.md) |
 
 <a id="gallery"></a><a id="what-you-can-do"></a><a id="platform-layout"></a><a id="repository"></a><a id="prerequisites"></a><a id="build"></a><a id="documentation"></a><a id="the-cutover-problem--solved-offline"></a>

@@ -71,8 +71,10 @@ the `zyvor-api` service — see
 
 ### Run the full stack (production) — Helm
 
-For clusters, use the Helm chart in [`deploy/helm/zyvor`](../../deploy/helm/zyvor),
+For clusters, use the Helm chart in [`deploy/helm/zyvor`](https://github.com/zyvorai/zyvor-guestkit/tree/main/deploy/helm/zyvor),
 pointing each image at GHCR:
+
+The commands below name 1.3.5. Until that release is published its image tags do not exist: use `v1.3.4` (the newest `guestkit-mcp` tag is `1.3.1`).
 
 ```bash
 helm upgrade --install zyvor deploy/helm/zyvor \
@@ -517,6 +519,6 @@ singularity run --writable-tmpfs guestkit.sif inspect /vms/vm.qcow2
 
 - [Published images (GHCR)](#published-images-ghcr) - Pull + `docker compose` / Helm for the web stack
 - [Remote deploy](DEPLOY-REMOTE.md) - SSH deploy of the CLI + web console access
-- [Helm chart](../../deploy/helm/zyvor) - Production Kubernetes install
-- [Project README](../../README.md) - Main documentation
+- [Helm chart](https://github.com/zyvorai/zyvor-guestkit/tree/main/deploy/helm/zyvor) - Production Kubernetes install
+- [Project README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md) - Main documentation
 - [Docker Security Best Practices](https://docs.docker.com/engine/security/)

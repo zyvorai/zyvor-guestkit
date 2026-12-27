@@ -19,7 +19,7 @@ const ASSETS: Asset[] = [
     title: 'CLI, TUI and QEMU runtime',
     meta: 'Linux · Zyvor Production Licence',
     blurb:
-      'guestkit, guestctl (TUI) and guestkit-qemu as release tarballs on GitHub, with checksums. Needs qemu-img, losetup and qemu-nbd on the host.',
+      'guestkit and guestctl (TUI) as release tarballs on GitHub, with checksums; guestkit-qemu is built from source. Needs qemu-img, losetup and qemu-nbd on the host.',
     links: [
       {label: 'Latest release', to: 'https://github.com/zyvorai/zyvor-guestkit/releases/latest'},
       {label: 'Getting started', to: '/docs/user-guides/getting-started'},
@@ -47,22 +47,12 @@ const ASSETS: Asset[] = [
   },
   {
     title: 'CI gate — GitHub Action',
-    meta: 'uses: zyvorai/guestkit@v1',
+    meta: 'uses: zyvorai/zyvor-guestkit@v1',
     blurb:
       'Fail a pipeline when a disk scores below your threshold. Same score as the CLI, no install step.',
     links: [
-      {label: 'Action on GitHub', to: 'https://github.com/zyvorai/guestkit'},
+      {label: 'Action on GitHub', to: 'https://github.com/zyvorai/zyvor-guestkit'},
       {label: 'Passport CI gate runbook', to: '/docs/devops/passport-ci-gate'},
-    ],
-  },
-  {
-    title: '30-day Enterprise trial',
-    meta: 'Binary · trial token included',
-    blurb:
-      'Try the control plane — Command Center, Passport Authority, Migration Factory — before you buy. The source-available engine is not locked.',
-    links: [
-      {label: 'Trial releases', to: 'https://github.com/zyvorai/zyvor-guestkit/releases?q=enterprise-trial'},
-      {label: 'Install guide', to: '/docs/enterprise-trial-install'},
     ],
   },
   {
@@ -73,7 +63,7 @@ const ASSETS: Asset[] = [
     links: [
       {label: 'DevOps runbooks', to: '/docs/devops/'},
       {label: 'Feature guide', to: '/docs/guestkit-user-feature-guide'},
-      {label: 'Wiki', to: 'https://github.com/zyvorai/guestkit/wiki'},
+      {label: 'Wiki', to: 'https://github.com/zyvorai/zyvor-guestkit/wiki'},
     ],
   },
 ];
@@ -101,7 +91,7 @@ export default function Resources(): ReactNode {
   return (
     <Layout
       title="Resources"
-      description="Where to get GuestKit: release binaries, PyPI, container images, the GitHub Action and the Enterprise trial.">
+      description="Where to get GuestKit: release binaries, PyPI, container images, and the GitHub Action.">
       <main className={styles.main}>
         <header className="zv-page-header">
           <Heading as="h1">Resources</Heading>

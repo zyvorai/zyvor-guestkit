@@ -128,8 +128,8 @@ function Features() {
 const CARDS: [string, string][] = [
   ['Offline by design', 'qcow2, VMDK, VHDX, VHD, VDI and raw, read through a pure-Rust engine over NBD or a loop mount. No appliance daemon, no power-on.'],
   ['Image audit', 'Hardening, boot, identity, network, cloud-init and multi-disk checks, with SARIF output, waivers and baselines for CI.'],
-  ['In-guest agent', 'Health, exec, freeze, SSH keys and passwords over the QEMU guest-agent channel, with an admin switch for account changes.'],
-  ['Everywhere you work', 'CLI, TUI, Python, web console, MCP server for AI tools, and a GitHub Action.'],
+  ['In-guest agent', 'Health, services, SSH keys and opt-in package and user changes over the QEMU guest-agent channel, plus a promise check across migration.'],
+  ['Everywhere you work', 'CLI, TUI, Python, web console, MCP servers for disk images and running VMs, and a GitHub Action.'],
 ];
 
 function Cards() {
@@ -167,7 +167,7 @@ function Closer() {
     <section className={styles.closer}>
       <Heading as="h2" className={styles.closerTitle}>Know every disk will boot before cutover weekend.</Heading>
       <div className={styles.cta}>
-        <Link className={styles.link} to="/docs/enterprise-trial-install">30-day Enterprise trial ›</Link>
+        <Link className={styles.link} to="/docs/user-guides/getting-started">Get started ›</Link>
       </div>
       <p className={styles.fine}>
         Source-available under the Zyvor Production Licence v2.0.

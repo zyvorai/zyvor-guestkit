@@ -1,6 +1,6 @@
 # Repository
 
-> Part of the [GuestKit README](../README.md). Back to the [documentation map](documentation-map.md).
+> Part of the [GuestKit README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md). Back to the [documentation map](documentation-map.md).
 
 ```text
 src/                      library + CLI (guestkit, guestctl, guestkit-qemu, virtctl-guestkit)

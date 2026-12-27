@@ -11,6 +11,7 @@ deployment.
 """
 import functools
 import http.server
+import os
 import threading
 from pathlib import Path
 
@@ -44,12 +45,10 @@ def scroll_to_workspace(page):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(channel="chrome")
+    browser = p.chromium.launch(channel=os.environ.get("GK_BROWSER_CHANNEL", "chrome") or None)
     page = browser.new_page(viewport={"width": 1280, "height": 960}, device_scale_factor=2)
     page.goto(url)
     page.wait_for_timeout(800)
-    shot(page, "ui-02-landing.png")
-
     page.click("text=Try offline demo")
     page.wait_for_timeout(800)
     scroll_to_workspace(page)

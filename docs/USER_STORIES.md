@@ -2,7 +2,7 @@
 
 **Product:** Offline VM intelligence and migration assurance
 
-Cross-reference: [Documentation index](README.md) · [Main README](../README.md) · [Industry use cases](INDUSTRY_USE_CASES.md)
+Cross-reference: [Documentation index](README.md) · [Main README](https://github.com/zyvorai/zyvor-guestkit/blob/main/README.md) · [Industry use cases](INDUSTRY_USE_CASES.md)
 
 ## Personas
 
