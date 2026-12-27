@@ -3,8 +3,8 @@
 
 //! In-guest agent daemon and host-side proxy.
 
-#[cfg(unix)]
 pub mod account_admin;
+#[cfg(unix)]
 pub mod agent_call;
 pub mod audit;
 pub mod certificates;
