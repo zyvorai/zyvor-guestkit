@@ -7,8 +7,34 @@ use crate::evidence::snapshot::{
     SystemdBootTimestamps, SystemdJob, SystemdManagerInfo, SystemdRuntimeInfo, SystemdRuntimeUnit,
 };
 use anyhow::{Context, Result};
+use std::collections::HashMap;
 use zbus::blocking::Connection;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+
+/// `ListUnits` row, `a(ssssssouso)`: name, description, load, active and sub state,
+/// following, unit path, job id, job type, job path.
+type UnitRow = (
+    String,
+    String,
+    String,
+    String,
+    String,
+    String,
+    OwnedObjectPath,
+    u32,
+    String,
+    OwnedObjectPath,
+);
+
+/// `ListJobs` row, `a(usssoo)`: id, unit, type, state, job path, unit path.
+type JobRow = (
+    u32,
+    String,
+    String,
+    String,
+    OwnedObjectPath,
+    OwnedObjectPath,
+);
 
 pub fn collect_systemd_runtime() -> Option<SystemdRuntimeInfo> {
     collect_systemd_runtime_inner().ok()
@@ -21,8 +47,8 @@ fn collect_systemd_runtime_inner() -> Result<SystemdRuntimeInfo> {
     let manager = collect_manager_info(&proxy)?;
     let units = collect_list_units(&conn)?;
 
-    let jobs_raw: Vec<OwnedValue> = proxy.call("ListJobs", &()).unwrap_or_default();
-    let jobs = parse_jobs(&jobs_raw);
+    let jobs_raw: Vec<JobRow> = proxy.call("ListJobs", &()).unwrap_or_default();
+    let jobs = parse_jobs(jobs_raw);
 
     let failed_count = units
         .iter()
@@ -54,7 +80,8 @@ pub fn get_unit_detail(name: &str) -> Option<SystemdRuntimeUnit> {
         name: name.to_string(),
         ..Default::default()
     };
-    enrich_unit(&conn, name, &mut unit);
+    let path: OwnedObjectPath = manager_proxy(&conn).ok()?.call("GetUnit", &(name,)).ok()?;
+    enrich_unit(&conn, path.as_str(), &mut unit);
     Some(unit)
 }
 
@@ -99,138 +126,148 @@ fn collect_manager_info(proxy: &zbus::blocking::Proxy<'_>) -> Result<SystemdMana
 
 fn collect_list_units(conn: &Connection) -> Result<Vec<SystemdRuntimeUnit>> {
     let proxy = manager_proxy(conn)?;
-    let units_raw: Vec<OwnedValue> = proxy.call("ListUnits", &())?;
-    parse_unit_list(conn, &units_raw)
+    let rows: Vec<UnitRow> = proxy.call("ListUnits", &())?;
+    Ok(parse_unit_list(conn, rows))
 }
 
 #[allow(dead_code)]
 fn list_units_by_patterns(conn: &Connection, patterns: &[&str]) -> Result<Vec<SystemdRuntimeUnit>> {
     let proxy = manager_proxy(conn)?;
     let patterns: Vec<&str> = patterns.to_vec();
-    let units_raw: Vec<OwnedValue> =
-        proxy.call("ListUnitsByPatterns", &(Vec::<&str>::new(), patterns))?;
-    parse_unit_list(conn, &units_raw)
+    let rows: Vec<UnitRow> = proxy.call("ListUnitsByPatterns", &(Vec::<&str>::new(), patterns))?;
+    Ok(parse_unit_list(conn, rows))
 }
 
-fn parse_unit_list(conn: &Connection, units_raw: &[OwnedValue]) -> Result<Vec<SystemdRuntimeUnit>> {
-    let mut units = Vec::new();
-    for entry in units_raw {
-        if let Ok(row) = entry.downcast_ref::<zbus::zvariant::Structure>() {
-            let fields = row.fields();
-            if fields.len() < 5 {
-                continue;
-            }
-            let name = value_to_string(&fields[0]);
-            let description = value_to_string(&fields[1]);
-            let load_state = value_to_string(&fields[2]);
-            let active_state = value_to_string(&fields[3]);
-            let sub_state = value_to_string(&fields[4]);
-
-            let mut unit = SystemdRuntimeUnit {
-                name: name.clone(),
-                description,
-                load_state,
-                active_state,
-                sub_state,
-                ..Default::default()
-            };
-
-            enrich_unit(conn, &name, &mut unit);
-            units.push(unit);
-        }
-    }
-    Ok(units)
+fn parse_unit_list(conn: &Connection, rows: Vec<UnitRow>) -> Vec<SystemdRuntimeUnit> {
+    rows.into_iter()
+        .map(
+            |(name, description, load_state, active_state, sub_state, _, path, ..)| {
+                let mut unit = SystemdRuntimeUnit {
+                    name: name.clone(),
+                    description,
+                    load_state,
+                    active_state,
+                    sub_state,
+                    ..Default::default()
+                };
+                if wants_detail(&unit) {
+                    enrich_unit(conn, path.as_str(), &mut unit);
+                }
+                unit
+            },
+        )
+        .collect()
 }
 
-fn enrich_unit(conn: &Connection, name: &str, unit: &mut SystemdRuntimeUnit) {
-    let Ok(manager) = manager_proxy(conn) else {
-        return;
-    };
-    let unit_path = match manager.call::<_, _, OwnedObjectPath>("GetUnit", &(name,)) {
-        Ok(path) => path.to_string(),
-        Err(_) => return,
-    };
+/// Devices, mounts, slices and the like are most of a host's units and carry
+/// nothing further we report, so they are only looked into when they failed.
+fn wants_detail(unit: &SystemdRuntimeUnit) -> bool {
+    let kind = unit.name.rsplit('.').next().unwrap_or("");
+    matches!(kind, "service" | "socket" | "timer" | "path") || unit.active_state == "failed"
+}
 
+fn enrich_unit(conn: &Connection, unit_path: &str, unit: &mut SystemdRuntimeUnit) {
     {
-        let unit_proxy = match zbus::blocking::Proxy::new(
-            conn,
-            "org.freedesktop.systemd1",
-            unit_path.as_str(),
-            "org.freedesktop.systemd1.Unit",
-        ) {
-            Ok(proxy) => proxy,
-            Err(_) => return,
+        let Some(props) = all_properties(conn, unit_path, "org.freedesktop.systemd1.Unit") else {
+            return;
         };
 
-        unit.main_pid = get_prop_u32(&unit_proxy, "MainPID");
-        unit.n_restarts = get_prop_u32(&unit_proxy, "NRestarts");
-        unit.fragment_path = get_prop_string(&unit_proxy, "FragmentPath");
-        unit.unit_file_state = get_prop_string(&unit_proxy, "UnitFileState");
-        unit.exec_main_status = unit_proxy.get_property("ExecMainStatus").ok();
-        unit.cgroup_path = unit_proxy.get_property("ControlGroup").ok();
-        unit.following = unit_proxy.get_property("Following").ok();
-        unit.source_path = get_prop_string_opt(&unit_proxy, "SourcePath");
-        unit.drop_in_paths = unit_proxy
-            .get_property::<Vec<String>>("DropInPaths")
-            .unwrap_or_default();
-        unit.need_daemon_reload = unit_proxy.get_property("NeedDaemonReload").unwrap_or(false);
-        unit.can_start = unit_proxy.get_property("CanStart").unwrap_or(false);
-        unit.can_stop = unit_proxy.get_property("CanStop").unwrap_or(false);
-        unit.can_reload = unit_proxy.get_property("CanReload").unwrap_or(false);
+        if unit.active_state.is_empty() {
+            unit.description = prop::<String>(&props, "Description").unwrap_or_default();
+            unit.load_state = prop::<String>(&props, "LoadState").unwrap_or_default();
+            unit.active_state = prop::<String>(&props, "ActiveState").unwrap_or_default();
+            unit.sub_state = prop::<String>(&props, "SubState").unwrap_or_default();
+        }
 
-        if let Ok(ts) = unit_proxy.get_property::<u64>("ExecMainStartTimestamp") {
+        unit.main_pid = prop::<u32>(&props, "MainPID").unwrap_or(0);
+        unit.n_restarts = prop::<u32>(&props, "NRestarts").unwrap_or(0);
+        unit.fragment_path = prop::<String>(&props, "FragmentPath").unwrap_or_default();
+        unit.unit_file_state = prop::<String>(&props, "UnitFileState").unwrap_or_default();
+        unit.exec_main_status = prop(&props, "ExecMainStatus");
+        unit.cgroup_path = prop(&props, "ControlGroup");
+        unit.following = prop(&props, "Following");
+        unit.source_path = prop(&props, "SourcePath");
+        unit.drop_in_paths = prop::<Vec<String>>(&props, "DropInPaths").unwrap_or_default();
+        unit.need_daemon_reload = prop(&props, "NeedDaemonReload").unwrap_or(false);
+        unit.can_start = prop(&props, "CanStart").unwrap_or(false);
+        unit.can_stop = prop(&props, "CanStop").unwrap_or(false);
+        unit.can_reload = prop(&props, "CanReload").unwrap_or(false);
+
+        if let Some(ts) = prop::<u64>(&props, "ExecMainStartTimestamp") {
             if ts > 0 {
                 unit.exec_main_start_timestamp = Some(format!("{ts}"));
             }
         }
-        if let Ok(ts) = unit_proxy.get_property::<u64>("ExecMainExitTimestamp") {
+        if let Some(ts) = prop::<u64>(&props, "ExecMainExitTimestamp") {
             if ts > 0 {
                 unit.exec_main_exit_timestamp = Some(format!("{ts}"));
             }
         }
     }
 
-    if name.ends_with(".service") {
-        enrich_service_unit(conn, unit_path.as_str(), unit);
+    if unit.name.ends_with(".service") {
+        enrich_service_unit(conn, unit_path, unit);
     }
 }
 
 fn enrich_service_unit(conn: &Connection, unit_path: &str, unit: &mut SystemdRuntimeUnit) {
-    if let Ok(svc_proxy) = zbus::blocking::Proxy::new(
-        conn,
-        "org.freedesktop.systemd1",
-        unit_path,
-        "org.freedesktop.systemd1.Service",
-    ) {
-        unit.control_pid = Some(get_prop_u32(&svc_proxy, "ControlPID"));
-        unit.exec_main_code = svc_proxy.get_property("ExecMainCode").ok();
-        unit.restart = get_prop_string_opt(&svc_proxy, "Restart");
-        unit.restart_usec = svc_proxy.get_property("RestartUSec").ok();
-        unit.timeout_start_usec = svc_proxy.get_property("TimeoutStartUSec").ok();
-        unit.timeout_stop_usec = svc_proxy.get_property("TimeoutStopUSec").ok();
-        unit.watchdog_usec = svc_proxy.get_property("WatchdogUSec").ok();
-        unit.oom_policy = get_prop_string_opt(&svc_proxy, "OOMPolicy");
-        unit.result = get_prop_string_opt(&svc_proxy, "Result");
-        unit.reload_result = get_prop_string_opt(&svc_proxy, "ReloadResult");
-        unit.clean_result = get_prop_string_opt(&svc_proxy, "CleanResult");
+    if let Some(props) = all_properties(conn, unit_path, "org.freedesktop.systemd1.Service") {
+        unit.control_pid = Some(prop::<u32>(&props, "ControlPID").unwrap_or(0));
+        unit.exec_main_code = prop(&props, "ExecMainCode");
+        unit.restart = prop(&props, "Restart");
+        unit.restart_usec = prop(&props, "RestartUSec");
+        unit.timeout_start_usec = prop(&props, "TimeoutStartUSec");
+        unit.timeout_stop_usec = prop(&props, "TimeoutStopUSec");
+        unit.watchdog_usec = prop(&props, "WatchdogUSec");
+        unit.oom_policy = prop(&props, "OOMPolicy");
+        unit.result = prop(&props, "Result");
+        unit.reload_result = prop(&props, "ReloadResult");
+        unit.clean_result = prop(&props, "CleanResult");
     }
 }
 
+/// A proxy without a property cache: caching fetches every property and adds a
+/// signal match per object, which over hundreds of units takes many seconds.
+fn systemd_proxy<'a>(
+    conn: &Connection,
+    path: &'a str,
+    interface: &'a str,
+) -> Result<zbus::blocking::Proxy<'a>> {
+    Ok(zbus::blocking::proxy::Builder::new(conn)
+        .destination("org.freedesktop.systemd1")?
+        .path(path)?
+        .interface(interface)?
+        .cache_properties(zbus::proxy::CacheProperties::No)
+        .build()?)
+}
+
 fn manager_proxy(conn: &Connection) -> Result<zbus::blocking::Proxy<'_>> {
-    Ok(zbus::blocking::Proxy::new(
+    systemd_proxy(
         conn,
-        "org.freedesktop.systemd1",
         "/org/freedesktop/systemd1",
         "org.freedesktop.systemd1.Manager",
-    )?)
+    )
+}
+
+/// All properties of one interface in a single call. Asking one at a time costs
+/// thousands of round trips on a normal host.
+fn all_properties(
+    conn: &Connection,
+    path: &str,
+    interface: &str,
+) -> Option<HashMap<String, OwnedValue>> {
+    systemd_proxy(conn, path, "org.freedesktop.DBus.Properties")
+        .ok()?
+        .call("GetAll", &(interface,))
+        .ok()
+}
+
+fn prop<T: TryFrom<OwnedValue>>(props: &HashMap<String, OwnedValue>, name: &str) -> Option<T> {
+    T::try_from(props.get(name)?.try_clone().ok()?).ok()
 }
 
 fn get_prop_string(proxy: &zbus::blocking::Proxy<'_>, name: &str) -> String {
     proxy.get_property::<String>(name).unwrap_or_default()
-}
-
-fn get_prop_string_opt(proxy: &zbus::blocking::Proxy<'_>, name: &str) -> Option<String> {
-    proxy.get_property(name).ok()
 }
 
 fn get_prop_u32(proxy: &zbus::blocking::Proxy<'_>, name: &str) -> u32 {
@@ -269,32 +306,15 @@ fn unit_name_from_path(conn: &Connection, path: &str) -> Option<String> {
     }
 }
 
-fn parse_jobs(raw: &[OwnedValue]) -> Vec<SystemdJob> {
-    let mut out = Vec::new();
-    for entry in raw {
-        if let Ok(row) = entry.downcast_ref::<zbus::zvariant::Structure>() {
-            let fields = row.fields();
-            if fields.len() < 5 {
-                continue;
-            }
-            out.push(SystemdJob {
-                id: value_to_u32(&fields[0]),
-                unit: value_to_string(&fields[1]),
-                job_type: value_to_string(&fields[2]),
-                state: value_to_string(&fields[4]),
-            });
-        }
-    }
-    out
-}
-
-fn value_to_string(v: &Value<'_>) -> String {
-    v.downcast_ref::<String>()
-        .unwrap_or_else(|_| format!("{v:?}"))
-}
-
-fn value_to_u32(v: &Value<'_>) -> u32 {
-    v.downcast_ref::<u32>().unwrap_or(0)
+fn parse_jobs(rows: Vec<JobRow>) -> Vec<SystemdJob> {
+    rows.into_iter()
+        .map(|(id, unit, job_type, state, ..)| SystemdJob {
+            id,
+            unit,
+            job_type,
+            state,
+        })
+        .collect()
 }
 
 /// List units matching failed state.
@@ -315,4 +335,28 @@ pub fn restart_unit(name: &str) -> Result<String> {
         .call("RestartUnit", &(name, "replace"))
         .context("RestartUnit D-Bus call")?;
     Ok(format!("restarted {name}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Needs a running systemd; does nothing elsewhere (containers, CI images).
+    #[test]
+    fn lists_units_and_reads_their_state_on_a_systemd_host() {
+        if !std::path::Path::new("/run/systemd/system").exists() {
+            return;
+        }
+        let Ok(conn) = Connection::system() else {
+            return;
+        };
+        let units = collect_list_units(&conn).expect("ListUnits");
+        assert!(units
+            .iter()
+            .any(|u| u.name.ends_with(".service") && u.active_state == "active"));
+
+        let journald = get_unit_detail("systemd-journald.service").expect("unit detail");
+        assert_eq!(journald.active_state, "active");
+        assert_eq!(journald.sub_state, "running");
+    }
 }
