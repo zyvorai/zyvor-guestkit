@@ -160,7 +160,8 @@ fn scan_authorized_keys() -> BTreeMap<String, String> {
             continue; // system accounts
         }
         let ak = format!("{}/.ssh/authorized_keys", f[5]);
-        if let Ok(content) = std::fs::read_to_string(&ak) {
+        if let Ok(bytes) = crate::agent::safe_read::read_regular(ak.as_ref(), 1 << 20) {
+            let content = String::from_utf8_lossy(&bytes);
             out.insert(f[0].to_string(), sha256_str(&content));
         }
     }

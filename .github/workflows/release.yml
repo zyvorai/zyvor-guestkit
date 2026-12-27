@@ -173,7 +173,7 @@ jobs:
             ghcr.io/zyvorai/guestkit-mcp:${{ needs.create-release.outputs.version }}
             ghcr.io/zyvorai/guestkit-mcp:latest
 
-      - uses: sigstore/cosign-installer@v4
+      - uses: sigstore/cosign-installer@v4.1.4
       - name: Sign the image digest (keyless)
         run: cosign sign --yes ghcr.io/zyvorai/guestkit-mcp@${{ steps.build.outputs.digest }}
 

@@ -93,10 +93,14 @@ fn parse_keys(text: &str) -> Vec<String> {
 
 #[cfg(unix)]
 mod sys {
-    use std::io::Write;
+    use std::io::{Read, Write};
     use std::os::unix::process::CommandExt;
     use std::path::PathBuf;
     use std::process::{Command, Stdio};
+    use std::time::{Duration, Instant};
+
+    const MAX_KEYS_BYTES: u64 = 1 << 20;
+    const KEYS_TIMEOUT: Duration = Duration::from_secs(10);
 
     pub struct Account {
         pub uid: u32,
@@ -122,7 +126,9 @@ mod sys {
     /// Run a fixed shell script as the account, in its home. The helper is root, so
     /// touching files there directly would let a symlink in the home redirect the write.
     fn as_user(a: &Account, script: &str, input: &str) -> Result<String, String> {
+        // Its own process group, so that a timeout also stops what the shell started.
         let mut child = Command::new("/bin/sh")
+            .process_group(0)
             .arg("-c")
             .arg(script)
             .uid(a.uid)
@@ -133,23 +139,51 @@ mod sys {
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| format!("run as user: {e}"))?;
-        child
-            .stdin
-            .take()
-            .ok_or("stdin")?
-            .write_all(input.as_bytes())
-            .map_err(|e| format!("write: {e}"))?;
-        let out = child.wait_with_output().map_err(|e| format!("wait: {e}"))?;
-        if !out.status.success() {
-            return Err(String::from_utf8_lossy(&out.stderr).trim().to_string());
+        // The account owns these files and this process, and can stall either one.
+        // Feed and drain on threads and give up after a deadline.
+        let mut stdin = child.stdin.take().ok_or("stdin")?;
+        let input = input.as_bytes().to_vec();
+        std::thread::spawn(move || stdin.write_all(&input));
+        let drain = |mut from: Box<dyn Read + Send>| {
+            std::thread::spawn(move || {
+                let mut kept = Vec::new();
+                let _ = (&mut from).take(MAX_KEYS_BYTES + 1).read_to_end(&mut kept);
+                let _ = std::io::copy(&mut from, &mut std::io::sink());
+                kept
+            })
+        };
+        let out = drain(Box::new(child.stdout.take().ok_or("stdout")?));
+        let err = drain(Box::new(child.stderr.take().ok_or("stderr")?));
+        let deadline = Instant::now() + KEYS_TIMEOUT;
+        let status = loop {
+            if let Some(status) = child.try_wait().map_err(|e| format!("wait: {e}"))? {
+                break status;
+            }
+            if Instant::now() > deadline {
+                // SAFETY: the group was created for this child, which is not yet reaped.
+                unsafe { libc::kill(-(child.id() as i32), libc::SIGKILL) };
+                let _ = child.wait();
+                return Err("timed out".into());
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let out = out.join().map_err(|_| "read failed")?;
+        if !status.success() {
+            let err = err.join().map_err(|_| "read failed")?;
+            return Err(String::from_utf8_lossy(&err).trim().to_string());
         }
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+        if out.len() as u64 > MAX_KEYS_BYTES {
+            return Err("file is too large".into());
+        }
+        Ok(String::from_utf8_lossy(&out).into_owned())
     }
 
     pub fn read(a: &Account) -> Result<Vec<String>, String> {
         let text = as_user(
             a,
-            "if [ -e .ssh/authorized_keys ]; then cat .ssh/authorized_keys; fi",
+            "f=.ssh/authorized_keys; [ -e \"$f\" ] || exit 0; \
+             [ -f \"$f\" ] || { echo 'authorized_keys is not a regular file' >&2; exit 1; }; \
+             head -c 1048577 \"$f\"",
             "",
         )
         .map_err(|e| format!("read keys: {e}"))?;
