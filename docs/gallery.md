@@ -53,7 +53,7 @@ Recorded live against real deployments — CLI, TUI, the web dashboard on a Kube
 </td>
 <td width="50%" align="center">
 <a href="https://www.youtube.com/watch?v=LYoqOye3P3I">
-<img src="img/machina-guestkit-demo-thumb.jpg" alt="Machina × GuestKit live guest-agent UX" width="100%">
+<img src="https://raw.githubusercontent.com/zyvorai/zyvor-guestkit/main/docs/img/machina-guestkit-demo-thumb.jpg" alt="Machina × GuestKit live guest-agent UX" width="100%">
 <br><b>▶ Machina × GuestKit</b>
 </a>
 <br><sub>Live Linux guest agent — health, TRIM, netplan, services</sub>

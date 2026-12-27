@@ -19,7 +19,7 @@ Unreleased entries are kept in the repository-root [CHANGELOG.md](https://github
 - `guestkit.packages.upgrade` and `packages.status`; long package operations run in the background.
 - `guestkit.users.create` and `users.delete`, off by default (`capabilities.user_management`).
 - `guestkit mcp-agent --allow-actions`: `start_service`, `stop_service` and `restart_service`. The guest's policy must also allow them under `actions.mcp` (off by default, named units only, optional expiry), and each is audited with `via=mcp`.
-- `guestkit mcp-agent`: a read-only MCP server for a **running** VM, forwarding eleven tools to its guest agent, over the VM's agent channel on the host or the agent's local socket inside the guest. See the [MCP guide](../guides/MCP.md#a-running-vm).
+- `guestkit mcp-agent`: a read-only MCP server for a **running** VM, forwarding eleven tools to its guest agent, over the VM's agent channel on the host or the agent's local socket inside the guest. See the [MCP guide](https://github.com/zyvorai/zyvor-guestkit/blob/main/docs/guides/MCP.md#a-running-vm).
 - The glibc release bundle is built with the `mcp` and `agent` features.
 
 ### Fixed
