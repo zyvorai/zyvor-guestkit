@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `mcp-agent`: `list_systemd_units` answered "too large" on a normal host. It now returns one short row per unit and can filter by type and state.
+- Guest agent: live systemd units, jobs, login sessions and shutdown inhibitors were always empty because the D-Bus replies were read as the wrong type, so systemd state showed as `unknown`; inhibitor fields were also read two places off. A single unit lookup now reports its load, active and sub state, and unit collection takes far fewer D-Bus calls.
+
 ### Added
 - `guestkit mcp-agent`: a read-only MCP server for a **running** VM, forwarding eleven tools to its guest agent, over the VM's agent channel on the host or the agent's local socket inside the guest. See the [MCP guide](docs/guides/MCP.md#a-running-vm).
 - The glibc release bundle is built with the `mcp` and `agent` features.

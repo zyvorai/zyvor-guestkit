@@ -6,14 +6,13 @@
 use anyhow::{Context, Result};
 use guestkit_agent_protocol::{LoggedInUser, LoginState, ShutdownInhibitor};
 use zbus::blocking::Connection;
-use zbus::zvariant::OwnedValue;
+use zbus::zvariant::OwnedObjectPath;
 
-fn field_string(fields: &[zbus::zvariant::Value<'_>], idx: usize) -> String {
-    fields
-        .get(idx)
-        .and_then(|v| v.downcast_ref::<String>().ok())
-        .unwrap_or_default()
-}
+/// `ListSessions` row, `a(susso)`: id, uid, user, seat, path.
+type SessionRow = (String, u32, String, String, OwnedObjectPath);
+
+/// `ListInhibitors` row, `a(ssssuu)`: what, who, why, mode, uid, pid.
+type InhibitorRow = (String, String, String, String, u32, u32);
 
 pub fn collect_login_state() -> Result<LoginState> {
     let conn = Connection::system().context("connect to system dbus")?;
@@ -26,39 +25,27 @@ pub fn collect_login_state() -> Result<LoginState> {
 
     let idle_hint: bool = manager.get_property("IdleHint").unwrap_or(false);
 
-    let sessions_raw: Vec<OwnedValue> = manager.call("ListSessions", &()).unwrap_or_default();
-    let mut logged_in_users = Vec::new();
-    for entry in sessions_raw {
-        if let Ok(row) = entry.downcast_ref::<zbus::zvariant::Structure>() {
-            let fields = row.fields();
-            if fields.len() < 4 {
-                continue;
-            }
-            logged_in_users.push(LoggedInUser {
-                name: field_string(fields, 2),
-                seat: field_string(fields, 3),
-                session_type: "unknown".into(),
-                active: true,
-            });
-        }
-    }
+    let sessions: Vec<SessionRow> = manager.call("ListSessions", &()).unwrap_or_default();
+    let logged_in_users = sessions
+        .into_iter()
+        .map(|(_, _, name, seat, _)| LoggedInUser {
+            name,
+            seat,
+            session_type: "unknown".into(),
+            active: true,
+        })
+        .collect();
 
-    let inhibitors_raw: Vec<OwnedValue> = manager.call("ListInhibitors", &()).unwrap_or_default();
-    let mut inhibitors = Vec::new();
-    for entry in inhibitors_raw {
-        if let Ok(row) = entry.downcast_ref::<zbus::zvariant::Structure>() {
-            let fields = row.fields();
-            if fields.len() < 6 {
-                continue;
-            }
-            inhibitors.push(ShutdownInhibitor {
-                what: field_string(fields, 2),
-                who: field_string(fields, 3),
-                why: field_string(fields, 4),
-                mode: field_string(fields, 5),
-            });
-        }
-    }
+    let held: Vec<InhibitorRow> = manager.call("ListInhibitors", &()).unwrap_or_default();
+    let inhibitors = held
+        .into_iter()
+        .map(|(what, who, why, mode, ..)| ShutdownInhibitor {
+            what,
+            who,
+            why,
+            mode,
+        })
+        .collect();
 
     Ok(LoginState {
         logged_in_users,

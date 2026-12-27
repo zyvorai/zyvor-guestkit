@@ -46,13 +46,16 @@ impl AgentMcpServer {
     /// Forward one call. Failures come back as `{"error": "..."}` so the model
     /// can read and react to them, as the offline server does.
     async fn forward(&self, method: &'static str, params: Value) -> Json<Value> {
+        Json(bounded(self.call(method, params).await))
+    }
+
+    async fn call(&self, method: &'static str, params: Value) -> Value {
         let endpoint = self.endpoint.clone();
-        let reply = tokio::task::spawn_blocking(move || endpoint.invoke(method, params)).await;
-        Json(match reply {
-            Ok(Ok(value)) => bounded(value),
+        match tokio::task::spawn_blocking(move || endpoint.invoke(method, params)).await {
+            Ok(Ok(value)) => value,
             Ok(Err(e)) => json!({ "error": e.to_string() }),
             Err(e) => json!({ "error": e.to_string() }),
-        })
+        }
     }
 }
 
@@ -69,6 +72,48 @@ fn bounded(value: Value) -> Value {
 struct UnitArgs {
     /// Exact unit name, e.g. "sshd.service".
     name: String,
+}
+
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+struct ListUnitsArgs {
+    /// Unit type, e.g. "service", "timer" or "mount", or "all". Omitted: services,
+    /// or every type when `state` is given.
+    #[serde(default)]
+    r#type: String,
+    /// Active or sub state, e.g. "active", "failed", "running". Omit for all.
+    #[serde(default)]
+    state: String,
+}
+
+/// One short row per matching unit: the full records of a normal host are
+/// close to a megabyte. `get_systemd_unit` gives the detail of one.
+fn compact_units(units: Value, args: &ListUnitsArgs) -> Value {
+    let Value::Array(units) = units else {
+        return units;
+    };
+    let text = |u: &Value, key: &str| u[key].as_str().unwrap_or("").to_string();
+    let kind = match args.r#type.as_str() {
+        "" if args.state.is_empty() => "service",
+        "all" => "",
+        other => other,
+    };
+    units
+        .iter()
+        .filter(|u| kind.is_empty() || text(u, "name").ends_with(&format!(".{kind}")))
+        .filter(|u| {
+            args.state.is_empty()
+                || text(u, "active_state") == args.state
+                || text(u, "sub_state") == args.state
+        })
+        .map(|u| {
+            json!({
+                "name": text(u, "name"),
+                "description": text(u, "description"),
+                "active_state": text(u, "active_state"),
+                "sub_state": text(u, "sub_state"),
+            })
+        })
+        .collect()
 }
 
 #[derive(Debug, Default, Deserialize, JsonSchema)]
@@ -114,9 +159,12 @@ impl AgentMcpServer {
         self.forward("guestkit.getFailedUnits", json!({})).await
     }
 
-    #[tool(description = "All systemd units and their state.")]
-    async fn list_systemd_units(&self) -> Json<Value> {
-        self.forward("guestkit.getSystemdUnits", json!({})).await
+    #[tool(
+        description = "Systemd units and their state: services unless a type or state is given."
+    )]
+    async fn list_systemd_units(&self, Parameters(args): Parameters<ListUnitsArgs>) -> Json<Value> {
+        let units = self.call("guestkit.getSystemdUnits", json!({})).await;
+        Json(bounded(compact_units(units, &args)))
     }
 
     #[tool(description = "State, process and restart count of one systemd unit.")]
@@ -173,6 +221,25 @@ mod tests {
         });
         assert_eq!(p["limit"], MAX_JOURNAL_LINES);
         assert_eq!(p["boot"], "current");
+    }
+
+    #[test]
+    fn unit_lists_are_filtered_and_shortened() {
+        let units = json!([
+            {"name": "ssh.service", "active_state": "active", "sub_state": "running", "cgroup_path": "/x"},
+            {"name": "apt.timer", "active_state": "active", "sub_state": "waiting"},
+            {"name": "bad.service", "active_state": "failed", "sub_state": "failed"},
+        ]);
+        let args = ListUnitsArgs {
+            r#type: "service".into(),
+            state: "running".into(),
+        };
+        let out = compact_units(units.clone(), &args);
+        assert_eq!(out.as_array().unwrap().len(), 1);
+        assert_eq!(out[0]["name"], "ssh.service");
+        assert!(out[0].get("cgroup_path").is_none());
+        let all = compact_units(units, &ListUnitsArgs::default());
+        assert_eq!(all.as_array().unwrap().len(), 2);
     }
 
     #[test]
