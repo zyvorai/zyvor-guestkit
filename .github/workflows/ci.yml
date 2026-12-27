@@ -96,6 +96,9 @@ jobs:
           ./scripts/test-nbd-concurrent.sh --unit
 
       - name: Run tests
+        env:
+          # Fail, do not skip, if the device setup above stops working.
+          GUESTKIT_REQUIRE_DISK_ACCESS: "1"
         run: |
           # --test-threads=1: find_available_device() (loop_device.rs / nbd.rs)
           # checks a device's availability then uses it as two separate,

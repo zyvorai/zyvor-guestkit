@@ -3,6 +3,8 @@
 
 //! Integration tests for error handling and edge cases
 
+mod support;
+
 use guestkit::Guestfs;
 use std::fs;
 
@@ -40,6 +42,9 @@ fn test_error_no_drives() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_error_nonexistent_file() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_nonexistent.img";
     cleanup_disk(disk_path);
 
@@ -74,6 +79,9 @@ fn test_error_nonexistent_file() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_error_invalid_device() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_invalid_device.img";
     cleanup_disk(disk_path);
 
@@ -98,6 +106,9 @@ fn test_error_invalid_device() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_error_double_mount() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_double_mount.img";
     cleanup_disk(disk_path);
 
@@ -127,6 +138,9 @@ fn test_error_double_mount() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_error_invalid_path() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_invalid_path.img";
     cleanup_disk(disk_path);
 
@@ -158,6 +172,9 @@ fn test_error_invalid_path() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_error_write_to_directory() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_write_dir.img";
     cleanup_disk(disk_path);
 
@@ -186,6 +203,9 @@ fn test_error_write_to_directory() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_error_delete_mounted_filesystem() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_delete_mounted.img";
     cleanup_disk(disk_path);
 
@@ -220,6 +240,9 @@ fn test_error_delete_mounted_filesystem() -> Result<(), Box<dyn std::error::Erro
 
 #[test]
 fn test_error_unmount_not_mounted() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_unmount.img";
     cleanup_disk(disk_path);
 
@@ -240,6 +263,9 @@ fn test_error_unmount_not_mounted() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_error_zero_size_file() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_zero_size.img";
     cleanup_disk(disk_path);
 
@@ -279,6 +305,9 @@ fn test_error_zero_size_file() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_error_large_file_handling() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_large_file.img";
     cleanup_disk(disk_path);
 
@@ -318,6 +347,9 @@ fn test_error_large_file_handling() -> Result<(), Box<dyn std::error::Error>> {
 
 #[test]
 fn test_error_special_characters_in_filename() -> Result<(), Box<dyn std::error::Error>> {
+    if !support::disk_access() {
+        return Ok(());
+    }
     let disk_path = "/tmp/test_error_special_chars.img";
     cleanup_disk(disk_path);
 
