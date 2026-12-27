@@ -37,6 +37,7 @@ pub mod qga_accounts;
 #[cfg(unix)]
 pub mod qga_client;
 pub mod rdp;
+pub mod safe_read;
 pub mod snapshot;
 pub mod snapshot_hooks;
 pub mod state;

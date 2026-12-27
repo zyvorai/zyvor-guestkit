@@ -243,9 +243,11 @@ fn package_names(params: &Value) -> Result<Vec<String>> {
         .and_then(|v| serde_json::from_value(v.clone()).ok())
         .unwrap_or_default();
     for pkg in &packages {
-        // A leading '-' would be read by the package manager as an option.
+        // A leading '-' would be read by the package manager as an option, and a
+        // trailing one asks apt and zypper to remove the package.
         if pkg.is_empty()
             || pkg.starts_with('-')
+            || pkg.ends_with('-')
             || !pkg
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '+' | ':'))
@@ -254,6 +256,23 @@ fn package_names(params: &Value) -> Result<Vec<String>> {
         }
     }
     Ok(packages)
+}
+
+/// apt reads a name it does not know as a pattern (`figl..`) and acts on every
+/// match, so every name has to be one it lists.
+fn require_exact_names(manager: Manager, packages: &[String]) -> Result<()> {
+    if !matches!(manager, Manager::Apt) {
+        return Ok(());
+    }
+    for pkg in packages {
+        let name = pkg.split(':').next().unwrap_or(pkg);
+        let listed = run("apt-cache", &["pkgnames", name])
+            .is_some_and(|out| out.lines().any(|line| line == name));
+        if !listed {
+            bail!("no package named '{name}'");
+        }
+    }
+    Ok(())
 }
 
 /// Run the package manager and keep the end of its error output for the caller.
@@ -367,6 +386,7 @@ pub fn install(params: &Value) -> Result<Value> {
         return crate::agent::executor_ipc::call_executor("install_packages", params.clone());
     }
     let m = detect_manager();
+    require_exact_names(m, &packages)?;
     let (program, mut args) = match m {
         Manager::Apt => ("apt-get", vec!["install", "-y"]),
         Manager::Dnf => ("dnf", vec!["install", "-y"]),
@@ -392,6 +412,7 @@ pub fn upgrade(params: &Value) -> Result<Value> {
         return crate::agent::executor_ipc::call_executor("upgrade_packages", params.clone());
     }
     let m = detect_manager();
+    require_exact_names(m, &packages)?;
     let (program, mut args) = match m {
         Manager::Apt if all => ("apt-get", vec!["upgrade", "-y"]),
         Manager::Apt => ("apt-get", vec!["install", "--only-upgrade", "-y"]),
@@ -414,6 +435,14 @@ pub fn upgrade(params: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn install_rejects_removal_suffix() {
+        for bad in ["sl-", "sudo-", "pkg:amd64-"] {
+            let err = install(&json!({ "packages": [bad] })).unwrap_err();
+            assert!(err.to_string().contains("invalid package name"), "{bad}");
+        }
+    }
 
     #[test]
     fn install_rejects_shell_metachars() {

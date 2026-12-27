@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-27
+
+### Fixed
+- Agent package install and upgrade reject names ending in `-`, and on apt accept only exact package names.
+- Agent reads of user-controlled files require a regular file, and SSH key handling has a time limit.
+- `guestkit.fileWrite` creates its temporary and backup files anew.
+- Unit start, stop and restart reject names starting with `-`.
+
 ### Security
 - Update `zbus` to 6.9 for RUSTSEC-2026-0724: a D-Bus message with an unknown header field could cut the guest agent off from the bus. Building now needs Rust 1.89 or newer.
 

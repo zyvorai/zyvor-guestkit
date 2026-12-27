@@ -8,14 +8,24 @@
 //! canonicalization so a link inside an allowed path cannot reach outside.
 
 use crate::agent::policy::FileOpsPolicy;
+use crate::agent::safe_read::{open_regular, read_regular};
 use anyhow::{bail, Context, Result};
 use base64::engine::general_purpose::STANDARD as B64;
 use base64::Engine;
 use serde_json::{json, Value};
+use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 /// Canonicalize and verify a path sits under an allowed prefix.
 /// For writes to not-yet-existing files, the parent is canonicalized.
+/// Create a file that must not exist yet; a link in its place is refused.
+fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+}
+
 fn authorize_path(policy: &FileOpsPolicy, raw: &str, for_write: bool) -> Result<PathBuf> {
     if policy.allowed_paths.is_empty() {
         bail!("file_ops.allowed_paths is empty — no paths are permitted");
@@ -54,15 +64,7 @@ pub fn read(policy: &FileOpsPolicy, params: &Value) -> Result<Value> {
         .and_then(Value::as_str)
         .context("missing required param: path")?;
     let path = authorize_path(policy, raw, false)?;
-    let meta = std::fs::metadata(&path)?;
-    if meta.len() > policy.max_bytes {
-        bail!(
-            "file is {} bytes, over the {}-byte policy cap",
-            meta.len(),
-            policy.max_bytes
-        );
-    }
-    let bytes = std::fs::read(&path)?;
+    let bytes = read_regular(&path, policy.max_bytes)?;
     Ok(json!({
         "path": path.display().to_string(),
         "size": bytes.len(),
@@ -90,17 +92,30 @@ pub fn write(policy: &FileOpsPolicy, params: &Value) -> Result<Value> {
     }
     let path = authorize_path(policy, raw, true)?;
 
-    // Atomic replace with backup of any existing content.
+    // Atomic replace with backup of any existing content. Both files are created
+    // anew: writing to a name that already exists would follow a planted link.
     let backup = if path.exists() {
         let backup_path = path.with_extension("guestkit-bak");
-        std::fs::copy(&path, &backup_path)?;
+        let mut source = open_regular(&path)?;
+        let permissions = source.metadata()?.permissions();
+        let _ = std::fs::remove_file(&backup_path);
+        let mut copy = create_new(&backup_path)?;
+        std::io::copy(&mut source, &mut copy)?;
+        copy.set_permissions(permissions)?;
         Some(backup_path.display().to_string())
     } else {
         None
     };
-    let tmp = path.with_extension("guestkit-tmp");
-    std::fs::write(&tmp, &bytes)?;
-    std::fs::rename(&tmp, &path)?;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or_default();
+    let tmp = path.with_extension(format!("guestkit-tmp-{}-{nanos}", std::process::id()));
+    create_new(&tmp)?.write_all(&bytes)?;
+    if let Err(e) = std::fs::rename(&tmp, &path) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e.into());
+    }
     Ok(json!({
         "path": path.display().to_string(),
         "written": bytes.len(),
@@ -163,14 +178,23 @@ pub fn checksum(policy: &FileOpsPolicy, params: &Value) -> Result<Value> {
         .and_then(Value::as_str)
         .context("missing required param: path")?;
     let path = authorize_path(policy, raw, false)?;
-    let bytes = std::fs::read(&path)?;
     let mut hasher = Sha256::new();
-    hasher.update(&bytes);
+    let mut file = open_regular(&path)?;
+    let mut chunk = vec![0u8; 64 * 1024];
+    let mut size = 0u64;
+    loop {
+        let n = file.read(&mut chunk)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&chunk[..n]);
+        size += n as u64;
+    }
     Ok(json!({
         "path": path.display().to_string(),
         "algorithm": "sha256",
         "checksum": hex::encode(hasher.finalize()),
-        "size": bytes.len(),
+        "size": size,
     }))
 }
 
@@ -184,6 +208,24 @@ mod tests {
             allowed_paths: vec![dir.to_path_buf()],
             max_bytes: 1024,
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_does_not_follow_planted_links() {
+        let tmp = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let victim = outside.path().join("victim");
+        std::fs::write(&victim, "original").unwrap();
+        let file = tmp.path().join("config.txt");
+        std::fs::write(&file, "old").unwrap();
+        for name in ["config.guestkit-tmp", "config.guestkit-bak"] {
+            std::os::unix::fs::symlink(&victim, tmp.path().join(name)).unwrap();
+        }
+        let params = json!({"path": file.display().to_string(), "data": B64.encode("new")});
+        write(&policy_for(tmp.path()), &params).unwrap();
+        assert_eq!(std::fs::read_to_string(&victim).unwrap(), "original");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "new");
     }
 
     #[test]

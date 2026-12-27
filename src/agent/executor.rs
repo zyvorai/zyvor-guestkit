@@ -22,6 +22,14 @@ impl Default for Executor {
     }
 }
 
+/// `systemctl` reads a name starting with '-' as an option (`--help` "succeeds").
+fn check_unit_name(unit: &str) -> Result<()> {
+    if unit.is_empty() || unit.starts_with('-') {
+        bail!("invalid unit name");
+    }
+    Ok(())
+}
+
 impl Executor {
     pub fn new() -> Self {
         Self {
@@ -30,6 +38,7 @@ impl Executor {
     }
 
     pub fn restart_unit(&self, unit: &str) -> Result<String> {
+        check_unit_name(unit)?;
         if !self.policy.can_restart_unit(unit) {
             bail!("restart_unit denied by policy for {unit}");
         }
@@ -73,6 +82,7 @@ impl Executor {
         if !matches!(op, "start" | "stop") {
             bail!("unsupported unit operation: {op}");
         }
+        check_unit_name(unit)?;
         if !self.policy.can_restart_unit(unit) {
             bail!("{op}_unit denied by policy for {unit}");
         }

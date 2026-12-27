@@ -109,7 +109,8 @@ pub fn inventory() -> Value {
     let mut authorized_keys = 0usize;
     for user in users.iter().filter(|u| u.uid >= 1000 || u.uid == 0) {
         let ak = format!("{}/.ssh/authorized_keys", user.home);
-        if let Ok(content) = fs::read_to_string(&ak) {
+        if let Ok(bytes) = crate::agent::safe_read::read_regular(ak.as_ref(), 1 << 20) {
+            let content = String::from_utf8_lossy(&bytes);
             authorized_keys += content
                 .lines()
                 .filter(|l| l.starts_with("ssh-") || l.starts_with("ecdsa-"))
