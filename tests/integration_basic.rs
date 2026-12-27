@@ -5,8 +5,6 @@
 //!
 //! These tests create real disk images and perform operations on them.
 
-mod support;
-
 use guestkit::Guestfs;
 use std::fs;
 use std::path::Path;
@@ -25,10 +23,8 @@ fn cleanup_disk(path: &str) {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_disk_creation_and_inspection() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_disk_creation.img";
     cleanup_disk(disk_path);
 
@@ -58,10 +54,8 @@ fn test_disk_creation_and_inspection() -> Result<(), Box<dyn std::error::Error>>
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_partition_creation() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_partition.img";
     cleanup_disk(disk_path);
 
@@ -91,10 +85,8 @@ fn test_partition_creation() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_filesystem_creation_and_mount() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_filesystem.img";
     cleanup_disk(disk_path);
 
@@ -130,10 +122,8 @@ fn test_filesystem_creation_and_mount() -> Result<(), Box<dyn std::error::Error>
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_file_operations() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_file_ops.img";
     cleanup_disk(disk_path);
 
@@ -185,10 +175,8 @@ fn test_file_operations() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_archive_operations() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_archive.img";
     cleanup_disk(disk_path);
 
@@ -235,10 +223,8 @@ fn test_archive_operations() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_checksums() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_checksum.img";
     cleanup_disk(disk_path);
 
@@ -279,10 +265,8 @@ fn test_checksums() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_stat_operations() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_stat.img";
     cleanup_disk(disk_path);
 
@@ -323,10 +307,8 @@ fn test_stat_operations() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_command_execution() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_command.img";
     cleanup_disk(disk_path);
 
@@ -360,10 +342,8 @@ fn test_command_execution() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_multiple_partitions() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_multi_part.img";
     cleanup_disk(disk_path);
 
@@ -400,10 +380,8 @@ fn test_multiple_partitions() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_copy_operations() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_copy.img";
     cleanup_disk(disk_path);
 

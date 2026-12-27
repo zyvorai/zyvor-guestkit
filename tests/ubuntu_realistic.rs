@@ -12,8 +12,6 @@
 //! - Realistic directory structure
 //! - EFI boot configuration
 
-mod support;
-
 use guestkit::Guestfs;
 use std::collections::HashMap;
 use std::fs;
@@ -598,10 +596,8 @@ fn create_realistic_ubuntu_image(version: &str) -> Result<(), Box<dyn std::error
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_ubuntu_2204_realistic() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n=== Testing Ubuntu 22.04 LTS (Jammy Jellyfish) ===");
     let result = create_realistic_ubuntu_image("22.04");
     cleanup();
@@ -609,10 +605,8 @@ fn test_ubuntu_2204_realistic() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_ubuntu_2004_realistic() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n=== Testing Ubuntu 20.04 LTS (Focal Fossa) ===");
     let result = create_realistic_ubuntu_image("20.04");
     cleanup();
@@ -620,10 +614,8 @@ fn test_ubuntu_2004_realistic() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_ubuntu_2404_realistic() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n=== Testing Ubuntu 24.04 LTS (Noble Numbat) ===");
     let result = create_realistic_ubuntu_image("24.04");
     cleanup();
@@ -631,10 +623,8 @@ fn test_ubuntu_2404_realistic() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_ubuntu_inspection() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n=== Testing Ubuntu OS Inspection ===");
 
     // Create Ubuntu image

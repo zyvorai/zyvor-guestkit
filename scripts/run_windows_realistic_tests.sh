@@ -58,7 +58,7 @@ export RUST_BACKTRACE=1
 # Test 1: Windows 10 - MBR/BIOS
 echo "Test 1: Windows 10 Pro - MBR/BIOS Layout"
 echo "-------------------------------------------------------------------"
-if cargo test --test windows_realistic test_windows_10_mbr -- --nocapture --test-threads=1; then
+if cargo test --test windows_realistic test_windows_10_mbr -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -76,7 +76,7 @@ sleep 1
 # Test 2: Windows 11 - EFI/GPT
 echo "Test 2: Windows 11 Pro - EFI/GPT Layout"
 echo "-------------------------------------------------------------------"
-if cargo test --test windows_realistic test_windows_11_efi -- --nocapture --test-threads=1; then
+if cargo test --test windows_realistic test_windows_11_efi -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -94,7 +94,7 @@ sleep 1
 # Test 3: Windows Server 2022 - EFI/GPT
 echo "Test 3: Windows Server 2022 - EFI/GPT Layout"
 echo "-------------------------------------------------------------------"
-if cargo test --test windows_realistic test_windows_server_2022_efi -- --nocapture --test-threads=1; then
+if cargo test --test windows_realistic test_windows_server_2022_efi -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -112,7 +112,7 @@ sleep 1
 # Test 4: OS Inspection
 echo "Test 4: Windows OS Inspection"
 echo "-------------------------------------------------------------------"
-if cargo test --test windows_realistic test_windows_inspection -- --nocapture --test-threads=1; then
+if cargo test --test windows_realistic test_windows_inspection -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -130,7 +130,7 @@ sleep 1
 # Test 5: NTFS Features
 echo "Test 5: NTFS Feature Validation"
 echo "-------------------------------------------------------------------"
-if cargo test --test windows_realistic test_windows_ntfs_features -- --nocapture --test-threads=1; then
+if cargo test --test windows_realistic test_windows_ntfs_features -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"

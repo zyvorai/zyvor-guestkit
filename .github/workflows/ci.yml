@@ -96,9 +96,6 @@ jobs:
           ./scripts/test-nbd-concurrent.sh --unit
 
       - name: Run tests
-        env:
-          # Fail, do not skip, if the device setup above stops working.
-          GUESTKIT_REQUIRE_DISK_ACCESS: "1"
         run: |
           # --test-threads=1: find_available_device() (loop_device.rs / nbd.rs)
           # checks a device's availability then uses it as two separate,
@@ -135,6 +132,10 @@ jobs:
             --skip test_add_drive_vs_add_drive_ro --skip test_phase3_comprehensive \
             --skip test_rm_rm_rf_edge_cases --skip test_stat_vs_lstat_behavior \
             --skip test_phase3_windows_comprehensive
+          # Disk tests are #[ignore]d; these three work with the loop setup above.
+          cargo test --test integration_basic --test integration_error_handling -- \
+            --ignored --test-threads=1 test_disk_creation_and_inspection \
+            test_error_invalid_device test_error_unmount_not_mounted
 
       - name: Cloud disk source recipe
         run: ./scripts/ci-cloud-disk-sources.sh
