@@ -127,7 +127,7 @@ fn dispatch(executor: &crate::agent::executor::Executor, req: &ExecRequest) -> E
                 .unwrap_or_default();
             let result = executor.execute_remediation_plan(plan_id, &actions);
             ExecResponse {
-                ok: result.success,
+                ok: true,
                 result: Some(serde_json::to_value(result).unwrap_or(Value::Null)),
                 error: None,
             }

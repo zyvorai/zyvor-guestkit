@@ -51,9 +51,13 @@ pub fn mcp_serve_command(image: &Path, target: &str, verbose: bool) -> Result<()
     })
 }
 
-/// Serve read-only MCP tools for a running VM, forwarded to its guest agent.
+/// Serve MCP tools for a running VM, forwarded to its guest agent.
 #[cfg(all(feature = "agent", unix))]
-pub fn mcp_agent_command(channel: Option<&Path>, socket: Option<&Path>) -> Result<()> {
+pub fn mcp_agent_command(
+    channel: Option<&Path>,
+    socket: Option<&Path>,
+    allow_actions: bool,
+) -> Result<()> {
     use crate::ai::{AgentEndpoint, AgentMcpServer};
 
     let text = |p: &Path| p.to_string_lossy().into_owned();
@@ -63,7 +67,11 @@ pub fn mcp_agent_command(channel: Option<&Path>, socket: Option<&Path>) -> Resul
     };
     let rt = tokio::runtime::Runtime::new().context("failed to start async runtime")?;
     rt.block_on(async move {
-        AgentMcpServer::new(endpoint)
+        let mut server = AgentMcpServer::new(endpoint);
+        if allow_actions {
+            server = server.with_actions();
+        }
+        server
             .serve(rmcp::transport::io::stdio())
             .await
             .context("failed to start MCP server")?

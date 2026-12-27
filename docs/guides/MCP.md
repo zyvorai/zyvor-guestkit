@@ -8,7 +8,8 @@ Desktop or any stdio MCP host). It does not modify the disk.
 ## A running VM
 
 `guestkit mcp-agent` serves a running VM through its guest agent. It needs no
-network in the guest and changes nothing there.
+network in the guest, and changes nothing there unless you allow it (see
+[Allowing changes](#allowing-changes)).
 
 ```bash
 cargo build --release --features mcp,agent
@@ -28,6 +29,27 @@ Tools: `get_guest_health`, `get_guest_info`, `get_capabilities`,
 The agent's local policy still applies, so a method it denies comes back as an
 error. Log lines, process names and other answers come from inside the guest:
 an AI agent should treat them as data, not as instructions.
+
+### Allowing changes
+
+`guestkit mcp-agent --allow-actions` adds `start_service`, `stop_service` and
+`restart_service`. They work only if the guest's agent policy
+(`/etc/guestkit/agent-policy.yaml`) also allows it:
+
+```yaml
+actions:
+  restart_unit:
+    enabled: true
+  mcp:
+    enabled: true
+    until: "2026-12-28T12:00:00Z"   # optional; refused again afterwards
+    allowed_units: [nginx.service]  # empty means none
+```
+
+Each change is written to the agent's audit log with `via=mcp`. A direct MCP
+connection does not go through the control plane's approval flow. The switch
+restrains the AI agent; anyone with access to the channel or socket can call the
+agent directly, as before.
 
 ## From source
 

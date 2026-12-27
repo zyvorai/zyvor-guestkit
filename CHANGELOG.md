@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Guest agent: a `systemctl` call that systemd refused was reported (and audited) as success. Start, stop, restart and remediation plans now report the failure.
+
+### Added
+- `guestkit mcp-agent --allow-actions`: `start_service`, `stop_service` and `restart_service`. The guest's policy must also allow them under `actions.mcp` (off by default, named units only, optional expiry), and each is audited with `via=mcp`.
+
+### Fixed
 - `mcp-agent`: `list_systemd_units` answered "too large" on a normal host. It now returns one short row per unit and can filter by type and state.
 - Guest agent: live systemd units, jobs, login sessions and shutdown inhibitors were always empty because the D-Bus replies were read as the wrong type, so systemd state showed as `unknown`; inhibitor fields were also read two places off. A single unit lookup now reports its load, active and sub state, and unit collection takes far fewer D-Bus calls.
 
