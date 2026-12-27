@@ -192,6 +192,13 @@ impl AgentMcpServer {
     }
 
     #[tool(
+        description = "After a migration: which services, ports, mounts and peers recorded before it still hold. Needs a baseline captured before the move."
+    )]
+    async fn check_promises(&self) -> Json<Value> {
+        self.forward("guestkit.migration.validate", json!({})).await
+    }
+
+    #[tool(
         description = "Systemd units and their state: services unless a type or state is given."
     )]
     async fn list_systemd_units(&self, Parameters(args): Parameters<ListUnitsArgs>) -> Json<Value> {

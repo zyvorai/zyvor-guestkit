@@ -10,6 +10,7 @@
 pub mod baseline;
 pub mod checks;
 pub mod explain;
+pub mod promise;
 pub mod readiness;
 pub mod repair;
 pub mod score;
