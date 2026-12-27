@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Unreleased entries are kept in the repository-root [CHANGELOG.md](../../CHANGELOG.md).
 
+## [1.3.5] - 2026-12-27
+
+### Security
+- Linux agent: the root helper answered any process running as `zyvor-agent` and ran disk-expansion text through a shell. It now accepts only root or the agent service, checks policy itself, runs no shell and uses its own root-owned runtime directory.
+
+### Added
+- Promise check: the pre-migration baseline now records running services, listening TCP ports, mounts and outbound peers, and post-migration validation reports which still hold. `mcp-agent` offers it as `check_promises`.
+- `guestkit.packages.upgrade` and `packages.status`; long package operations run in the background.
+- `guestkit.users.create` and `users.delete`, off by default (`capabilities.user_management`).
+- `guestkit mcp-agent --allow-actions`: `start_service`, `stop_service` and `restart_service`. The guest's policy must also allow them under `actions.mcp` (off by default, named units only, optional expiry), and each is audited with `via=mcp`.
+- `guestkit mcp-agent`: a read-only MCP server for a **running** VM, forwarding eleven tools to its guest agent, over the VM's agent channel on the host or the agent's local socket inside the guest. See the [MCP guide](../guides/MCP.md#a-running-vm).
+- The glibc release bundle is built with the `mcp` and `agent` features.
+
+### Fixed
+- Package install and SSH authorized-key commands failed with "Permission denied" because they ran unprivileged.
+- Guest agent: a `systemctl` call that systemd refused was reported (and audited) as success. Start, stop, restart and remediation plans now report the failure.
+- `mcp-agent`: `list_systemd_units` answered "too large" on a normal host. It now returns one short row per unit and can filter by type and state.
+- Guest agent: live systemd units, jobs, login sessions and shutdown inhibitors were always empty because the D-Bus replies were read as the wrong type, so systemd state showed as `unknown`; inhibitor fields were also read two places off. A single unit lookup now reports its load, active and sub state, and unit collection takes far fewer D-Bus calls.
+
 ## [1.3.4] - 2026-12-24
 
 ### Fixed
