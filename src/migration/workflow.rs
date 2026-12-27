@@ -42,6 +42,9 @@ pub struct CutoverState {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PostMigrationReport {
+    /// Absent when the baseline was captured without promises.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub promises: Option<super::promise::PromiseReport>,
     pub boot_ok: bool,
     pub network_ok: bool,
     pub restored_ips: Vec<String>,
@@ -298,7 +301,13 @@ pub fn post_migration_validate(baseline_id: Option<&str>) -> Result<PostMigratio
         }
     }
 
+    let promises = baseline
+        .promises
+        .as_ref()
+        .map(|before| super::promise::compare(before, &super::promise::collect(&current)));
+
     Ok(PostMigrationReport {
+        promises,
         boot_ok,
         network_ok,
         restored_ips,

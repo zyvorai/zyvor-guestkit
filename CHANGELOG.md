@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Linux agent: the root helper answered any process running as `zyvor-agent` and ran disk-expansion text through a shell. It now accepts only root or the agent service, checks policy itself, runs no shell and uses its own root-owned runtime directory.
 
 ### Added
+- Promise check: the pre-migration baseline now records running services, listening TCP ports, mounts and outbound peers, and post-migration validation reports which still hold. `mcp-agent` offers it as `check_promises`.
 - `guestkit.packages.upgrade` and `packages.status`; long package operations run in the background.
 - `guestkit.users.create` and `users.delete`, off by default (`capabilities.user_management`).
 - `guestkit mcp-agent --allow-actions`: `start_service`, `stop_service` and `restart_service`. The guest's policy must also allow them under `actions.mcp` (off by default, named units only, optional expiry), and each is audited with `via=mcp`.

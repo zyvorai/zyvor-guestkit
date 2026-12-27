@@ -25,6 +25,9 @@ pub struct MigrationBaseline {
     pub phase: BaselinePhase,
     pub target: String,
     pub evidence: EvidenceSnapshot,
+    /// What the VM was doing, for the promise check. Older baselines have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub promises: Option<super::promise::Promises>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -65,7 +68,9 @@ pub fn baseline_dir() -> PathBuf {
 #[cfg(feature = "agent")]
 pub fn capture_baseline(phase: BaselinePhase, target: &str) -> anyhow::Result<MigrationBaseline> {
     let evidence = crate::evidence::build_evidence_live()?;
+    let promises = Some(super::promise::collect(&evidence));
     let baseline = MigrationBaseline {
+        promises,
         id: format!(
             "{}-{}",
             match phase {
@@ -288,6 +293,7 @@ mod tests {
             phase: BaselinePhase::PreMigration,
             target: "kvm".into(),
             evidence: ev,
+            promises: None,
         }
     }
 
