@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-27
+
 ### Security
 - Linux agent: the root helper answered any process running as `zyvor-agent` and ran disk-expansion text through a shell. It now accepts only root or the agent service, checks policy itself, runs no shell and uses its own root-owned runtime directory.
 
