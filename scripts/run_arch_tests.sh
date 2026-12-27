@@ -57,7 +57,7 @@ export RUST_BACKTRACE=1
 # Test 1: Arch Linux with BTRFS
 echo "Test 1: Arch Linux (Rolling Release) - BTRFS with Subvolumes"
 echo "-------------------------------------------------------------------"
-if cargo test --test arch_realistic test_arch_realistic -- --nocapture --test-threads=1; then
+if cargo test --test arch_realistic test_arch_realistic -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -75,7 +75,7 @@ sleep 1
 # Test 2: OS Inspection
 echo "Test 2: Arch Linux OS Inspection"
 echo "-------------------------------------------------------------------"
-if cargo test --test arch_realistic test_arch_inspection -- --nocapture --test-threads=1; then
+if cargo test --test arch_realistic test_arch_inspection -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -93,7 +93,7 @@ sleep 1
 # Test 3: BTRFS Subvolume Validation
 echo "Test 3: BTRFS Subvolume Validation"
 echo "-------------------------------------------------------------------"
-if cargo test --test arch_realistic test_arch_btrfs_subvolumes -- --nocapture --test-threads=1; then
+if cargo test --test arch_realistic test_arch_btrfs_subvolumes -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"

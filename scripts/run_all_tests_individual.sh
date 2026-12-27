@@ -50,7 +50,7 @@ run_test() {
     cleanup_nbd
 
     # Run test
-    cargo test --test "$test_file" "$test_name" -- --test-threads=1 2>&1 | tee /tmp/test_output_$test_name.log >/dev/null
+    cargo test --test "$test_file" "$test_name" -- --include-ignored --test-threads=1 2>&1 | tee /tmp/test_output_$test_name.log >/dev/null
 
     # Check result
     if grep -q "test result: ok" /tmp/test_output_$test_name.log; then

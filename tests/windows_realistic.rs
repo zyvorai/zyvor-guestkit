@@ -11,8 +11,6 @@
 //! - Windows services
 //! - Multiple Windows versions (10, 11, Server 2022)
 
-mod support;
-
 use guestkit::Guestfs;
 use std::collections::HashMap;
 use std::fs;
@@ -568,10 +566,8 @@ fn create_realistic_windows_image(
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_windows_10_mbr() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Windows 10 Pro - MBR/BIOS Layout");
     println!("══════════════════════════════════════════════════════════════");
@@ -579,10 +575,8 @@ fn test_windows_10_mbr() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_windows_11_efi() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Windows 11 Pro - EFI/GPT Layout");
     println!("══════════════════════════════════════════════════════════════");
@@ -590,10 +584,8 @@ fn test_windows_11_efi() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_windows_server_2022_efi() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Windows Server 2022 - EFI/GPT Layout");
     println!("══════════════════════════════════════════════════════════════");
@@ -601,10 +593,8 @@ fn test_windows_server_2022_efi() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_windows_inspection() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Windows OS Inspection APIs");
     println!("══════════════════════════════════════════════════════════════\n");
@@ -654,10 +644,8 @@ fn test_windows_inspection() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_windows_ntfs_features() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n══════════════════════════════════════════════════════════════");
     println!("  Test: Windows NTFS Feature Validation");
     println!("══════════════════════════════════════════════════════════════\n");

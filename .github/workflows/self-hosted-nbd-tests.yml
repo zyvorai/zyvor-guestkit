@@ -79,6 +79,9 @@ jobs:
           # window across parallel test threads. NBD allocate+connect is
           # flock-serialized (see scripts/test-nbd-concurrent.sh / fluxvm#104).
           cargo test --verbose -- --test-threads=1
+          # The disk tests are #[ignore]d so that unprivileged runs report them honestly.
+          cargo test --verbose --test arch_realistic --test debian_realistic --test ubuntu_realistic --test windows_realistic --test integration_basic --test integration_error_handling --test phase3_comprehensive --test phase3_windows -- --ignored --test-threads=1
+          cargo test --verbose --test integration_lvm_luks -- --ignored --exact test_vg_scan --test-threads=1
 
       - name: Concurrent NBD allocate+connect
         run: |

@@ -57,7 +57,7 @@ export RUST_BACKTRACE=1
 # Test 1: Ubuntu 22.04 LTS
 echo "Test 1: Ubuntu 22.04 LTS (Jammy Jellyfish)"
 echo "-------------------------------------------------------------------"
-if cargo test --test ubuntu_realistic test_ubuntu_2204_realistic -- --nocapture --test-threads=1; then
+if cargo test --test ubuntu_realistic test_ubuntu_2204_realistic -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -75,7 +75,7 @@ sleep 1
 # Test 2: Ubuntu 20.04 LTS
 echo "Test 2: Ubuntu 20.04 LTS (Focal Fossa)"
 echo "-------------------------------------------------------------------"
-if cargo test --test ubuntu_realistic test_ubuntu_2004_realistic -- --nocapture --test-threads=1; then
+if cargo test --test ubuntu_realistic test_ubuntu_2004_realistic -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -93,7 +93,7 @@ sleep 1
 # Test 3: Ubuntu 24.04 LTS
 echo "Test 3: Ubuntu 24.04 LTS (Noble Numbat)"
 echo "-------------------------------------------------------------------"
-if cargo test --test ubuntu_realistic test_ubuntu_2404_realistic -- --nocapture --test-threads=1; then
+if cargo test --test ubuntu_realistic test_ubuntu_2404_realistic -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -111,7 +111,7 @@ sleep 1
 # Test 4: OS Inspection
 echo "Test 4: Ubuntu OS Inspection"
 echo "-------------------------------------------------------------------"
-if cargo test --test ubuntu_realistic test_ubuntu_inspection -- --nocapture --test-threads=1; then
+if cargo test --test ubuntu_realistic test_ubuntu_inspection -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"

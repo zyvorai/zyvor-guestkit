@@ -58,7 +58,7 @@ export RUST_BACKTRACE=1
 # Test 1: Debian 11 (Bullseye) - MBR/BIOS
 echo "Test 1: Debian 11 (Bullseye) - MBR/BIOS Layout"
 echo "-------------------------------------------------------------------"
-if cargo test --test debian_realistic test_debian_11_mbr -- --nocapture --test-threads=1; then
+if cargo test --test debian_realistic test_debian_11_mbr -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -76,7 +76,7 @@ sleep 1
 # Test 2: Debian 12 (Bookworm) - EFI/GPT
 echo "Test 2: Debian 12 (Bookworm) - EFI/GPT Layout"
 echo "-------------------------------------------------------------------"
-if cargo test --test debian_realistic test_debian_12_efi -- --nocapture --test-threads=1; then
+if cargo test --test debian_realistic test_debian_12_efi -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -94,7 +94,7 @@ sleep 1
 # Test 3: Debian 13 (Trixie) - EFI/GPT
 echo "Test 3: Debian 13 (Trixie) - EFI/GPT Layout"
 echo "-------------------------------------------------------------------"
-if cargo test --test debian_realistic test_debian_13_efi -- --nocapture --test-threads=1; then
+if cargo test --test debian_realistic test_debian_13_efi -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -112,7 +112,7 @@ sleep 1
 # Test 4: OS Inspection
 echo "Test 4: Debian OS Inspection"
 echo "-------------------------------------------------------------------"
-if cargo test --test debian_realistic test_debian_inspection -- --nocapture --test-threads=1; then
+if cargo test --test debian_realistic test_debian_inspection -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"
@@ -130,7 +130,7 @@ sleep 1
 # Test 5: LVM Layout Validation
 echo "Test 5: LVM Layout Validation"
 echo "-------------------------------------------------------------------"
-if cargo test --test debian_realistic test_debian_lvm_layout -- --nocapture --test-threads=1; then
+if cargo test --test debian_realistic test_debian_lvm_layout -- --include-ignored --nocapture --test-threads=1; then
     echo "  ✓ PASSED"
 else
     echo "  ✗ FAILED"

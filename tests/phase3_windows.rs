@@ -6,8 +6,6 @@
 //! This test creates a minimal Windows-like disk image and exercises all
 //! Phase 3 APIs to ensure they work correctly with Windows scenarios.
 
-mod support;
-
 use guestkit::Guestfs;
 use std::fs;
 use std::path::Path;
@@ -299,10 +297,8 @@ fn create_fake_windows_image() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_phase3_windows_comprehensive() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     // Run the comprehensive Windows test
     let result = create_fake_windows_image();
 
@@ -314,10 +310,8 @@ fn test_phase3_windows_comprehensive() -> Result<(), Box<dyn std::error::Error>>
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_windows_stat_vs_lstat() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n=== Testing stat() vs lstat() on Windows paths ===");
 
     let disk = "/tmp/stat-test-windows.img";
@@ -362,10 +356,8 @@ fn test_windows_stat_vs_lstat() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_windows_rm_operations() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n=== Testing rm() and rm_rf() on Windows paths ===");
 
     let disk = "/tmp/rm-test-windows.img";
@@ -408,10 +400,8 @@ fn test_windows_rm_operations() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_windows_ntfs_features() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n=== Testing NTFS-specific features ===");
 
     let disk = "/tmp/ntfs-test.img";
@@ -452,10 +442,8 @@ fn test_windows_ntfs_features() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_windows_long_paths() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     println!("\n=== Testing Windows long path handling ===");
 
     let disk = "/tmp/longpath-test.img";

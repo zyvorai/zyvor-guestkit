@@ -5,8 +5,6 @@
 //!
 //! These tests verify complex scenarios involving encryption and logical volumes.
 
-mod support;
-
 use guestkit::Guestfs;
 use std::fs;
 
@@ -237,10 +235,8 @@ fn test_lvm_volume_operations() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 #[test]
+#[ignore = "needs loop/NBD devices; run with --ignored as root"]
 fn test_vg_scan() -> Result<(), Box<dyn std::error::Error>> {
-    if !support::disk_access() {
-        return Ok(());
-    }
     let disk_path = "/tmp/test_vgscan.img";
     cleanup_disk(disk_path);
 
