@@ -3,13 +3,13 @@
 
 //! org.freedesktop.timedate1 D-Bus collector.
 
+use super::blocking::{Connection, Proxy};
 use anyhow::{Context, Result};
 use guestkit_agent_protocol::TimedateHealth;
-use zbus::blocking::Connection;
 
 pub fn collect_timedate_health() -> Result<TimedateHealth> {
     let conn = Connection::system().context("connect to system dbus")?;
-    let proxy = zbus::blocking::Proxy::new(
+    let proxy = Proxy::new(
         &conn,
         "org.freedesktop.timedate1",
         "/org/freedesktop/timedate1",

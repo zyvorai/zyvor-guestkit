@@ -116,7 +116,7 @@ guestkit-agent-protocol = { version = "0.1.0", path = "crates/guestkit-agent-pro
 guestkit-ebpf-runtime = { version = "0.1.0", path = "crates/guestkit-ebpf-runtime", optional = true }
 sysinfo = { version = "0.40", optional = true }
 nix = { version = "0.32", features = ["user", "fs"], optional = true }
-zbus = { version = "5", default-features = false, features = ["tokio", "blocking-api"], optional = true }
+zbus = { version = "6.9", default-features = false, features = ["tokio", "proxy"], optional = true }
 futures-util = { version = "0.3", optional = true }
 tar = { version = "0.4.46", optional = true }
 # gzip/zstd are used by the offline image audit to list initramfs archives

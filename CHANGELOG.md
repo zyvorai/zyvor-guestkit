@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Update `zbus` to 6.9 for RUSTSEC-2026-0724: a D-Bus message with an unknown header field could cut the guest agent off from the bus. Building now needs Rust 1.89 or newer.
+
 ## [1.3.5] - 2026-12-27
 
 ### Security
