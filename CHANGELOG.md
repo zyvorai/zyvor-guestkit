@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.7] - 2026-12-28
+
+### Fixed
+- Guest health no longer reports DNS as unhealthy when systemd-resolved has servers; DNS servers and search domains are now listed.
+- Guest health no longer reports disk pressure because of read-only mounts made by the agent's sandbox or by read-only media.
+
 ## [1.3.6] - 2026-12-27
 
 ### Fixed

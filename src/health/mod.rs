@@ -10,12 +10,12 @@ pub use guest_info::{build_guest_info, build_service_health};
 pub use platform::build_guest_health_live;
 
 use crate::ai::semantic::analyze_semantic;
-use crate::collectors::dbus::{collect_dns_health_safe, collect_timedate_health_safe};
+use crate::collectors::dbus::collect_timedate_health_safe;
 use crate::evidence::snapshot::{EvidenceSnapshot, SystemdRuntimeInfo, SystemdRuntimeUnit};
 use crate::journal::analyze::suggest_action_from_patterns;
 use chrono::Utc;
 use guestkit_agent_protocol::{
-    CriticalService, GuestHealth, GuestHealthComponents, HealthLevel, NetworkHealth,
+    CriticalService, DnsHealth, GuestHealth, GuestHealthComponents, HealthLevel, NetworkHealth,
     Recommendation, SecurityHealthSummary, StorageHealth,
 };
 
@@ -75,7 +75,11 @@ fn build_components(
     evidence: &EvidenceSnapshot,
     runtime: Option<&SystemdRuntimeInfo>,
 ) -> GuestHealthComponents {
-    let dns = collect_dns_health_safe();
+    // Only systemd-resolved can be asked; many distributions do not run it.
+    #[cfg(target_os = "linux")]
+    let dns = crate::collectors::dbus::collect_dns_health().ok();
+    #[cfg(not(target_os = "linux"))]
+    let dns: Option<DnsHealth> = None;
     let timedate = collect_timedate_health_safe();
 
     let systemd_level = if runtime
@@ -91,24 +95,11 @@ fn build_components(
         HealthLevel::Unknown
     };
 
-    let dns_level = if dns.errors.is_empty()
-        && evidence
-            .network_probes
-            .as_ref()
-            .map(|p| p.cluster_dns_reachable)
-            .unwrap_or(true)
-    {
-        HealthLevel::Healthy
-    } else if evidence
+    let cluster_dns = evidence
         .network_probes
         .as_ref()
-        .map(|p| !p.cluster_dns_reachable)
-        .unwrap_or(false)
-    {
-        HealthLevel::Unhealthy
-    } else {
-        HealthLevel::Degraded
-    };
+        .map(|p| p.cluster_dns_reachable);
+    let dns_level = dns_level(dns.as_ref(), cluster_dns);
 
     let storage = build_storage_health(evidence);
     let storage_level = if storage.root_usage_percent >= 95 || storage.inode_usage_percent >= 95 {
@@ -143,6 +134,17 @@ fn build_components(
             HealthLevel::Healthy
         },
         agent: HealthLevel::Healthy,
+    }
+}
+
+/// `dns` is `None` when the resolver could not be asked.
+fn dns_level(dns: Option<&DnsHealth>, cluster_dns: Option<bool>) -> HealthLevel {
+    match (dns, cluster_dns) {
+        (_, Some(false)) => HealthLevel::Unhealthy,
+        (Some(d), _) if !d.errors.is_empty() => HealthLevel::Degraded,
+        (Some(_), _) => HealthLevel::Healthy,
+        (None, Some(true)) => HealthLevel::Healthy,
+        (None, None) => HealthLevel::Unknown,
     }
 }
 
@@ -413,17 +415,38 @@ fn df_usage(path: &str) -> u8 {
 }
 
 fn count_readonly_mounts() -> usize {
-    std::fs::read_to_string("/proc/mounts")
-        .map(|content| {
-            content
-                .lines()
-                .filter(|l| {
-                    let parts: Vec<&str> = l.split_whitespace().collect();
-                    parts.len() >= 4 && parts[3].contains("ro") && !parts[3].contains("rw")
-                })
-                .count()
-        })
+    std::fs::read_to_string("/proc/self/mountinfo")
+        .map(|content| count_readonly_filesystems(&content))
         .unwrap_or(0)
+}
+
+/// Disks whose filesystem is itself read-only, as after an I/O error.
+///
+/// The options of a single mount say nothing here: the agent's own sandbox
+/// remounts much of the tree read-only. Those of the filesystem (after the
+/// `-` in mountinfo) are unaffected by that.
+fn count_readonly_filesystems(mountinfo: &str) -> usize {
+    // Formats that can never be written, such as the cloud-init ISO.
+    const ALWAYS_READ_ONLY: [&str; 6] = ["iso9660", "udf", "squashfs", "erofs", "cramfs", "romfs"];
+    let mut devices = std::collections::BTreeSet::new();
+    for line in mountinfo.lines() {
+        let Some((mount, filesystem)) = line.split_once(" - ") else {
+            continue;
+        };
+        let mut fields = filesystem.split_whitespace();
+        let (Some(kind), Some(source), Some(options)) =
+            (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        if source.starts_with("/dev/")
+            && !ALWAYS_READ_ONLY.contains(&kind)
+            && options.split(',').any(|o| o == "ro")
+        {
+            devices.extend(mount.split_whitespace().nth(2));
+        }
+    }
+    devices.len()
 }
 
 fn build_recommendations(
@@ -508,6 +531,38 @@ pub fn list_failed_units_from_evidence(evidence: &EvidenceSnapshot) -> Vec<Syste
 mod tests {
     use super::*;
     use crate::evidence::snapshot::EvidenceSnapshot;
+
+    #[test]
+    fn sandbox_and_iso_mounts_are_not_read_only_disks() {
+        let mountinfo = "\
+25 1 253:1 / / ro,relatime shared:1 - ext4 /dev/vda1 rw,discard\n\
+26 25 253:1 /usr /usr ro,relatime - ext4 /dev/vda1 rw,discard\n\
+30 25 0:5 / /proc/sys ro,nosuid - proc proc rw\n\
+40 25 11:0 / /mnt ro,relatime - iso9660 /dev/sr0 ro,nojoliet\n\
+41 25 7:0 / /snap/x ro,nodev - squashfs /dev/loop0 ro";
+        assert_eq!(count_readonly_filesystems(mountinfo), 0);
+    }
+
+    #[test]
+    fn a_filesystem_remounted_read_only_is_counted_once() {
+        let mountinfo = "\
+25 1 253:1 / / ro,relatime - ext4 /dev/vda1 ro,errors=remount-ro\n\
+26 25 253:1 /var /var rw,relatime - ext4 /dev/vda1 ro,errors=remount-ro\n\
+27 25 253:2 / /data rw - xfs /dev/vdb rw";
+        assert_eq!(count_readonly_filesystems(mountinfo), 1);
+    }
+
+    #[test]
+    fn an_unanswering_resolver_is_unknown_not_degraded() {
+        assert_eq!(dns_level(None, None), HealthLevel::Unknown);
+        assert_eq!(dns_level(None, Some(true)), HealthLevel::Healthy);
+        assert_eq!(dns_level(None, Some(false)), HealthLevel::Unhealthy);
+        let empty = DnsHealth {
+            errors: vec!["no DNS servers".into()],
+            ..DnsHealth::default()
+        };
+        assert_eq!(dns_level(Some(&empty), Some(true)), HealthLevel::Degraded);
+    }
 
     #[test]
     fn guest_health_defaults_healthy_without_problems() {

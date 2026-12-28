@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Unreleased entries are kept in the repository-root [CHANGELOG.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/CHANGELOG.md).
 
+## [1.3.7] - 2026-12-28
+
+### Fixed
+- Guest health no longer reports DNS as unhealthy when systemd-resolved has servers.
+- Guest health no longer reports disk pressure because of sandbox or read-only media mounts.
+
 ## [1.3.6] - 2026-12-27
 
 ### Fixed
