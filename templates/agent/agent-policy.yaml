@@ -45,7 +45,8 @@ capabilities:
   certificates: true   # X.509 + SSH host-key inventory (read-only)
   users: true          # local user/session/access inventory (read-only)
   accounts: true       # set passwords and SSH authorized keys for existing users
-  user_management: false   # create and delete local users; opt-in
+  user_management: false   # create, delete, lock and expire local users; opt-in
+  unit_files: false        # enable, disable and mask services; opt-in
   integrity: true      # tamper/integrity baseline + check (§19)
 
 # Explicit method allow/deny globs on the wire name. Deny wins.

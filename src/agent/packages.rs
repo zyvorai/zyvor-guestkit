@@ -18,7 +18,7 @@ use std::time::{Duration, Instant};
 const PROBE_TIMEOUT: Duration = Duration::from_secs(120);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Manager {
+pub(crate) enum Manager {
     Apt,
     Dnf,
     Yum,
@@ -27,7 +27,7 @@ enum Manager {
     Unknown,
 }
 
-fn detect_manager() -> Manager {
+pub(crate) fn detect_manager() -> Manager {
     if cfg!(target_os = "windows") {
         return Manager::Windows;
     }
@@ -367,6 +367,13 @@ pub fn job_status() -> Value {
     }
 }
 
+/// Why a reboot or shutdown must wait: one part-way through a package transaction
+/// leaves it half-done. `status` is what [`job_status`] returns.
+pub fn blocks_power_action(status: &Value, force: bool) -> Option<&'static str> {
+    (status["state"] == "running" && !force)
+        .then_some("a package operation is running: pass \"force\": true to do this anyway")
+}
+
 /// State of the background install or upgrade, which the privileged helper holds.
 pub fn status() -> Result<Value> {
     if crate::agent::executor_ipc::executor_available() {
@@ -442,6 +449,15 @@ mod tests {
             let err = install(&json!({ "packages": [bad] })).unwrap_err();
             assert!(err.to_string().contains("invalid package name"), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_running_job_blocks_reboot_unless_forced() {
+        let running = json!({ "state": "running" });
+        assert!(blocks_power_action(&running, false).is_some());
+        assert!(blocks_power_action(&running, true).is_none());
+        assert!(blocks_power_action(&json!({ "state": "succeeded" }), false).is_none());
+        assert!(blocks_power_action(&Value::Null, false).is_none());
     }
 
     #[test]

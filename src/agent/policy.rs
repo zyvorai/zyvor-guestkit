@@ -62,6 +62,9 @@ pub struct CapabilityToggles {
     /// Creating and deleting local users (`guestkit.users.create`/`delete`). Ships disabled.
     #[serde(default)]
     pub user_management: bool,
+    /// Enabling, disabling and masking services (`guestkit.units.*`). Ships disabled.
+    #[serde(default)]
+    pub unit_files: bool,
     /// Per-container eBPF network policy and LSM MAC (`guestkit.netpolicy.*`,
     /// `guestkit.lsm.*`). Loads kernel programs, so it ships disabled.
     #[serde(default)]
@@ -83,6 +86,7 @@ impl Default for CapabilityToggles {
             integrity: true,
             accounts: true,
             user_management: false,
+            unit_files: false,
             ebpf: false,
         }
     }
@@ -386,6 +390,9 @@ impl AgentPolicy {
 
         use RpcMethod::*;
         match method {
+            Admin(name) => {
+                crate::agent::guest_admin::check(name, self).map_err(AgentError::PolicyDenied)
+            }
             GetEvidence | GetGuestInfo | GetStatus | GetFilesystem | GetProcesses | GetProcess
             | GetSystemdUnits | GetSystemdUnit | GetFailedUnits | GetSystemdEvents
                 if !self.capabilities.inventory =>

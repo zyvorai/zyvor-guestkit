@@ -16,6 +16,7 @@ pub mod exec;
 pub mod executor;
 pub mod executor_ipc;
 pub mod file_ops;
+pub mod guest_admin;
 pub mod guest_ebpf;
 pub mod handler;
 pub mod heartbeat;

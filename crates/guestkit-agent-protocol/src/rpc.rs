@@ -88,6 +88,8 @@ pub enum RpcMethod {
     PackagesStatus,
     UsersCreate,
     UsersDelete,
+    /// One of `capabilities::ADMIN_METHODS`, by wire name.
+    Admin(String),
     SetHostname,
     SetTimezone,
     SetDns,
@@ -269,6 +271,9 @@ impl RpcMethod {
             "netpolicy.status" => Self::NetpolicyStatus,
             "lsm.apply" => Self::LsmApply,
             "lsm.status" => Self::LsmStatus,
+            other if crate::capabilities::ADMIN_METHODS.contains(&other) => {
+                Self::Admin(other.to_string())
+            }
             other => Self::Unknown(other.to_string()),
         }
     }
@@ -277,6 +282,9 @@ impl RpcMethod {
     /// inspection). The handler's security choke point applies policy
     /// authorization, request expiry, and replay protection to these.
     pub fn is_mutating(&self) -> bool {
+        if let Self::Admin(name) = self {
+            return !crate::capabilities::ADMIN_READ_ONLY_METHODS.contains(&name.as_str());
+        }
         matches!(
             self,
             Self::Exec

@@ -240,6 +240,15 @@ fn dispatch(executor: &crate::agent::executor::Executor, req: &ExecRequest) -> E
                 .get("delay_secs")
                 .and_then(|v| v.as_u64())
                 .unwrap_or(1);
+            let force = req
+                .params
+                .get("force")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let status = crate::agent::packages::job_status();
+            if let Some(why) = crate::agent::packages::blocks_power_action(&status, force) {
+                return reply(Err(why.to_string()));
+            }
             match run_power_action(action, delay_secs) {
                 Ok(msg) => ExecResponse {
                     ok: true,
@@ -302,6 +311,16 @@ fn dispatch(executor: &crate::agent::executor::Executor, req: &ExecRequest) -> E
             })
         }
         "package_status" => reply(Ok(crate::agent::packages::job_status())),
+        // `guest_admin::run` checks the policy switch itself.
+        "admin" => {
+            let method = req
+                .params
+                .get("method")
+                .and_then(|v| v.as_str())
+                .unwrap_or("");
+            let params = req.params.get("params").cloned().unwrap_or(Value::Null);
+            reply(crate::agent::guest_admin::run(method, &params).map_err(|e| e.to_string()))
+        }
         "create_user" | "delete_user" => {
             let allowed = crate::agent::policy::AgentPolicy::load()
                 .capabilities
