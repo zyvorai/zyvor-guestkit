@@ -156,9 +156,20 @@ fn lock(params: &Value) -> Result<Value> {
 fn unlock(params: &Value) -> Result<Value> {
     let name = ordinary_user(params)?;
     must("usermod", &["--expiredate", "", name])?;
-    // usermod refuses to unlock an account that never had a password; that is fine.
-    let password = output("usermod", &["--unlock", name])?.status.success();
+    // usermod refuses to unlock an account that never had a password on some
+    // distros and succeeds on others, so read the result instead of its status.
+    output("usermod", &["--unlock", name])?;
+    let entry = output("getent", &["shadow", name])?;
+    let password = has_password(&String::from_utf8_lossy(&entry.stdout));
     Ok(json!({ "unlocked": name, "password_enabled": password }))
+}
+
+/// Whether a `shadow` line holds a password that can be used to sign in.
+fn has_password(line: &str) -> bool {
+    line.trim_end()
+        .split(':')
+        .nth(1)
+        .is_some_and(|hash| !hash.is_empty() && !hash.starts_with(['!', '*']))
 }
 
 fn valid_date(date: &str) -> bool {
@@ -251,6 +262,21 @@ mod tests {
                 read_only(method),
                 "{method}"
             );
+        }
+    }
+
+    #[test]
+    fn a_marker_in_shadow_is_not_a_password() {
+        assert!(has_password("dev:$y$j9T$salt$hash:20000:0:99999:7:::"));
+        for line in [
+            "dev:!:20000",
+            "dev:!!:20000",
+            "dev:*:20000",
+            "dev:!$y$hash:1",
+            "dev::1",
+            "",
+        ] {
+            assert!(!has_password(line), "{line}");
         }
     }
 
