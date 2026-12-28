@@ -269,8 +269,8 @@ Full guide: [qemu-runtime.md](features/qemu-runtime.md).
 
 _Install in one command; run the full source-available stack; scale with Enterprise support._
 
-- **GitHub Release** — the v1.3.6 tarball (`guestkit-1.3.6-linux-amd64.tar.gz`, plus a static `-musl` variant and `.sha256` files) installs `guestkit` and `guestctl` (a symlink to `guestkit`); `guestkit-qemu` and `virtctl-guestkit` are built from source. Releases ship tar.gz only, with no RPM or COPR packages. crates.io `guestkit` is still 0.3.2. — _From zero to inspecting in one download._
-  - **How:** CLI: download `guestkit-1.3.6-linux-amd64.tar.gz` from the v1.3.6 release.
+- **GitHub Release** — the v1.3.7 tarball (`guestkit-1.3.7-linux-amd64.tar.gz`, plus a static `-musl` variant and `.sha256` files) installs `guestkit` and `guestctl` (a symlink to `guestkit`); `guestkit-qemu` and `virtctl-guestkit` are built from source. Releases ship tar.gz only, with no RPM or COPR packages. crates.io `guestkit` is still 0.3.2. — _From zero to inspecting in one download._
+  - **How:** CLI: download `guestkit-1.3.7-linux-amd64.tar.gz` from the v1.3.7 release.
 - **Run from GHCR** — Prebuilt public images (zyvor-ui, zyvor-api, guestkit-worker) come up via docker compose with no docker login. — _Stand up the whole console in minutes._
   - **How:** Docker: `docker compose -f deploy/docker-compose.ghcr.yml up -d` brings up zyvor-ui/zyvor-api/guestkit-worker at http://localhost:8088 with no docker login.
 - **Helm & remote deploy** — A Helm chart for clusters plus scripted remote deploy for Docker hosts. — _Ship it where your fleet already lives._
