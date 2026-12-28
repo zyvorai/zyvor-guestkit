@@ -68,7 +68,10 @@ pub fn collect_timedate_health_safe() -> TimedateHealth {
 pub fn collect_dns_health_safe() -> DnsHealth {
     #[cfg(target_os = "linux")]
     {
-        collect_dns_health().unwrap_or_default()
+        collect_dns_health().unwrap_or_else(|e| DnsHealth {
+            errors: vec![format!("systemd-resolved unavailable: {e:#}")],
+            ..DnsHealth::default()
+        })
     }
     #[cfg(not(target_os = "linux"))]
     {
