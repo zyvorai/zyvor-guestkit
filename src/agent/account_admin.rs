@@ -13,7 +13,7 @@ use std::process::Command;
 const MIN_UID: u32 = 1000;
 const NOBODY_UID: u32 = 65534;
 
-fn username(params: &Value) -> Result<&str> {
+pub(crate) fn username(params: &Value) -> Result<&str> {
     let name = params
         .get("username")
         .and_then(Value::as_str)
@@ -29,7 +29,7 @@ fn username(params: &Value) -> Result<&str> {
     Ok(name)
 }
 
-fn uid_of(passwd: &str, name: &str) -> Option<u32> {
+pub(crate) fn uid_of(passwd: &str, name: &str) -> Option<u32> {
     passwd.lines().find_map(|line| {
         let f: Vec<&str> = line.split(':').collect();
         (f.len() >= 7 && f[0] == name).then(|| f[2].parse().ok())?
@@ -37,7 +37,7 @@ fn uid_of(passwd: &str, name: &str) -> Option<u32> {
 }
 
 /// Why this account must not be deleted, if it must not.
-fn protected(name: &str, uid: u32) -> Option<&'static str> {
+pub(crate) fn protected(name: &str, uid: u32) -> Option<&'static str> {
     if name == "zyvor-agent" {
         return Some("the agent's own account cannot be deleted");
     }
@@ -58,7 +58,7 @@ fn run(cmd: &str, args: &[&str]) -> Result<()> {
     Ok(())
 }
 
-fn passwd() -> Result<String> {
+pub(crate) fn passwd() -> Result<String> {
     std::fs::read_to_string("/etc/passwd").context("read /etc/passwd")
 }
 

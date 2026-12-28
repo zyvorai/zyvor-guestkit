@@ -340,6 +340,9 @@ impl RequestHandler {
             RpcMethod::PackagesStatus => {
                 Self::json_result(req.id, crate::agent::packages::status())
             }
+            RpcMethod::Admin(name) => {
+                Self::json_result(req.id, crate::agent::guest_admin::run(&name, &req.params))
+            }
             RpcMethod::UsersCreate => {
                 Self::json_result(req.id, crate::agent::account_admin::create(&req.params))
             }
@@ -807,6 +810,15 @@ impl RequestHandler {
                 )),
             );
         }
+        let force = params
+            .get("force")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        // Checked before the helper is asked, so that its refusal is never retried here.
+        let status = crate::agent::packages::status().unwrap_or(Value::Null);
+        if let Some(why) = crate::agent::packages::blocks_power_action(&status, force) {
+            return JsonRpcResponse::error(id, RpcErrorCode::PolicyDenied, why);
+        }
         let delay_secs = params
             .get("delay_secs")
             .and_then(Value::as_u64)
@@ -814,7 +826,7 @@ impl RequestHandler {
         if crate::agent::executor_ipc::executor_available() {
             if let Ok(result) = crate::agent::executor_ipc::call_executor(
                 "power_action",
-                json!({ "action": action, "delay_secs": delay_secs }),
+                json!({ "action": action, "delay_secs": delay_secs, "force": force }),
             ) {
                 return JsonRpcResponse::success(id, json!({ "message": result }));
             }

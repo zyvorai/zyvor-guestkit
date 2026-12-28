@@ -240,6 +240,20 @@ one at a time; `packages.status` answers `idle`, `running`, `succeeded` or
 get no supplementary groups, so this cannot grant sudo, and only ordinary accounts
 (UID 1000 and up) can be deleted. User management is Linux only.
 
+## Services, user locks and reboots
+
+| Method | Params | Policy |
+|--------|--------|--------|
+| `guestkit.units.enable` / `disable` / `mask` / `unmask` | `{"unit": "nginx.service"}` | `capabilities.unit_files` (also honours `actions.restart_unit.allowed_units`) |
+| `guestkit.users.lock` / `unlock` | `{"username": "dev"}` | `capabilities.user_management` |
+| `guestkit.users.setExpiry` | `{"username": "dev", "date": "2027-01-31"}`, no `date` to clear | `capabilities.user_management` |
+| `guestkit.packages.rebootRequired` | none | `capabilities.packages.updates` |
+
+The agent's own services cannot be disabled or masked, and root and system accounts
+cannot be changed. Locking also expires the account, so SSH keys stop working;
+unlocking clears any expiry. `guestkit.reboot` and `guestkit.shutdown` are refused
+while a package operation is running unless `"force": true` is passed.
+
 ## Root helper
 
 Methods that need root (packages, users, SSH keys, freeze/thaw, unit control and

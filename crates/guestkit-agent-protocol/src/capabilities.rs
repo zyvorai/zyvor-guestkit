@@ -111,6 +111,21 @@ pub const METHOD_PACKAGES_UPGRADE: &str = "guestkit.packages.upgrade";
 pub const METHOD_PACKAGES_STATUS: &str = "guestkit.packages.status";
 pub const METHOD_USERS_CREATE: &str = "guestkit.users.create";
 pub const METHOD_USERS_DELETE: &str = "guestkit.users.delete";
+
+/// Guest administration methods. All of them ship disabled by agent policy.
+pub const ADMIN_METHODS: &[&str] = &[
+    "guestkit.units.enable",
+    "guestkit.units.disable",
+    "guestkit.units.mask",
+    "guestkit.units.unmask",
+    "guestkit.users.lock",
+    "guestkit.users.unlock",
+    "guestkit.users.setExpiry",
+    "guestkit.packages.rebootRequired",
+];
+
+/// The ones that change nothing.
+pub const ADMIN_READ_ONLY_METHODS: &[&str] = &["guestkit.packages.rebootRequired"];
 pub const METHOD_SET_HOSTNAME: &str = "guestkit.system.setHostname";
 pub const METHOD_SET_TIMEZONE: &str = "guestkit.system.setTimezone";
 pub const METHOD_SET_DNS: &str = "guestkit.system.setDns";
@@ -246,7 +261,10 @@ impl AgentCapabilities {
                 METHOD_NETPOLICY_STATUS.to_string(),
                 METHOD_LSM_APPLY.to_string(),
                 METHOD_LSM_STATUS.to_string(),
-            ],
+            ]
+            .into_iter()
+            .chain(ADMIN_METHODS.iter().map(|m| m.to_string()))
+            .collect(),
             fix_apply: true,
             windows: cfg!(target_os = "windows"),
             events: true,

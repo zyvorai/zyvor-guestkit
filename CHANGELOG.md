@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `guestkit.units.enable`, `disable`, `mask` and `unmask`, off by default (`capabilities.unit_files`).
+- `guestkit.users.lock`, `unlock` and `setExpiry` (`capabilities.user_management`).
+- `guestkit.packages.rebootRequired`.
+
+### Changed
+- `guestkit.reboot` and `shutdown` are refused while a package operation runs, unless `force` is set.
+
 ## [1.3.7] - 2026-12-28
 
 ### Fixed
