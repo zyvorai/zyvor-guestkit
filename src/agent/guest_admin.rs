@@ -100,7 +100,7 @@ fn must(program: &str, args: &[&str]) -> Result<String> {
 
 fn unit_name(params: &Value) -> Result<&str> {
     let unit = text(params, "unit")?;
-    let ok = !unit.starts_with('-')
+    let ok = !unit.starts_with(['-', '.'])
         && !unit.is_empty()
         && unit.len() <= 128
         && unit
@@ -165,14 +165,20 @@ fn valid_date(date: &str) -> bool {
     chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").is_ok() && date.len() == 10
 }
 
+/// The `chage -E` argument: a date, or `-1` when `date` is absent or null. Any other
+/// value is refused, so a malformed request never removes an expiry.
+fn expiry_arg(params: &Value) -> Result<&str> {
+    match params.get("date") {
+        None | Some(Value::Null) => Ok("-1"),
+        Some(Value::String(d)) if valid_date(d) => Ok(d),
+        Some(_) => bail!("date must be YYYY-MM-DD"),
+    }
+}
+
 /// `{"username": .., "date": "2027-01-31"}`; no `date` removes the expiry.
 fn set_expiry(params: &Value) -> Result<Value> {
     let name = ordinary_user(params)?;
-    let date = match params.get("date").and_then(Value::as_str) {
-        Some(d) if valid_date(d) => d,
-        Some(_) => bail!("date must be YYYY-MM-DD"),
-        None => "-1",
-    };
+    let date = expiry_arg(params)?;
     must("chage", &["-E", date, name])?;
     Ok(json!({ "username": name, "expires": params.get("date") }))
 }
@@ -249,8 +255,29 @@ mod tests {
     }
 
     #[test]
+    fn only_an_absent_or_null_date_removes_an_expiry() {
+        assert_eq!(expiry_arg(&json!({})).unwrap(), "-1");
+        assert_eq!(expiry_arg(&json!({ "date": null })).unwrap(), "-1");
+        assert_eq!(
+            expiry_arg(&json!({ "date": "2027-01-31" })).unwrap(),
+            "2027-01-31"
+        );
+        for bad in [json!(7), json!(true), json!([]), json!({}), json!("-1")] {
+            assert!(expiry_arg(&json!({ "date": bad })).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
     fn inputs_cannot_smuggle_options_or_lines() {
-        for bad in ["--now", "", "a/b.service", "a b", "x;id"] {
+        for bad in [
+            "--now",
+            ".service",
+            "..service",
+            "",
+            "a/b.service",
+            "a b",
+            "x;id",
+        ] {
             assert!(unit_name(&json!({ "unit": bad })).is_err(), "{bad:?}");
         }
         assert!(!valid_date("2027-1-1"));
