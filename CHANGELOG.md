@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-28
+
 ### Added
 - `guestkit.units.enable`, `disable`, `mask` and `unmask`, off by default (`capabilities.unit_files`).
 - `guestkit.users.lock`, `unlock` and `setExpiry` (`capabilities.user_management`).

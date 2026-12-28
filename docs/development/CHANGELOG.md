@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Unreleased entries are kept in the repository-root [CHANGELOG.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/CHANGELOG.md).
 
+## [1.4.0] - 2026-12-28
+
+### Added
+- `guestkit.units.enable`, `disable`, `mask`, `unmask` and `guestkit.users.lock`, `unlock`, `setExpiry`, off by default.
+- `guestkit.packages.rebootRequired`.
+
+### Changed
+- `guestkit.reboot` and `shutdown` are refused while a package operation runs, unless `force` is set.
+
 ## [1.3.7] - 2026-12-28
 
 ### Fixed
