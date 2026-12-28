@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The host-side QEMU guest-agent client no longer takes a late reply to an earlier request as the answer to the current one: each call now synchronises with `guest-sync-delimited` first.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
