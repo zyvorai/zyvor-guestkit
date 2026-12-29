@@ -51,7 +51,7 @@ pub fn inventory() -> Value {
             gid: f[3].parse().unwrap_or(0),
             home: f[4].to_string(),
             shell,
-            is_system: is_system_uid(uid),
+            is_system: crate::agent::account_admin::is_system_uid(uid),
             can_login,
         });
 
@@ -167,20 +167,19 @@ pub fn inventory() -> Value {
     json!({ "user_count": 0, "users": [] })
 }
 
-/// Service accounts and `nobody`. Root is listed with the people who can log in.
-fn is_system_uid(uid: u32) -> bool {
-    (uid != 0 && uid < 1000) || uid == 65534
-}
-
 #[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
+    use crate::agent::account_admin::is_system_uid;
 
     #[test]
     fn nobody_is_a_system_account_and_root_is_not() {
         assert!(is_system_uid(1));
         assert!(is_system_uid(999));
         assert!(is_system_uid(65534));
+        assert!(is_system_uid(64045));
+        assert!(!is_system_uid(59999));
+        assert!(!is_system_uid(100_000));
         assert!(!is_system_uid(0));
         assert!(!is_system_uid(1000));
     }
