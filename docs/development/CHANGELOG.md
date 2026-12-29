@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Unreleased entries are kept in the repository-root [CHANGELOG.md](https://github.com/zyvorai/zyvor-guestkit/blob/main/CHANGELOG.md).
 
+## [1.4.1] - 2026-12-29
+
+### Fixed
+- The host-side QEMU guest-agent client no longer takes a late reply to an earlier request as the answer to the current one: each call now synchronises with `guest-sync-delimited` first.
+- `guestkit.users.unlock` reports `password_enabled` from the shadow entry, so an account that never had a password is no longer reported as having one.
+- The user inventory lists `nobody` as a system account.
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
