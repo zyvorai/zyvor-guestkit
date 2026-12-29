@@ -497,8 +497,21 @@ fn windows_ops(
                 ));
                 return vec![];
             }
+            // IDs come from the guest registry and are placed inside a
+            // PowerShell string, where `"` and `$(...)` are live.
+            let (instance_ids, unsafe_ids): (Vec<&String>, Vec<&String>) =
+                instance_ids.iter().partition(|id| {
+                    id.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "\\&_.{}-#".contains(c))
+                });
+            if !unsafe_ids.is_empty() {
+                notes.push(format!(
+                    "{} ghost NIC(s) have unusual instance IDs; remove them manually",
+                    unsafe_ids.len()
+                ));
+            }
             instance_ids
-                .iter()
+                .into_iter()
                 .enumerate()
                 .map(|(i, id)| {
                     op(
