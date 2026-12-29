@@ -41,6 +41,9 @@ KubeVirt virt-launcher (inside the `compute` container):
 
 `guestkit qga` auto-discovers those paths when `--socket` is omitted.
 
+From 1.4.1, `guestkit qga` sends `guest-sync-delimited` before your command, so a late reply to an earlier
+request is discarded. A guest agent configured to block `guest-sync-delimited` fails every call.
+
 ## Hypervisor object lifecycle
 
 | Old virsh | Replacement |
