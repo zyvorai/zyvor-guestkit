@@ -24,7 +24,7 @@ kubectl guestkit guestfs -n ns pvc
 virtctl-guestkit guestfs --vm my-vm -n ns
 
 virtctl-guestkit inspect --vm my-vm -n ns
-virtctl-guestkit doctor  --vm my-vm -n ns
+virtctl-guestkit doctor  -n ns pvc
 virtctl-guestkit rescue  -n ns pvc -o enable-ssh
 
 # local disk (unchanged)

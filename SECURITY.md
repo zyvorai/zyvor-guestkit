@@ -321,8 +321,8 @@ We aim to follow:
 ## Security Updates
 
 Security updates will be released as:
-- Patch versions (0.2.x) for backward-compatible security fixes
-- Minor versions (0.x.0) if security fix requires API changes
+- Patch versions (1.x.y) for backward-compatible security fixes
+- Minor versions (1.x.0) if security fix requires API changes
 
 All security updates will be clearly marked in:
 - Release notes

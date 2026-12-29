@@ -15,7 +15,7 @@ guestkit-qemu run vm.qcow2 --min-boot-score 80 --qmp-socket /run/guestkit/vm.qmp
 ## Repair offline (no boot required)
 
 ```bash
-guestkit plan generate disk.qcow2 -p linux-ssh --user ubuntu --key-file ~/.ssh/id_ed25519.pub
+guestkit plan generate disk.qcow2 -p linux-ssh --user ubuntu --key-file ~/.ssh/id_ed25519.pub -o plan.yaml
 guestkit rescue disk.qcow2 -o enable-ssh
 guestkit rescue disk.qcow2 -o fix-grub --force
 guestkit rescue win.qcow2 -o reset-password --user Administrator --password '…'

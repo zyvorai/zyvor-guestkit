@@ -179,7 +179,7 @@ guestkit qga --socket /var/lib/libvirt/qemu/channel/target/$VM/org.qemu.guest_ag
 guestkit agent-call \
   --socket /var/lib/libvirt/qemu/channel/target/$VM/org.qemu.guest_agent.0 \
   --method guestkit.getVersion
-# => {"protocol":"1.3","version":"0.3.14"}
+# => {"protocol":"1.3","version":"1.4.1"}
 ```
 
 ## QGA compatibility
@@ -219,6 +219,9 @@ GuestKit implements common QGA commands including `guest-ping`, `guest-exec`, `g
 - `guestkit.baseline.capture` / `guestkit.baseline.diff` and `guestkit.migration.*` (see [promise check](promise-check.md))
 - `guestkit.packages.install` / `packages.upgrade` / `packages.status`
 - `guestkit.users.create` / `users.delete`
+- `guestkit.users.lock` / `unlock` / `setExpiry`, `guestkit.units.enable` / `disable` / `mask` / `unmask`, `guestkit.packages.rebootRequired` (1.4.0)
+
+The Protocol 1.3 methods are listed in [guestkit-agent-protocol-1.3.md](guestkit-agent-protocol-1.3.md#new-methods).
 
 - QGA `execute` aliases include `guestkit-get-guest-health`, `guestkit-get-guest-info`, `guestkit-get-systemd-events`, `guestkit-get-processes`, and related commands.
 
@@ -240,7 +243,12 @@ one at a time; `packages.status` answers `idle`, `running`, `succeeded` or
 get no supplementary groups, so this cannot grant sudo, and only ordinary accounts
 (UID 1000 and up) can be deleted. User management is Linux only.
 
+**Unreleased (on `main`, after 1.4.1):** UIDs 60000-65535 also count as system
+accounts, so they cannot be deleted, locked, unlocked or given an expiry date.
+
 ## Services, user locks and reboots
+
+These methods need 1.4.0.
 
 | Method | Params | Policy |
 |--------|--------|--------|
@@ -251,8 +259,12 @@ get no supplementary groups, so this cannot grant sudo, and only ordinary accoun
 
 The agent's own services cannot be disabled or masked, and root and system accounts
 cannot be changed. Locking also expires the account, so SSH keys stop working;
-unlocking clears any expiry. `guestkit.reboot` and `guestkit.shutdown` are refused
+in 1.4.1 unlocking clears any expiry. `guestkit.reboot` and `guestkit.shutdown` are refused
 while a package operation is running unless `"force": true` is passed.
+
+**Unreleased (on `main`, after 1.4.1):** `users.lock` saves the previous expiry
+date in `/etc/zyvor/locked-accounts/<user>`, and `users.unlock` restores it instead
+of clearing it. If the expiry was changed after the lock, `unlock` leaves it alone.
 
 ## Root helper
 

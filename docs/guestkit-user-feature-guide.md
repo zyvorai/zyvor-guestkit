@@ -100,7 +100,7 @@ _Score boot readiness and generate hypervisor-aware fix plans before you cut ove
 - **Cutover Passport** — Versioned assurance artifact (scores, blockers, FixPlan digest, BitLocker hard-block, optional live attestation + Ed25519 sign). Transiva exports; h2kvm converts; GuestKit certifies. — _The gate MTV/virt-v2v cannot skip._
   - **How:** CLI: `guestkit passport emit vm.qcow2 --target kvm -o passport.json` then `guestkit passport verify passport.json --fail-below 80`. Web dock: **Passport**.
 - **Windows day-0 pack** — Offline hostname, RDP, WinRM, domain→workgroup markers, timezone, DHCP/DNS, and static IP (by interface GUID) plans. — _Prep Windows guests without powering them on._
-  - **How:** CLI: `guestkit plan generate win.qcow2 -p windows-domain-leave`, `-p windows-timezone --timezone UTC`, `-p windows-static-ip --interface-guid … --ip … --mask …`, `-p windows-dhcp` / `-p windows-dns`.
+  - **How:** CLI: `guestkit plan generate win.qcow2 -p windows-domain-leave -o leave.yaml` (every `plan generate` needs `-o`), `-p windows-timezone --timezone UTC`, `-p windows-static-ip --interface-guid … --ip … --mask …`, `-p windows-dhcp` / `-p windows-dns`.
 - **Policy-as-code** — guestkit policy check evaluates an expression DSL over evidence fields (e.g. bootability.score >= 80) or built-in CIS benchmarks. — _Codify sign-off criteria your whole team can trust._
   - **How:** CLI: `guestkit policy check vm.qcow2` evaluates the evidence DSL (e.g. `bootability.score >= 80`) or a built-in CIS benchmark.
 - **Forensic diff** — guestkit forensic-diff compares two snapshots for config drift, suspicious persistence, and ransomware indicators. — _Prove what changed between golden and drifted._
@@ -216,7 +216,7 @@ _Run inside the guest - or reach it host-mediated - even when there's no guest n
 - **`guestkit qga` (dump virsh)** — Speaks the QGA unix socket directly; drop-in for `virsh qemu-agent-command`. zyvor-api uses the same ladder and only falls back to virsh when `GUESTKIT_ALLOW_VIRSH=1`. — _Live guest ops without libvirt-client in the path._
   - **How:** CLI: `guestkit qga --execute guest-ping` (auto-discovers the socket) or pin `--socket …`. Map: [virsh-to-guestkit.md](user-guides/virsh-to-guestkit.md).
 - **Transport ladder** — The Guest Control Fabric auto-selects the best path per VM - virtio-serial, QGA exec, QGA builtin, push cache, offline disk, or console. — _Guest control that never depends on guest networking._
-  - **How:** Host bridge: `guestkit agent-proxy --socket /var/lib/libvirt/qemu/channel/target/$VM/com.zyvor.guestkit.0 --listen 127.0.0.1:8765` auto-selects the best path per VM (`agent-proxy` needs a build with `--features agent`; it is not in the release tarball).
+  - **How:** Host bridge: `guestkit agent-proxy --socket /var/lib/libvirt/qemu/channel/target/$VM/org.qemu.guest_agent.0 --listen 127.0.0.1:8765` auto-selects the best path per VM (`agent-proxy` needs the `agent` feature: it is in the glibc release tarball, not the musl one).
 - **Snapshot quiesce** — Freeze and thaw guest filesystems (fsfreeze) for application-consistent snapshots, plus soft reboot and graceful shutdown. — _Clean snapshots without crash-consistency risk._
   - **How:** Agent RPC via the proxy (e.g. `curl http://127.0.0.1:8765/freeze` / `/thaw`) issues fsfreeze, soft reboot and graceful shutdown for consistent snapshots.
 - **Live remediation with approval** — Restart failed units, collect support bundles, and run fix plans - policy-gated with JIT approval workflows. — _Safe, audited guest actions at fleet scale._

@@ -108,7 +108,7 @@ pip install zyvor-guestkit
 
 | Binary | Role |
 |--------|------|
-| `guestkit` | Scriptable CLI (inspect, doctor, migrate-plan, rescue, …). `qga`, `agent-proxy` and `agent-call` need a build with `--features agent` |
+| `guestkit` | Scriptable CLI (inspect, doctor, migrate-plan, rescue, …). `qga`, `agent-proxy` and `agent-call` need the `agent` feature: in the glibc release tarball, not the musl one; source builds add `--features agent` |
 | `guestctl` | The same binary under another name (a symlink in the release tarball); `guestctl tui IMAGE` opens the Carbon TUI |
 | `guestkit-qemu` | Assured QEMU plan / run / QMP ([qemu-runtime.md](../features/qemu-runtime.md)). Built by `cargo build --release`; **not** in the release tarball |
 | `virtctl-guestkit` / `kubectl-guestkit` | `virtctl guestfs` replacement for PVCs ([virtctl-guestkit.md](../features/virtctl-guestkit.md)); source build only |

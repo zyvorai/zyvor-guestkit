@@ -29,7 +29,7 @@ tar xzf guestkit-$V-linux-amd64.tar.gz && cd guestkit-$V-linux-amd64
 ./guestkit version    # `guestctl` is a symlink to the same binary
 ```
 
-`install.sh` does not copy anything onto your `PATH`: run `./guestkit` from the extracted folder or add that folder to `PATH`. A static `guestkit-$V-linux-amd64-musl.tar.gz` is also published (built without libhivex and libsystemd). The tarball contains `guestkit` and `guestctl` only; `guestkit-qemu` and `virtctl-guestkit` come from a source build, as do the optional `agent`, `ai`, `mcp` and `cloud` features (see the [CLI reference](cli-guide.md#what-the-release-binary-includes)).
+`install.sh` does not copy anything onto your `PATH`: run `./guestkit` from the extracted folder or add that folder to `PATH`. A static `guestkit-$V-linux-amd64-musl.tar.gz` is also published (built without libhivex and libsystemd). The tarball contains `guestkit` and `guestctl` only; `guestkit-qemu` and `virtctl-guestkit` come from a source build, as do the `cloud` features. Since 1.3.5 the glibc tarball includes `agent`, `mcp` and `ai`; the musl one does not (see the [CLI reference](cli-guide.md#what-the-release-binary-includes)).
 
 ## Building
 

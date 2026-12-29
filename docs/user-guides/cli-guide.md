@@ -116,13 +116,13 @@ There is no `cp`, `download`, `upload` or top-level `profile` command. Use `copy
 
 ### What the release binary includes
 
-The GitHub Release tarballs (`guestkit-<version>-linux-amd64.tar.gz` and the static `-musl` variant) are built with the `guestkit` binary only. The glibc build uses the default features (plus `registry-write` when libhivex was available at build time); the musl build uses `--no-default-features --features guest-inspect` (no libhivex, no libsystemd). Some commands exist in the CLI but need a feature that those builds do not enable:
+The GitHub Release tarballs (`guestkit-<version>-linux-amd64.tar.gz` and the static `-musl` variant) are built with the `guestkit` binary only. Since 1.3.5 the glibc build uses the default features plus `mcp` (which pulls in `ai`) and `agent` (plus `registry-write` when libhivex was available at build time); the musl build uses `--no-default-features --features guest-inspect` (no libhivex, no libsystemd). Some commands exist in the CLI but need a feature that a given build does not enable:
 
 | Feature | Needed for |
 |---------|------------|
-| `agent` (Unix) | `qga`, `agent`, `agent-proxy`, `agent-call`, `agent-inject`, `agent-sign`, `passport keygen`, `passport emit --sign-key`, and the `--agent-binary` / `--agent-unit` options of `repair --fix boot` and `migrate-plan` |
-| `ai` | `doctor --ai`, `migrate-plan --ai`, `ai` |
-| `mcp` | `mcp-serve` (or use the `ghcr.io/zyvorai/guestkit-mcp` image) |
+| `agent` (Unix; in the glibc tarball) | `qga`, `agent`, `agent-proxy`, `agent-call`, `agent-inject`, `agent-sign`, `passport keygen`, `passport emit --sign-key`, and the `--agent-binary` / `--agent-unit` options of `repair --fix boot` and `migrate-plan` |
+| `ai` | `doctor --ai`, `migrate-plan --ai`, `ai` (in the glibc tarball) |
+| `mcp` | `mcp-serve`, `mcp-agent` (in the glibc tarball; `mcp-serve` is also the `ghcr.io/zyvorai/guestkit-mcp` image) |
 | `registry-write` | Offline Windows registry hive writes: the AES SAM hash path of `rescue -o reset-password` on Windows, `agent-inject --windows`, and (together with `agent`) offline `DriverInject` of VirtIO drivers when a plan is applied (`plan apply`). Without both features a `DriverInject` operation is skipped with a warning. glibc tarball only, and only if libhivex was present at build time |
 | `cloud-s3`, `cloud-azure`, `cloud-gcs` (`cloud` for all three) | `s3://`, Azure and `gs://` disk sources, see [cloud-disk-sources.md](../guides/cloud-disk-sources.md) |
 

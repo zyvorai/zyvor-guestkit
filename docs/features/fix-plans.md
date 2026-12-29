@@ -527,7 +527,7 @@ guestkit plan generate prod-web.qcow2 --profile security --output security.yaml
 guestkit plan preview security.yaml
 
 # Export for change control
-guestkit plan export security.yaml --format bash > security-fixes.sh
+guestkit plan export security.yaml --format bash -o security-fixes.sh
 
 # Apply in maintenance window
 guestkit plan apply security.yaml --backup /backups/
@@ -539,7 +539,7 @@ guestkit plan apply security.yaml --backup /backups/
 guestkit plan generate template.qcow2 --profile security --output fleet-security.yaml
 
 # Export to Ansible
-guestkit plan export fleet-security.yaml --format ansible > fleet.yml
+guestkit plan export fleet-security.yaml --format ansible -o fleet.yml
 
 # Apply to entire fleet
 ansible-playbook -i inventory fleet.yml
@@ -570,7 +570,7 @@ guestkit migrate-plan hyperv-vm.vhdx --target kvm --export migration.yaml
 guestkit plan preview migration.yaml
 
 # Export as runbook
-guestkit plan export migration.yaml --format bash > migration-runbook.sh
+guestkit plan export migration.yaml --format bash -o migration-runbook.sh
 
 # Execute during migration
 bash migration-runbook.sh

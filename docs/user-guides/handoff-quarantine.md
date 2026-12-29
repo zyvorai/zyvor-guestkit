@@ -48,7 +48,7 @@ kubectl guestkit handoff --passport passport.json
 virtctl-guestkit guestfs -n default disk-pvc
 virtctl-guestkit guestfs --vm my-vm -n default
 virtctl-guestkit inspect --vm my-vm -n default
-virtctl-guestkit doctor --vm my-vm -n default
+virtctl-guestkit doctor -n default disk-pvc
 ```
 
 Local `--image` still works without a cluster. PVC attach uses `kubectl` and

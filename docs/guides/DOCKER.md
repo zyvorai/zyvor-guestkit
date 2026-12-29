@@ -139,7 +139,7 @@ token is unset.
 
 ## Install from the MCP Registry (OCI)
 
-`guestkit mcp-serve` (six read-only evidence tools for **one** VM disk image,
+`guestkit mcp-serve` (seven read-only evidence tools for **one** VM disk image,
 over stdio) is listed in the MCP Registry as `io.github.zyvorai/guestkit` and
 ships as the multi-arch, cosign-signed image `ghcr.io/zyvorai/guestkit-mcp`,
 built from `Dockerfile.mcp` (the top-level `Dockerfile` CLI image is separate).
