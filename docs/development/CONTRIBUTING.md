@@ -37,7 +37,7 @@ This project follows the Rust Code of Conduct. Please be respectful and construc
 
 ### Prerequisites
 
-- A current stable Rust toolchain (edition 2021; no `rust-version` is pinned) and the libsystemd development headers
+- A current stable Rust toolchain (edition 2021; no `rust-version` is pinned, but the `agent` feature needs Rust 1.89 or newer)
 - System dependencies:
   - qemu-img (for disk operations)
   - qemu-nbd (for NBD mounting)

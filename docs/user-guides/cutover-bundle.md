@@ -18,7 +18,7 @@ guestkit agent-sign sign manifest.json -o manifest.sig
 guestkit agent-sign verify manifest.json --signature manifest.sig
 
 virtctl guestkit resolve myvm -n default
-virtctl guestkit doctor myvm -n default          # uses hostDisk if present
+virtctl guestkit doctor disk-pvc -n default      # runs on a PVC; the VM must be stopped
 virtctl guestkit gate myvm --fail-below 80
 ```
 

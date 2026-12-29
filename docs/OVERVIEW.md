@@ -8,6 +8,7 @@ What GuestKit does, the console, installing and first checks, maturity by area a
 
 | Release | What changed |
 |---|---|
+| **Unreleased** (on `main`) | Agent: UIDs 60000-65535 are treated as system accounts, and `users.unlock` restores the expiry date that `users.lock` replaced |
 | **1.4.1** | `guestkit qga` synchronises with the guest agent before each command, so a late reply to an earlier request is not taken as the answer. `users.unlock` reports the password state correctly and `nobody` is listed as a system account |
 | **1.4.0** | Agent methods to enable, disable and mask units, lock and unlock users and set their expiry (off by default), and `packages.rebootRequired`. `reboot` and `shutdown` are refused during a package operation unless forced |
 | **1.3.7** | Guest health no longer reports false DNS problems or disk pressure |
@@ -176,10 +177,10 @@ sudo target/release/guestkit passport emit vm.qcow2 --target kvm -o passport.jso
 sudo target/release/guestkit image-audit root.qcow2 data.qcow2     # one VM, several disks: adds the multidisk scope
 ```
 
-With a release tarball. If v1.3.5 is not on the [releases page](https://github.com/zyvorai/zyvor-guestkit/releases) yet, use the newest release listed there (v1.3.4) and replace the version in the commands.
+With a release tarball:
 
 ```bash
-# v1.3.5 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
+# v1.4.1 GitHub Release (tar.gz only, no RPM/COPR) — crates.io `guestkit` is still 0.3.2
 curl -fsSL -O https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.4.1/guestkit-1.4.1-linux-amd64.tar.gz
 tar xzf guestkit-1.4.1-linux-amd64.tar.gz && cd guestkit-1.4.1-linux-amd64
 ./install.sh                    # host deps (qemu-utils, nbd); run ./guestkit in place or add it to PATH
@@ -221,7 +222,7 @@ Full quick start, shrink and Python examples: [docs/quick-start.md](quick-start.
 
 **Offline image audit** — `guestkit image-audit IMAGE [DISK2 ...]` checks a disk image (or several disks of one VM), or an already mounted guest root directory, for hardening problems and boot hazards without booting it: `--scope hardening|boot|identity|network|cloudinit|multidisk|telecom|all` (the default `all` is the first five, plus `multidisk` when two or more disks are given; `telecom`, DPDK/SR-IOV readiness, is opt-in and never above Low), `-o text|json|yaml|sarif`, `--fail-on SEVERITY` (exit 2), `--rules`, `--waivers`, `--baseline`. `guestkit image-audit-diff OLD NEW` compares two images or saved JSON reports. Rule tables, confidence levels, SARIF and waivers: [docs/features/offline-audit.md](features/offline-audit.md).
 
-**MCP server** — `guestkit mcp-serve <image> [--target kvm]` is a stdio [MCP](https://modelcontextprotocol.io) server exposing six read-only evidence tools for one disk image. Build with `cargo build --release --features mcp`. Registry name `io.github.zyvorai/guestkit`; OCI image `ghcr.io/zyvorai/guestkit-mcp`. Opening a disk needs loop/NBD, so the container must run as root with `--privileged` (or `SYS_ADMIN` plus devices) despite its `nonroot` default user. See [docs/guides/MCP.md](guides/MCP.md) and [DOCKER.md](guides/DOCKER.md#install-from-the-mcp-registry-oci).
+**MCP server** — `guestkit mcp-serve <image> [--target kvm]` is a stdio [MCP](https://modelcontextprotocol.io) server exposing seven read-only evidence tools for one disk image. Build with `cargo build --release --features mcp`. Registry name `io.github.zyvorai/guestkit`; OCI image `ghcr.io/zyvorai/guestkit-mcp`. Opening a disk needs loop/NBD, so the container must run as root with `--privileged` (or `SYS_ADMIN` plus devices) despite its `nonroot` default user. See [docs/guides/MCP.md](guides/MCP.md) and [DOCKER.md](guides/DOCKER.md#install-from-the-mcp-registry-oci).
 
 ---
 

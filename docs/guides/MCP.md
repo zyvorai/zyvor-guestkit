@@ -2,7 +2,7 @@
 
 `guestkit mcp-serve` is a stdio [Model Context Protocol](https://modelcontextprotocol.io)
 server for **one** VM disk image. It mounts and inspects the image once at
-start-up, then serves six **read-only** evidence tools to an MCP client (Claude
+start-up, then serves seven **read-only** evidence tools to an MCP client (Claude
 Desktop or any stdio MCP host). It does not modify the disk.
 
 ## A running VM

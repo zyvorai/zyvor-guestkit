@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Agent: accounts with UID 60000-65535 are system accounts. The user inventory marks them as such, and `users.delete`, `lock`, `unlock` and `setExpiry` refuse them.
+
+### Fixed
+- `guestkit.users.lock` saves the previous account expiry in `/etc/zyvor/locked-accounts/<user>`, and `guestkit.users.unlock` restores it instead of clearing it.
+
 ## [1.4.1] - 2026-12-29
 
 ### Fixed

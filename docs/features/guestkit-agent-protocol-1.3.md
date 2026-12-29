@@ -76,6 +76,7 @@ Dotted spec-style aliases are accepted (`service.restart`, `agent.health`,
 | Observability | `network.connections` (process→unit→socket + egress map), `security.posture` (scored Linux/Windows findings) |
 | Enterprise (Phase 6) | `packages.inventory/updates/install`, `certificates.inventory` (+SSH host keys), `users.inventory`, `system.setHostname/setTimezone/setDns` |
 | Packages and users (1.3.5) | `packages.upgrade`, `packages.status`, `users.create`, `users.delete` (see [Packages and users](guest-agent.md#packages-and-users)) |
+| Services and users (1.4.0) | `units.enable`/`disable`/`mask`/`unmask`, `users.lock`/`unlock`/`setExpiry`, `packages.rebootRequired` (see [Services, user locks and reboots](guest-agent.md#services-user-locks-and-reboots)) |
 | Containers (§10) | `containers.inventory` (Docker/Podman/CRI + k8s node identity + migration risks) |
 | Offline correlation (§31) | `inventory.cacheSnapshot` — integrity-hashed running-state cache read back by offline disk inspection |
 | Integrity (§19) | `integrity.baseline` / `integrity.check` — SUID/module/authorized-key/sudoers/cron tamper diff |
@@ -136,7 +137,8 @@ capabilities:
   certificates: true
   users: true              # read-only inventory
   accounts: true           # passwords and SSH keys of existing users
-  user_management: false   # create and delete users
+  user_management: false   # create, delete, lock and expire users
+  unit_files: false        # enable, disable and mask services
 methods:
   deny: ["guestkit.exec"]
 actions:

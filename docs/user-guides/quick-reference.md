@@ -74,7 +74,7 @@ Details: [qemu-runtime.md](../features/qemu-runtime.md)
 
 ## Live QGA (`guestkit qga` / `agent-call`)
 
-`qga`, `agent-call` and `agent-proxy` need a build with `--features agent` (Unix); the release tarball does not include it, so run `cargo build --release --features agent` first.
+`qga`, `agent-call` and `agent-proxy` need the `agent` feature (Unix). The glibc release tarball includes it (since 1.3.5); the musl tarball does not. From source, run `cargo build --release --features agent` first.
 
 | Command | Purpose |
 |---------|---------|
@@ -102,8 +102,8 @@ Do **not** use `virsh qemu-agent-command` — cut-over map:
 | `guestkit rescue IMAGE -o fix-grub` | Chroot grub-mkconfig / first-boot fallback |
 | `guestkit rescue IMAGE -o fix-grub --force` | Also attempt grub-install on NBD |
 | `guestkit rescue IMAGE -o reset-password --user U --password P` | Linux shadow; Windows AES SAM (or RunOnce fallback) |
-| `guestkit plan generate IMAGE -p linux-grub --grub-timeout 5` | Offline `/etc/default/grub` |
-| `guestkit plan generate IMAGE -p linux-ssh --user U --key-file KEY` | Offline SSH day-0 plan |
+| `guestkit plan generate IMAGE -p linux-grub --grub-timeout 5 -o grub.yaml` | Offline `/etc/default/grub` |
+| `guestkit plan generate IMAGE -p linux-ssh --user U --key-file KEY -o ssh.yaml` | Offline SSH day-0 plan |
 
 ```bash
 guestkit rescue linux.qcow2 -o fix-grub
