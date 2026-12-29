@@ -146,21 +146,61 @@ fn ordinary_user(params: &Value) -> Result<&str> {
     Ok(name)
 }
 
+/// Where `users.lock` keeps the expiry it replaced. Root-owned on purpose: the
+/// privileged helper reads it back, so the agent's own user must not write it.
+const LOCKED_DIR: &str = "/etc/zyvor/locked-accounts";
+/// The expiry `users.lock` sets: the second day of 1970, long past.
+const LOCKED_EXPIRY: &str = "1";
+
+fn shadow_line(name: &str) -> Result<String> {
+    must("getent", &["shadow", name])
+}
+
+/// The account-expiry field of a `shadow` line: days since 1970, or empty.
+fn expiry_field(line: &str) -> &str {
+    line.trim_end().split(':').nth(7).unwrap_or("")
+}
+
+/// The `usermod --expiredate` argument that undoes a lock, or `None` to leave the
+/// expiry alone because the lock's own value is no longer there.
+fn restored_expiry(current: &str, saved: Option<&str>) -> Option<String> {
+    if current != LOCKED_EXPIRY {
+        return None;
+    }
+    let date = saved
+        .and_then(|days| days.trim().parse::<u64>().ok())
+        .and_then(|days| chrono::NaiveDate::default().checked_add_days(chrono::Days::new(days)));
+    Some(date.map(|d| d.to_string()).unwrap_or_default())
+}
+
 fn lock(params: &Value) -> Result<Value> {
     let name = ordinary_user(params)?;
+    let entry = shadow_line(name)?;
+    let current = expiry_field(&entry);
+    // A second lock must not overwrite the saved date with the lock's own.
+    if current != LOCKED_EXPIRY {
+        fs::create_dir_all(LOCKED_DIR).context("create the locked-accounts directory")?;
+        fs::write(Path::new(LOCKED_DIR).join(name), current).context("save the expiry date")?;
+    }
     // Expiring the account as well stops SSH key logins, which -L alone does not.
-    must("usermod", &["--lock", "--expiredate", "1", name])?;
+    must("usermod", &["--lock", "--expiredate", LOCKED_EXPIRY, name])?;
     Ok(json!({ "locked": name }))
 }
 
 fn unlock(params: &Value) -> Result<Value> {
     let name = ordinary_user(params)?;
-    must("usermod", &["--expiredate", "", name])?;
+    let saved_path = Path::new(LOCKED_DIR).join(name);
+    let saved = fs::read_to_string(&saved_path).ok();
+    let entry = shadow_line(name)?;
+    if let Some(expiry) = restored_expiry(expiry_field(&entry), saved.as_deref()) {
+        must("usermod", &["--expiredate", &expiry, name])?;
+    }
     // usermod refuses to unlock an account that never had a password on some
     // distros and succeeds on others, so read the result instead of its status.
     output("usermod", &["--unlock", name])?;
-    let entry = output("getent", &["shadow", name])?;
-    let password = has_password(&String::from_utf8_lossy(&entry.stdout));
+    let password = has_password(&shadow_line(name)?);
+    // Nothing to restore from once unlocked; a missing file is normal.
+    let _ = fs::remove_file(&saved_path);
     Ok(json!({ "unlocked": name, "password_enabled": password }))
 }
 
@@ -278,6 +318,17 @@ mod tests {
         ] {
             assert!(!has_password(line), "{line}");
         }
+    }
+
+    #[test]
+    fn unlock_restores_the_expiry_that_lock_replaced() {
+        assert_eq!(expiry_field("dev:!:20000:0:99999:7::20849:"), "20849");
+        assert_eq!(expiry_field("dev:!:20000:0:99999:7:::\n"), "");
+        assert_eq!(restored_expiry("1", Some("20849")).unwrap(), "2027-01-31");
+        assert_eq!(restored_expiry("1", Some("")).unwrap(), "");
+        assert_eq!(restored_expiry("1", None).unwrap(), "");
+        assert_eq!(restored_expiry("20849", Some("")), None);
+        assert_eq!(restored_expiry("", Some("20849")), None);
     }
 
     #[test]

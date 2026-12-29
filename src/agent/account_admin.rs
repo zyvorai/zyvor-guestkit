@@ -12,6 +12,13 @@ use std::process::Command;
 
 const MIN_UID: u32 = 1000;
 const NOBODY_UID: u32 = 65534;
+/// Above `UID_MAX`: distros give these to services (`ceph`, `libvirt-qemu`, `nobody`).
+const RESERVED_UIDS: std::ops::RangeInclusive<u32> = 60_000..=65_535;
+
+/// Whether `uid` belongs to a service rather than a person. Root is neither.
+pub(crate) fn is_system_uid(uid: u32) -> bool {
+    (uid != 0 && uid < MIN_UID) || RESERVED_UIDS.contains(&uid)
+}
 
 pub(crate) fn username(params: &Value) -> Result<&str> {
     let name = params
@@ -41,7 +48,7 @@ pub(crate) fn protected(name: &str, uid: u32) -> Option<&'static str> {
     if name == "zyvor-agent" {
         return Some("the agent's own account cannot be deleted");
     }
-    (uid < MIN_UID || uid == NOBODY_UID).then_some("system accounts cannot be deleted")
+    (uid == 0 || is_system_uid(uid)).then_some("system accounts cannot be deleted")
 }
 
 fn run(cmd: &str, args: &[&str]) -> Result<()> {
