@@ -11,7 +11,6 @@ use serde_json::{json, Value};
 use std::process::Command;
 
 const MIN_UID: u32 = 1000;
-const NOBODY_UID: u32 = 65534;
 /// Above `UID_MAX`: distros give these to services (`ceph`, `libvirt-qemu`, `nobody`).
 const RESERVED_UIDS: std::ops::RangeInclusive<u32> = 60_000..=65_535;
 
@@ -123,6 +122,8 @@ pub fn delete(params: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const NOBODY_UID: u32 = 65534;
 
     #[test]
     fn user_names_cannot_smuggle_options_or_lines() {
