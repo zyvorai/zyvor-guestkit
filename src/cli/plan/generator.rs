@@ -4,7 +4,7 @@
 //! Plan generator - converts profile findings into fix plans
 
 use super::types::*;
-use crate::cli::profiles::{Finding, ProfileReport, ReportSection, RiskLevel};
+use crate::cli::profiles::{Finding, FindingStatus, ProfileReport, ReportSection, RiskLevel};
 use anyhow::Result;
 use serde_json::json;
 
@@ -1020,15 +1020,19 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
             .to_ascii_lowercase();
         for section in &report.sections {
             for finding in &section.findings {
-                if finding.risk_level.is_some() {
-                    let remediation = &finding.message;
-                    let operation = self.finding_to_operation(
+                // A passing check has nothing to fix.
+                if finding.risk_level.is_some() && !matches!(finding.status, FindingStatus::Pass) {
+                    match self.finding_to_operation(
                         &format!("{prefix}-{:03}", op_counter),
                         finding,
-                        remediation,
-                    )?;
-                    plan.add_operation(operation);
-                    op_counter += 1;
+                        &finding.message,
+                    ) {
+                        Some(operation) => {
+                            plan.add_operation(operation);
+                            op_counter += 1;
+                        }
+                        None => plan.post_apply.push(Self::manual_step(&finding.message)),
+                    }
                 }
             }
         }
@@ -1045,7 +1049,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
         id: &str,
         finding: &Finding,
         remediation: &str,
-    ) -> Result<Operation> {
+    ) -> Option<Operation> {
         let priority = match finding.risk_level {
             Some(RiskLevel::Critical) => Priority::Critical,
             Some(RiskLevel::High) => Priority::High,
@@ -1065,7 +1069,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
             Some(RiskLevel::Info) | None => Priority::Info,
         };
 
-        Ok(Operation {
+        Some(Operation {
             id: id.to_string(),
             op_type,
             priority,
@@ -1078,14 +1082,24 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
         })
     }
 
+    /// Advice GuestKit has no operation for. It is shown, never executed.
+    fn manual_step(text: &str) -> PostApplyAction {
+        PostApplyAction::Message {
+            message: format!("Manual step: {text}"),
+        }
+    }
+
     /// Parse remediation text to determine operation type
-    /// This is a heuristic-based parser that looks for patterns
-    fn parse_remediation(&self, remediation: &str) -> Result<OperationType> {
+    /// This is a heuristic-based parser that looks for patterns.
+    ///
+    /// The text can contain names and values read from the guest image, so it
+    /// is never turned into a command. `None` means "tell the operator".
+    fn parse_remediation(&self, remediation: &str) -> Option<OperationType> {
         let lower = remediation.to_lowercase();
 
         // SSH configuration changes
         if lower.contains("ssh") && lower.contains("permitrootlogin") {
-            return Ok(OperationType::FileEdit(FileEdit {
+            return Some(OperationType::FileEdit(FileEdit {
                 file: "/etc/ssh/sshd_config".to_string(),
                 backup: true,
                 changes: vec![FileChange {
@@ -1101,7 +1115,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
         if lower.contains("pubkeyauthentication")
             || (lower.contains("ssh") && lower.contains("public key") && lower.contains("enable"))
         {
-            return Ok(OperationType::FileWrite(FileWrite {
+            return Some(OperationType::FileWrite(FileWrite {
                 path: "/etc/ssh/sshd_config.d/99-guestkit.conf".into(),
                 content: "# Managed by guestkit plan\nPubkeyAuthentication yes\n".into(),
                 mode: Some("0644".into()),
@@ -1110,7 +1124,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
 
         // PasswordAuthentication no
         if lower.contains("passwordauthentication") && lower.contains("no") {
-            return Ok(OperationType::FileEdit(FileEdit {
+            return Some(OperationType::FileEdit(FileEdit {
                 file: "/etc/ssh/sshd_config".to_string(),
                 backup: true,
                 changes: vec![FileChange {
@@ -1124,7 +1138,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
 
         // Protocol 2 only
         if lower.contains("protocol") && lower.contains("ssh") && lower.contains("2") {
-            return Ok(OperationType::FileEdit(FileEdit {
+            return Some(OperationType::FileEdit(FileEdit {
                 file: "/etc/ssh/sshd_config".to_string(),
                 backup: true,
                 changes: vec![FileChange {
@@ -1138,7 +1152,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
 
         // Empty password / PermitEmptyPasswords
         if lower.contains("permitemptypasswords") {
-            return Ok(OperationType::FileEdit(FileEdit {
+            return Some(OperationType::FileEdit(FileEdit {
                 file: "/etc/ssh/sshd_config".to_string(),
                 backup: true,
                 changes: vec![FileChange {
@@ -1152,7 +1166,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
 
         // X11Forwarding disable
         if lower.contains("x11forwarding") && (lower.contains("disable") || lower.contains("no")) {
-            return Ok(OperationType::FileEdit(FileEdit {
+            return Some(OperationType::FileEdit(FileEdit {
                 file: "/etc/ssh/sshd_config".to_string(),
                 backup: true,
                 changes: vec![FileChange {
@@ -1166,7 +1180,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
 
         // ufw enable via conf (offline) — before generic "firewall" match
         if lower.contains("ufw") && lower.contains("enable") {
-            return Ok(OperationType::FileEdit(FileEdit {
+            return Some(OperationType::FileEdit(FileEdit {
                 file: "/etc/ufw/ufw.conf".to_string(),
                 backup: true,
                 changes: vec![FileChange {
@@ -1184,7 +1198,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
                 || lower.contains("deny incoming")
                 || (lower.contains("default") && lower.contains("drop")))
         {
-            return Ok(OperationType::FileEdit(FileEdit {
+            return Some(OperationType::FileEdit(FileEdit {
                 file: "/etc/default/ufw".to_string(),
                 backup: true,
                 changes: vec![FileChange {
@@ -1198,19 +1212,19 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
 
         // Offline systemd enable/disable before package-install heuristics
         if let Some(op) = Self::parse_systemd_unit_remediation(&lower) {
-            return Ok(op);
+            return Some(op);
         }
 
         // Firewall: prefer offline systemd enable over live ServiceOperation when "enable"
         if lower.contains("firewall") && (lower.contains("enable") || lower.contains("install")) {
             if lower.contains("install") {
-                return Ok(OperationType::PackageInstall(PackageInstall {
+                return Some(OperationType::PackageInstall(PackageInstall {
                     packages: vec!["firewalld".to_string()],
                     estimated_size: Some("~5MB".to_string()),
                     host_cache: None,
                 }));
             }
-            return Ok(Self::systemd_enable_symlink("firewalld"));
+            return Some(Self::systemd_enable_symlink("firewalld"));
         }
 
         // SELinux mode changes
@@ -1226,7 +1240,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
             } else {
                 "permissive"
             };
-            return Ok(OperationType::SelinuxMode(SELinuxMode {
+            return Some(OperationType::SelinuxMode(SELinuxMode {
                 file: "/etc/selinux/config".to_string(),
                 current: "permissive".to_string(),
                 target: target.to_string(),
@@ -1236,7 +1250,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
 
         // fail2ban / AIDE installation (still live-only PackageInstall)
         if lower.contains("fail2ban") && lower.contains("install") {
-            return Ok(OperationType::PackageInstall(PackageInstall {
+            return Some(OperationType::PackageInstall(PackageInstall {
                 packages: vec!["fail2ban".to_string()],
                 estimated_size: Some("~15MB".to_string()),
                 host_cache: None,
@@ -1244,20 +1258,14 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
         }
 
         if lower.contains("aide") && lower.contains("install") {
-            return Ok(OperationType::PackageInstall(PackageInstall {
+            return Some(OperationType::PackageInstall(PackageInstall {
                 packages: vec!["aide".to_string()],
                 estimated_size: Some("~10MB".to_string()),
                 host_cache: None,
             }));
         }
 
-        // Default: create a command execution operation (live-only offline)
-        Ok(OperationType::CommandExec(CommandExec {
-            interpreter: None,
-            command: remediation.to_string(),
-            expected_exit: 0,
-            timeout: Some(300), // 5 minutes default
-        }))
+        None
     }
 
     /// Offline `systemctl enable` → multi-user wants Symlink.
@@ -1312,7 +1320,11 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
                             .trim_matches(|c: char| {
                                 !c.is_ascii_alphanumeric() && c != '-' && c != '_' && c != '.'
                             });
-                    if !unit.is_empty() && unit != "and" && unit != "the" {
+                    // The unit name becomes a path component.
+                    let safe = unit
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "-_.@".contains(c));
+                    if safe && !unit.is_empty() && unit != "and" && unit != "the" {
                         return Some(if verb == "enable" {
                             Self::systemd_enable_symlink(unit)
                         } else {
@@ -1534,7 +1546,11 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
                 .remediation
                 .clone()
                 .unwrap_or_else(|| finding.message.clone());
-            if let Ok(op_type) = self.parse_remediation(&remediation) {
+            let Some(op_type) = self.parse_remediation(&remediation) else {
+                plan.post_apply.push(Self::manual_step(&remediation));
+                continue;
+            };
+            {
                 plan.add_operation(Operation {
                     id: format!("boot-{:03}", op_counter),
                     op_type,
@@ -1670,11 +1686,7 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
             }));
         }
 
-        match self.parse_remediation(change) {
-            // The parser's fallback runs the text itself, which is a sentence here.
-            Ok(OperationType::CommandExec(_)) | Err(_) => None,
-            Ok(op) => Some(op),
-        }
+        self.parse_remediation(change)
     }
 
     /// Estimate duration based on number of operations
@@ -1692,7 +1704,6 @@ reg delete \\\"HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\\" \
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cli::profiles::FindingStatus;
 
     fn create_test_finding(risk: RiskLevel, message: &str) -> Finding {
         Finding {
@@ -1971,6 +1982,19 @@ mod tests {
     }
 
     #[test]
+    fn text_from_the_guest_is_never_run_as_a_command() {
+        let generator = PlanGenerator::new("disk.img".to_string());
+        for text in [
+            "2 users with UID 0: root, x;touch /tmp/pwned",
+            "Only 'root' user has UID 0",
+            "systemctl enable ../../../tmp/evil",
+        ] {
+            let op = generator.parse_remediation(text);
+            assert!(op.is_none(), "{text} became {op:?}");
+        }
+    }
+
+    #[test]
     fn test_parse_remediation_ssh() {
         let generator = PlanGenerator::new("test.qcow2".to_string());
         let op_type = generator
@@ -2161,53 +2185,44 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_remediation_default_command() {
+    fn test_parse_remediation_unknown_text_is_not_an_operation() {
         let generator = PlanGenerator::new("test.qcow2".to_string());
-        let op_type = generator
+        assert!(generator
             .parse_remediation("Run custom security check")
-            .unwrap();
-
-        match op_type {
-            OperationType::CommandExec(ce) => {
-                assert_eq!(ce.command, "Run custom security check");
-                assert_eq!(ce.expected_exit, 0);
-                assert_eq!(ce.timeout, Some(300));
-            }
-            _ => panic!("Expected CommandExec operation"),
-        }
+            .is_none());
     }
 
     #[test]
     fn test_finding_to_operation_priority_mapping() {
         let generator = PlanGenerator::new("test.qcow2".to_string());
 
-        let finding_critical = create_test_finding(RiskLevel::Critical, "Test");
+        let finding_critical = create_test_finding(RiskLevel::Critical, "Enable firewall");
         let op = generator
-            .finding_to_operation("op-1", &finding_critical, "Test")
+            .finding_to_operation("op-1", &finding_critical, "Enable firewall")
             .unwrap();
         assert_eq!(op.priority, Priority::Critical);
 
-        let finding_high = create_test_finding(RiskLevel::High, "Test");
+        let finding_high = create_test_finding(RiskLevel::High, "Enable firewall");
         let op = generator
-            .finding_to_operation("op-2", &finding_high, "Test")
+            .finding_to_operation("op-2", &finding_high, "Enable firewall")
             .unwrap();
         assert_eq!(op.priority, Priority::High);
 
-        let finding_medium = create_test_finding(RiskLevel::Medium, "Test");
+        let finding_medium = create_test_finding(RiskLevel::Medium, "Enable firewall");
         let op = generator
-            .finding_to_operation("op-3", &finding_medium, "Test")
+            .finding_to_operation("op-3", &finding_medium, "Enable firewall")
             .unwrap();
         assert_eq!(op.priority, Priority::Medium);
 
-        let finding_low = create_test_finding(RiskLevel::Low, "Test");
+        let finding_low = create_test_finding(RiskLevel::Low, "Enable firewall");
         let op = generator
-            .finding_to_operation("op-4", &finding_low, "Test")
+            .finding_to_operation("op-4", &finding_low, "Enable firewall")
             .unwrap();
         assert_eq!(op.priority, Priority::Low);
 
-        let finding_info = create_test_finding(RiskLevel::Info, "Test");
+        let finding_info = create_test_finding(RiskLevel::Info, "Enable firewall");
         let op = generator
-            .finding_to_operation("op-5", &finding_info, "Test")
+            .finding_to_operation("op-5", &finding_info, "Enable firewall")
             .unwrap();
         assert_eq!(op.priority, Priority::Info);
     }
