@@ -82,9 +82,9 @@ Never modify a disk image while the VM is running. This will cause:
 If v1.3.5 is not on the [releases page](https://github.com/zyvorai/zyvor-guestkit/releases) yet, use the newest release listed there (v1.3.4) and replace the version in the commands.
 
 ```bash
-curl -fsSL -o guestkit-1.4.0-linux-amd64.tar.gz \
-  https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.4.0/guestkit-1.4.0-linux-amd64.tar.gz
-tar xzf guestkit-1.4.0-linux-amd64.tar.gz && cd guestkit-1.4.0-linux-amd64
+curl -fsSL -o guestkit-1.4.1-linux-amd64.tar.gz \
+  https://github.com/zyvorai/zyvor-guestkit/releases/download/v1.4.1/guestkit-1.4.1-linux-amd64.tar.gz
+tar xzf guestkit-1.4.1-linux-amd64.tar.gz && cd guestkit-1.4.1-linux-amd64
 ./install.sh    # installs host dependencies and checks the binary; run ./guestkit in place or add the folder to PATH
 ```
 
