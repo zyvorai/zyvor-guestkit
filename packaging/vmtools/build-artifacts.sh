@@ -51,10 +51,10 @@ echo "Building DEB..."
 cat > "${ISO_DIR}/linux/install.sh" <<'EOF'
 #!/bin/sh
 set -eu
-ARCH="$(uname -m)"
-cp linux/guestkitd /usr/bin/guestkitd
-chmod 755 /usr/bin/guestkitd
-chmod 755 /usr/bin/guestkitd-exec 2>/dev/null || true
+# Paths below are relative to the root of the CD.
+cd "$(dirname "$0")/.."
+install -Dm755 linux/guestkitd /usr/bin/guestkitd
+install -Dm755 linux/guestkitd-exec /usr/bin/guestkitd-exec
 ln -sf guestkitd /usr/bin/zyvor-guest-agent
 ln -sf guestkitd-exec /usr/bin/zyvor-guest-agent-exec
 install -Dm644 linux/guestkit-agent.service /etc/systemd/system/guestkit-agent.service
@@ -63,6 +63,7 @@ install -Dm644 linux/zyvor-guest-updater.service /etc/systemd/system/zyvor-guest
 install -Dm644 linux/zyvor-guest-updater.timer /etc/systemd/system/zyvor-guest-updater.timer
 install -Dm644 linux/agent-policy.yaml /etc/zyvor/agent-policy.yaml
 install -Dm644 linux/guest-agent.toml /etc/zyvor/guest-agent.toml
+install -Dm644 linux/60-zyvor-guest-agent.rules /etc/udev/rules.d/60-zyvor-guest-agent.rules
 mkdir -p /etc/zyvor/hooks/pre-snapshot
 install -m755 linux/hooks/pre-snapshot/*.sh /etc/zyvor/hooks/pre-snapshot/ 2>/dev/null || true
 if ! getent group zyvor-agent >/dev/null 2>&1; then
@@ -75,15 +76,21 @@ fi
 mkdir -p /var/lib/zyvor
 chown zyvor-agent:zyvor-agent /var/lib/zyvor 2>/dev/null || true
 chmod 750 /var/lib/zyvor 2>/dev/null || true
+udevadm control --reload 2>/dev/null || true
+udevadm trigger --subsystem-match=virtio-ports --action=change 2>/dev/null || true
 systemctl daemon-reload
 systemctl enable --now zyvor-guest-agent-exec
-systemctl enable --now zyvor-guest-agent
+systemctl enable --now guestkit-agent
 systemctl enable --now zyvor-guest-updater.timer
 echo "Zyvor VM Tools installed"
 EOF
 chmod +x "${ISO_DIR}/linux/install.sh"
-cp "${DIST}/linux/guestkitd" "${ISO_DIR}/linux/"
-cp "${DIST}/linux/guestkit-agent.service" "${ISO_DIR}/linux/"
+# Everything install.sh reads.
+for f in guestkitd guestkitd-exec guestkit-agent.service zyvor-guest-agent-exec.service \
+  zyvor-guest-updater.service zyvor-guest-updater.timer agent-policy.yaml guest-agent.toml \
+  60-zyvor-guest-agent.rules hooks; do
+  cp -R "${DIST}/linux/${f}" "${ISO_DIR}/linux/"
+done
 
 cat > "${ISO_DIR}/manifest.json" <<EOF
 {"version":"${VERSION}","product":"Zeus VM Tools","platforms":["linux-amd64","windows-amd64"],"linuxTarSha256":"${LINUX_TAR_SHA256}","linuxTarSignature":"${LINUX_TAR_SIGNATURE}"}
