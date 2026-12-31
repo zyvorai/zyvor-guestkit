@@ -11,7 +11,9 @@ use serde_json::Value;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-pub const DEFAULT_IMAGE: &str = "ghcr.io/zyvorai/guestkit:latest";
+/// The published image that carries the `guestkit` CLI. The pod overrides its
+/// MCP entrypoint and runs as root.
+pub const DEFAULT_IMAGE: &str = concat!("ghcr.io/zyvorai/guestkit-mcp:", env!("CARGO_PKG_VERSION"));
 pub const CONTAINER_NAME: &str = "guestkit";
 pub const POD_PREFIX: &str = "guestkit-tools";
 

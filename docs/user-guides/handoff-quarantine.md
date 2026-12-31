@@ -52,4 +52,4 @@ virtctl-guestkit doctor -n default disk-pvc
 ```
 
 Local `--image` still works without a cluster. PVC attach uses `kubectl` and
-the GuestKit image (`$GUESTKIT_IMAGE` or `ghcr.io/zyvorai/guestkit:latest`).
+the GuestKit image (`$GUESTKIT_IMAGE` or `ghcr.io/zyvorai/guestkit-mcp:1.4.1`).

@@ -11,6 +11,15 @@ KUBECONFIG_PATH="${KUBECONFIG_PATH:-${HOME}/.kube/config}"
 echo "=== install-k3s-ubuntu.sh ==="
 
 if ! command -v k3s >/dev/null 2>&1; then
+  # A second Kubernetes on the same node fights the first one for ports, CNI and iptables.
+  for marker in /etc/kubernetes/kubelet.conf /etc/kubernetes/admin.conf \
+    /etc/rancher/rke2 /var/lib/k0s /var/snap/microk8s; do
+    if [[ -e "${marker}" ]]; then
+      echo "ERROR: this host already runs Kubernetes (${marker}); not installing k3s on top of it." >&2
+      echo "Install the chart into that cluster with helm instead (deploy/README.md)." >&2
+      exit 1
+    fi
+  done
   echo "Installing k3s..."
   curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--write-kubeconfig-mode 644" sh -
 else

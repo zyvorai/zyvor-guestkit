@@ -169,7 +169,7 @@ helm upgrade --install zyvor deploy/helm/zyvor -n zyvor \
 
 - None of the previously listed chart issues remain: `values.yaml` and `values-prod.yaml` now use the same pinned `docker.io/bitnamilegacy/minio` image and `minio.command: ["minio"]` as CI (set `minio.command=[]` if you switch to an image whose entrypoint is `minio`); the Ingress sets `nginx.ingress.kubernetes.io/backend-protocol` from `ingress.uiBackendProtocol` (default `HTTPS`) and, for `ingress.className: traefik`, the `zyvor-ui` Service gets `traefik.ingress.kubernetes.io/service.serversscheme: https`; `deploy-remote-k3s.sh` prints an `https://` UI URL with a `curl -k` hint.
 - The UI certificate is self-signed, so Traefik needs `--serversTransport.insecureSkipVerify=true` (nginx does not verify backend certificates by default). Ingress routing is validated with `helm template` only, not against a live controller. `agent-mtls-ingress.yaml` already used `backend-protocol: HTTPS` and needed no change.
-- `values-prod.yaml` image tags are `v1.2.11` (tags verified to exist on GHCR).
+- `values-prod.yaml` image tags are `v1.4.1` (tags verified to exist on GHCR).
 
 **Ubuntu live E2E** (manual, on a k3s host with MinIO + KubeVirt):
 
