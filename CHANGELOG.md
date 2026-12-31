@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Agent: accounts with UID 60000-65535 are system accounts. The user inventory marks them as such, and `users.delete`, `lock`, `unlock` and `setExpiry` refuse them.
 
 ### Fixed
+- `zyvor-vm-tools.iso` now carries every file its `linux/install.sh` needs; the installer stopped at the first missing one.
 - `virtctl-guestkit` defaults to `ghcr.io/zyvorai/guestkit-mcp:<its version>`; the previous default, `ghcr.io/zyvorai/guestkit:latest`, cannot be pulled.
 - `values-prod.yaml` pins the `v1.4.1` images.
 - `install-k3s-ubuntu.sh` refuses to install k3s on a host that already runs another Kubernetes.
