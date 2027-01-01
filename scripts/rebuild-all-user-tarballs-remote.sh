@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# Copyright 2027 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # Rebuild user tarballs on a remote Linux host (fresh HELP.txt, install-everything, UX).
 # Same script in every Zyvor product repo — paths resolve via sibling checkout under tt/.

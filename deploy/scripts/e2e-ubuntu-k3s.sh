@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# Copyright 2027 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # End-to-end: Ubuntu cloud image → GuestKit inspect/doctor → KubeVirt VM → live + offline tests.
 set -euo pipefail

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# Copyright 2027 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # Test script for PyPI package building and installation
 # This script verifies that the package can be built and installed correctly
