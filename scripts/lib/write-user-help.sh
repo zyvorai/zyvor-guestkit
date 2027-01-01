@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# Copyright 2027 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # Generate HELP.txt for a user tarball directory.
 # Usage: write-user-help.sh <stage-dir> <product-name> <kind>
@@ -24,7 +24,7 @@ mkdir -p "${STAGE}"
   cat <<EOF
 ================================================================================
   ${PRODUCT} — user bundle help
-  zyvor.dev · HyperSDK · © 2026
+  zyvor.dev · HyperSDK · © 2027
 ================================================================================
 
 START HERE

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# Copyright 2027 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -40,7 +40,7 @@ pkg_step_done
 
 pkg_summary "GuestKit — ready"
 pkg_next_steps \
-  "zyvor.dev · HyperSDK · © 2026" \
+  "zyvor.dev · HyperSDK · © 2027" \
   "Help: cat HELP.txt · ./install.sh --help" \
   "Try: ./guestkit inspect /path/to/disk.qcow2" \
   "Alias: ./guestctl (same CLI) · shorthand: ./guestctl disk.qcow2" \

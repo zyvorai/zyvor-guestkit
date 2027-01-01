@@ -1,4 +1,4 @@
-# Copyright 2026 Zyvor AI Labs · https://zyvor.dev
+# Copyright 2027 Zyvor AI Labs · https://zyvor.dev
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # shellcheck shell=bash
 # Assemble GuestKit user tarball layout (shared by remote pack and GitHub release).
@@ -78,7 +78,7 @@ HOST FIRST (Linux — offline disk inspection, not Kubernetes)
 Checklist: PREREQUISITES.txt  |  Details: HOST_SETUP.txt
 Remove: ./uninstall.sh --yes [--remove-dir]
 
-Packaged by Zyvor — zyvor.dev · HyperSDK · © 2026
+Packaged by Zyvor — zyvor.dev · HyperSDK · © 2027
 QEOF
 
     if [[ -f "${build_dir}/scripts/zyvor-branding/ZYVOR_INSTALL.txt" ]]; then
