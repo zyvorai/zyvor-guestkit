@@ -19,7 +19,7 @@ Getting Started — Onboarding surface.
 ## Operate from CLI / TUI (UX)
 
 1. CLI first-hour; optional web `:8088`.
-2. Install: [v1.3.5 GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/tag/v1.3.5). crates.io `guestkit` is still 0.3.2. Extract the tar.gz and run `./install.sh`; there are no RPM or COPR packages. If v1.3.5 is not listed yet, use v1.3.4.
+2. Install: [latest GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/latest). crates.io `guestkit` is still 0.3.2. Extract the tar.gz and run `./install.sh`; there are no RPM or COPR packages.
 3. Confirm deps: `qemu-img --version`.
 4. `guestkit doctor vm.qcow2 --target kvm --explain`.
 5. `guestkit migrate-plan vm.vmdk --target kvm --export plan.yaml`.

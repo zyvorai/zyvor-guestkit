@@ -28,7 +28,7 @@ This is the user-facing onboarding guide — how to access the product, your fir
 **How to access it**
 
 - **Web:** Self-hosted web console at http://localhost:8088 (nginx front-end proxies `/api/` to the zyvor-api backend). Start it with `docker compose -f deploy/docker-compose.ghcr.yml up -d`.
-- **CLI:** Host binaries: `guestkit` (scriptable CLI) and `guestctl` (the same binary under another name; `guestctl tui` opens the TUI) come in the [v1.3.5 GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/tag/v1.3.5) tarball (v1.3.4 until v1.3.5 is listed). `guestkit-qemu` (assured QEMU plan/run/QMP) is not in the tarball; build it with `cargo build --release`. Do not use `cargo install guestkit` — crates.io is still 0.3.2. Run `guestkit --help` or `guestkit commands` to list subcommands. Launch the TUI with `guestctl tui vm.qcow2`.
+- **CLI:** Host binaries: `guestkit` (scriptable CLI) and `guestctl` (the same binary under another name; `guestctl tui` opens the TUI) come in the [latest GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/latest) tarball. `guestkit-qemu` (assured QEMU plan/run/QMP) is not in the tarball; build it with `cargo build --release`. Do not use `cargo install guestkit` — crates.io is still 0.3.2. Run `guestkit --help` or `guestkit commands` to list subcommands. Launch the TUI with `guestctl tui vm.qcow2`.
 - **API:** REST API served by zyvor-api behind the console's `/api/` path (e.g. `http://localhost:8088/api/`); it enqueues inspect/boot-inspect jobs onto the Redis-backed worker. Live guests are reachable host-side via `guestkit agent-proxy --listen 127.0.0.1:8765` (e.g. `curl http://127.0.0.1:8765/doctor`). Python bindings expose the engine in-process via `from guestkit import Guestfs`.
 - **Login:** Packaged/web installs seed a default administrator: username `admin`, password `Admin@321` (also the default API key where applicable). Change the password, API key and `JWT_SECRET` immediately after first login and enable SSO/SAML from Settings before any network exposure.
 - **Needs:** A Linux host with qemu-img, losetup and qemu-nbd installed; mount and in-cluster boot-inspect need root or a privileged pod. `guestkit-qemu run` also needs a QEMU system binary on `PATH`.
@@ -36,7 +36,7 @@ This is the user-facing onboarding guide — how to access the product, your fir
 **Your first workflows**
 
 - **Pre-flight environment check**
-  1. Install the tools from the [v1.3.5 GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/tag/v1.3.5) (`guestkit` and `guestctl`; extract with `tar xzf`, then run `./install.sh`). Build `guestkit-qemu` from source if you need it.
+  1. Install the tools from the [latest GitHub Release](https://github.com/zyvorai/zyvor-guestkit/releases/latest) (`guestkit` and `guestctl`; extract with `tar xzf`, then run `./install.sh`). Build `guestkit-qemu` from source if you need it.
   1. Verify host tooling is present: `guestkit doctor --help` and confirm qemu-img/losetup/qemu-nbd are installed.
   1. Confirm the disk opens and its format is detected: `guestkit detect vm.qcow2`.
 - **Assurance-first migration (recommended)**
