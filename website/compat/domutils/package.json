@@ -1,0 +1,10 @@
+{
+  "name": "domutils",
+  "version": "4.1.0",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "domutils-patched": "npm:domutils@^4.1.0",
+    "domhandler": "^5.0.3"
+  }
+}
